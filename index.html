@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SIM-BOSP & SPJ Sekolah</title>
+<title>SIM-BOSP & SPJ - SDN 4 Pulubala</title>
 <style>
 :root{--p:#1e40af;--pd:#1e3a8a;--s:#0f766e;--bg:#f1f5f9;--bd:#cbd5e1;--tx:#1e293b;--mt:#64748b}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,sans-serif}
@@ -16,7 +16,7 @@ body{background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
 .m-btn{width:100%;text-align:left;padding:12px 14px;border:none;border-radius:7px;background:transparent;color:#cbd5e1;font-size:.86rem;font-weight:600;cursor:pointer}
 .m-btn:hover{background:#1e293b;color:#fff}
 .m-btn.active{background:var(--p);color:#fff}
-.sb-foot{padding:12px 16px;border-top:1px solid #1e293b;font-size:.74rem;color:#94a3b8}
+.sb-foot{padding:12px 16px;border-top:1px solid #1e293b;font-size:.74rem;color:#34d399;font-weight:600}
 .main{flex:1;padding:22px;overflow-y:auto}
 .top-bar{background:#fff;padding:14px 18px;border-radius:8px;border:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
 .page{display:none}
@@ -56,6 +56,8 @@ th{background:#f1f5f9;font-weight:700}
 @media print{.sidebar,.no-print{display:none!important}body{background:#fff;display:block}.main{padding:0}.box{border:none;padding:0}}
 @media(max-width:850px){body{flex-direction:column}.sidebar{width:100%;height:auto;position:static}}
 </style>
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
 </head>
 <body>
 
@@ -71,14 +73,14 @@ th{background:#f1f5f9;font-weight:700}
     <button type="button" class="m-btn" onclick="bukaPage('p4',this)">4. Pembukuan</button>
     <button type="button" class="m-btn" onclick="bukaPage('p5',this)">5. Berkas SPJ</button>
   </nav>
-  <div class="sb-foot" id="sbInfo">TA 2026 &bull; Penyimpanan Lokal</div>
+  <div class="sb-foot" id="sbInfo">&#9679; Terhubung Firebase Cloud</div>
 </aside>
 
 <main class="main">
   <div class="top-bar no-print">
     <div>
-      <h2 id="lblSekolah" style="font-size:1.15rem;">NAMA SEKOLAH BELUM DIATUR</h2>
-      <p id="lblSub" style="font-size:.8rem;color:var(--mt);">Silakan lengkapi isian pada Menu 1. Data Sekolah terlebih dahulu.</p>
+      <h2 id="lblSekolah" style="font-size:1.15rem;">SDN 4 PULUBALA</h2>
+      <p id="lblSub" style="font-size:.8rem;color:var(--mt);">Memuat data dari Firebase Cloud...</p>
     </div>
     <div style="display:flex;gap:8px;">
       <button type="button" class="btn btn-teal" onclick="eksporCSV()">Unduh CSV/Excel</button>
@@ -92,7 +94,7 @@ th{background:#f1f5f9;font-weight:700}
       <form onsubmit="simpanSekolah(event)">
         <div class="sec">Identitas Satuan Pendidikan &amp; Pagu Dana BOSP</div>
         <div class="grid2">
-          <div class="fg"><label>Nama Sekolah</label><input type="text" id="sNama" required></div>
+          <div class="fg"><label>Nama Sekolah</label><input type="text" id="sNama" value="SDN 4 Pulubala" required></div>
           <div class="fg"><label>Alamat / Kecamatan / Kabupaten</label><input type="text" id="sAlamat"></div>
         </div>
         <div class="grid3">
@@ -119,7 +121,7 @@ th{background:#f1f5f9;font-weight:700}
         <div class="grid2">
           <div class="fg"><label>Nama Ketua Komite Sekolah</label><input type="text" id="sKomite"></div>
         </div>
-        <button type="submit" class="btn btn-blue">Simpan Data Sekolah &amp; Tim BOSP</button>
+        <button type="submit" class="btn btn-blue">Simpan Data Sekolah ke Firebase</button>
       </form>
     </div>
   </section>
@@ -152,5 +154,3 @@ th{background:#f1f5f9;font-weight:700}
               <option value="1. Standar Kompetensi Lulusan">1. Standar Kompetensi Lulusan</option>
               <option value="2. Standar Isi">2. Standar Isi</option>
               <option value="3. Standar Proses">3. Standar Proses</option>
-              <option value="4. Standar Penilaian Pendidikan">4. Standar Penilaian Pendidikan</option>
-              <option value="5. Standar Pendidik & Tendik">5. Standar Pendidik &amp; Tendik</option>
