@@ -133,20 +133,23 @@ function simpanRkas(e) {
   var s1 = idxBln < 6 ? tot : 0;
   var s2 = idxBln >= 6 ? tot : 0;
 
+  var editId = rEditId.value;
+  var itemLama = editId ? rkas.find(function(it) { return it.docId === editId; }) : null;
+  var urutanId = itemLama ? (itemLama.id || Date.now()) : Date.now();
+
   var payload = {
-    id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value,
+    id: urutanId, kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value,
     rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, barang: rBarang.value,
     vol: v, satuan: rSatuan.value, harga: h, total: tot, bulanIdx: idxBln, bulanArr: blnArr, t1: s1, t2: s2
   };
 
-  var editId = rEditId.value;
   if (editId) {
     db.collection('bosp_rkas').doc(editId).update(payload).then(function() {
-      batalEditRkas(); notif('Data RKAS berhasil diubah!');
+      batalEditRkas(); notif('Data RKAS berhasil diubah tanpa mengubah urutan!');
     });
   } else {
     db.collection('bosp_rkas').add(payload).then(function() {
-      rBarang.value = ''; rHarga.value = ''; rPrev.textContent = 'Rp 0'; notif('Item Barang ARKAS tersimpan!');
+      rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0'; notif('Item Barang ARKAS tersimpan di urutan paling bawah!');
     });
   }
 }
