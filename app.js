@@ -257,16 +257,14 @@ function renderRkas() {
       if (!subKeg[k]) subKeg[k] = { kode: x.kode || '-', standar: x.standar || '', uraian: x.uraian || '', list: new Array() };
       subKeg[k].list.push(x);
     });
-    Object.values(subKeg).forEach(function(sk) {
+       Object.values(subKeg).forEach(function(sk) {
       var kTot = sk.list.reduce(function(a, b) { return a + b.total; }, 0);
       var kS1 = sk.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
       var kS2 = sk.list.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
-      body += '<tr style="font-weight:700;background:#f8fafc;"><td></td><td class="ctr">' + sk.kode + '</td><td>' + sk.standar + '</td><td style="min-width:220px;">' + sk.uraian + '</td><td></td><td></td><td></td><td class="num">' + rp(kTot) + '</td><td class="num">' + rp(kS1) + '</td><td class="num">' + rp(kS2) + '</td><td class="no-print"></td></tr>';
-      sk.list.forEach(function(x) {
-        body += '<tr><td></td><td></td><td></td><td style="padding-left:18px;min-width:220px;">&bull; ' + (x.barang || '-') + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td><td class="num">' + rp(x.total) + '</td><td class="num">' + rp(x.t1) + '</td><td class="num">' + rp(x.t2) + '</td><td class="no-print ctr"><button class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">X</button></td></tr>';
-      });
+      body += '<tr><td></td><td class="ctr">' + sk.kode + '</td><td>' + sk.standar + '</td><td style="min-width:220px;">' + sk.uraian + '</td><td class="ctr">1</td><td class="ctr">Paket</td><td class="num">' + rp(kTot) + '</td><td class="num">' + rp(kTot) + '</td><td class="num">' + rp(kS1) + '</td><td class="num">' + rp(kS2) + '</td><td class="no-print"></td></tr>';
     });
-});
+  });
+
   var identitas = '<div style="text-align:center;margin-bottom:10px;"><h4>RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS)</h4><p style="font-size:.82rem;font-weight:700;">TAHUN ANGGARAN ' + (sek.tahun || '2027') + '</p></div>';
   identitas += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;"><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Desa/Kecamatan</td><td style="border:none;padding:2px;">: ' + (sek.alamat || 'Toyidito / Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Kabupaten / Provinsi</td><td style="border:none;padding:2px;">: Gorontalo / Gorontalo</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Sumber Dana</td><td style="border:none;padding:2px;">: Dana BOSP</td></tr></table>';
 
