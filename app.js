@@ -266,7 +266,7 @@ function renderRkas() {
         body += '<tr><td></td><td></td><td></td><td style="padding-left:18px;min-width:220px;">&bull; ' + (x.barang || '-') + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td><td class="num">' + rp(x.total) + '</td><td class="num">' + rp(x.t1) + '</td><td class="num">' + rp(x.t2) + '</td><td class="no-print ctr"><button class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">X</button></td></tr>';
       });
     });
-
+});
   var identitas = '<div style="text-align:center;margin-bottom:10px;"><h4>RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS)</h4><p style="font-size:.82rem;font-weight:700;">TAHUN ANGGARAN ' + (sek.tahun || '2027') + '</p></div>';
   identitas += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;"><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Desa/Kecamatan</td><td style="border:none;padding:2px;">: ' + (sek.alamat || 'Toyidito / Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Kabupaten / Provinsi</td><td style="border:none;padding:2px;">: Gorontalo / Gorontalo</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Sumber Dana</td><td style="border:none;padding:2px;">: Dana BOSP</td></tr></table>';
 
