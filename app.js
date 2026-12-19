@@ -95,6 +95,7 @@ db.collection('bosp_profil').doc('sdn4_pulubala').onSnapshot(function(d) {
 db.collection('bosp_rkas').onSnapshot(function(s) {
   rkas = new Array();
   s.forEach(function(d) { var x = d.data(); x.docId = d.id; rkas.push(x); });
+    rkas.sort(function(a, b) { return (a.id || 0) - (b.id || 0); });
    isiDropRkas(); renderIsianRkas(); renderRkas(); renderBuku();
 });
 db.collection('bosp_buku').onSnapshot(function(s) {
