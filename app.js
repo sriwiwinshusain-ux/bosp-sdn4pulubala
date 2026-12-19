@@ -327,10 +327,11 @@ function gantiBuku(t, b) {
 function simpanBuku(e) {
   e.preventDefault();
   var it = rkas.find(function(x) { return x.id === Number(bRkas.value); });
-  db.collection('bosp_buku').add({ id: Date.now(), tgl: bTgl.value, bukti: bBukti.value, jenis: bJenis.value, metode: bMetode.value, rkasId: it ? it.id : null, standar: it ? it.standar : 'Non-RKAS', rob: it ? it.rob : '5.1.02 - Belanja Barang dan Jasa', jp: bJp.value, ntpn: bNtpn.value, uraian: bUraian.value, nominal: Number(bNominal.value) || 0 }).then(function() {
+  db.collection('bosp_buku').add({ id: Date.now(), tgl: bTgl.value, bukti: bBukti.value, jenis: bJenis.value, metode: bMetode.value, rkasId: it ? it.id : null, kodeRek: it ? (it.kode || '-') : '-', standar: it ? it.standar : 'Non-RKAS', rob: it ? it.rob : '5.1.02 - Belanja Barang dan Jasa', jp: bJp.value, ntpn: bNtpn.value, uraian: bUraian.value, nominal: Number(bNominal.value) || 0 }).then(function() {
     bBukti.value = ''; bUraian.value = ''; bNominal.value = ''; bNtpn.value = ''; notif('Transaksi tersimpan ke Cloud!');
   });
 }
+
 
 function hapusBuku(id) { if (confirm('Hapus transaksi ini?')) db.collection('bosp_buku').doc(id).delete(); }
 
@@ -346,8 +347,74 @@ function renderBuku() {
   bkTotal.textContent = rp(sb + st); bkBank.textContent = rp(sb); bkTunai.textContent = rp(st); bkPajak.textContent = rp(sp);
 
   if (tabBuku === 'bku') {
-    var s = 0, r = urut.map(function(t) { var d = (t.jenis === 'masuk' || t.jenis === 'pajak_pungut') ? t.nominal : 0, k = (t.jenis === 'keluar' || t.jenis === 'pajak_setor') ? t.nominal : 0; s += (d - k); return '<tr><td>' + t.tgl + '</td><td><strong>' + t.bukti + '</strong></td><td>' + t.uraian + '</td><td>' + t.jenis.toUpperCase() + '</td><td class="num">' + (d ? rp(d) : '-') + '</td><td class="num">' + (k ? rp(k) : '-') + '</td><td class="num"><strong>' + rp(s) + '</strong></td><td class="no-print"><button class="btn-del" onclick="hapusBuku(\'' + t.docId + '\')">X</button></td></tr>'; }).join('');
-    cetakBuku.innerHTML = kop() + '<h4 class="ctr">BUKU KAS UMUM (BKU)</h4>' + buatTabel(['Tanggal','Bukti','Uraian','Jenis','Terima','Keluar','Saldo','Aksi'], r || '<tr><td colspan="8" class="ctr">Belum ada data.</td></tr>') + ttd3();
+    var namaBlnList = new Array('JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER');
+    var selBln = window.bkuBlnFilter !== undefined ? window.bkuBlnFilter : (new Date().getMonth());
+    var thnAktif = sek.tahun || '2026';
+
+    var saldoLalu = 0, bankBln = 0, tunaiBln = 0, pajakBln = 0, totTerima = 0, totKeluar = 0;
+    var trBln = new Array();
+
+    urut.forEach(function(t) {
+      var parts = (t.tgl || '').split('-');
+      var mIdx = parts.length > 1 ? (Number(parts.at(1)) - 1) : 0;
+      var d = (t.jenis === 'masuk' || t.jenis === 'pajak_pungut') ? t.nominal : 0;
+      var k = (t.jenis === 'keluar' || t.jenis === 'pajak_setor') ? t.nominal : 0;
+
+      if (mIdx < selBln) {
+        saldoLalu += (d - k);
+      }
+      if (mIdx <= selBln) {
+        if (t.jenis === 'masuk') t.metode === 'bank' ? bankBln += t.nominal : tunaiBln += t.nominal;
+        else if (t.jenis === 'keluar') t.metode === 'bank' ? bankBln -= t.nominal : tunaiBln -= t.nominal;
+        else if (t.jenis === 'tarik') { bankBln -= t.nominal; tunaiBln += t.nominal; }
+        else if (t.jenis === 'pajak_pungut') pajakBln += t.nominal;
+        else if (t.jenis === 'pajak_setor') pajakBln -= t.nominal;
+      }
+      if (mIdx === selBln) {
+        trBln.push(t);
+      }
+    });
+
+    var sBerjalan = saldoLalu;
+    var tglAwal = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
+    var rows = '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwal + '</td><td></td><td></td><td>Saldo Sampai dengan bulan lalu</td><td></td><td></td><td class="num">' + rp(saldoLalu) + '</td><td class="no-print"></td></tr>';
+
+    rows += trBln.map(function(t) {
+      var d = (t.jenis === 'masuk' || t.jenis === 'pajak_pungut') ? t.nominal : 0;
+      var k = (t.jenis === 'keluar' || t.jenis === 'pajak_setor') ? t.nominal : 0;
+      totTerima += d; totKeluar += k; sBerjalan += (d - k);
+      var p = (t.tgl || '').split('-');
+      var tglIndo = p.length === 3 ? (p.at(2) + '/' + p.at(1) + '/' + p.at(0)) : t.tgl;
+      return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + (t.kodeRek || '-') + '</td><td>' + t.bukti + '</td><td>' + t.uraian + '</td><td class="num">' + (d ? rp(d) : '-') + '</td><td class="num">' + (k ? rp(k) : '-') + '</td><td class="num"><strong>' + rp(sBerjalan) + '</strong></td><td class="no-print ctr"><button class="btn-del" onclick="hapusBuku(\'' + t.docId + '\')">X</button></td></tr>';
+    }).join('');
+
+    rows += '<tr style="font-weight:700;background:#e2e8f0;"><td colspan="4" class="ctr">JUMLAH BULAN INI</td><td class="num">' + (totTerima ? rp(totTerima) : 'Rp -') + '</td><td class="num">' + (totKeluar ? rp(totKeluar) : 'Rp -') + '</td><td class="num">' + rp(sBerjalan) + '</td><td class="no-print"></td></tr>';
+
+    var optBln = namaBlnList.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBln ? ' selected' : '') + '>' + nm + '</option>'; }).join('');
+    var filterBar = '<div class="no-print" style="margin-bottom:12px;padding:8px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:flex;align-items:center;gap:10px;"><strong>Pilih Periode Bulan BKU:</strong><select style="width:auto;" onchange="window.bkuBlnFilter=Number(this.value);renderBuku();">' + optBln + '</select></div>';
+
+    var blnNama = namaBlnList.at(selBln);
+    var blnJudul = blnNama.charAt(0) + blnNama.slice(1).toLowerCase();
+    var lastDay = new Date(Number(thnAktif), selBln + 1, 0);
+    var namaHari = new Array('Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu').at(lastDay.getDay());
+    var tglAkhir = lastDay.getDate();
+
+    var kopBku = '<div style="text-align:center;margin-bottom:10px;"><h4>BUKU KAS UMUM</h4><p style="font-size:.82rem;font-weight:700;">PERIODE BULAN ' + blnNama + '<br>TAHUN ANGGARAN ' + thnAktif + '</p></div>';
+    kopBku += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;"><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Desa/Kecamatan</td><td style="border:none;padding:2px;">: ' + (sek.alamat || 'TOYIDITO/PULUBALA').toUpperCase() + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Kabupaten / Provinsi</td><td style="border:none;padding:2px;">: GORONTALO / GORONTALO</td></tr></table>';
+
+    var beritaAcara = '<div style="margin-top:14px;font-size:.8rem;line-height:1.6;">Pada Hari ini <strong>' + namaHari + '</strong> Tanggal <strong>' + terbilang(tglAkhir).trim() + '</strong> Bulan <strong>' + blnJudul + '</strong> Tahun <strong>' + terbilang(Number(thnAktif)).trim() + '</strong> Kas Umum ditutup dengan saldo :<br>';
+    beritaAcara += '<div style="display:inline-block;border:1px solid #000;padding:3px 12px;font-weight:700;background:#f8fafc;margin:4px 0;">' + rp(sBerjalan) + '</div> &nbsp; ( <em>' + (sBerjalan === 0 ? 'Nol' : terbilang(sBerjalan).trim()) + ' Rupiah</em> )<br>';
+    beritaAcara += '<u>Yang Terdiri Dari :</u><table style="width:auto;border:none;margin-top:4px;font-size:.8rem;">';
+    beritaAcara += '<tr><td style="border:none;padding:2px 14px 2px 8px;">a. Saldo Bank</td><td style="border:none;padding:2px 14px;font-weight:700;">' + (bankBln ? rp(bankBln) : 'Rp -') + '</td><td style="border:none;padding:2px;">( <em>' + (bankBln === 0 ? 'Nol' : terbilang(bankBln).trim()) + ' Rupiah</em> )</td></tr>';
+    beritaAcara += '<tr><td style="border:none;padding:2px 14px 2px 8px;">b. Saldo Kas Tunai</td><td style="border:none;padding:2px 14px;font-weight:700;">' + (tunaiBln ? rp(tunaiBln) : 'Rp -') + '</td><td style="border:none;padding:2px;">( <em>' + (tunaiBln === 0 ? 'Nol' : terbilang(tunaiBln).trim()) + ' Rupiah</em> )</td></tr>';
+    beritaAcara += '<tr><td style="border:none;padding:2px 14px 2px 8px;">c. Saldo Pajak</td><td style="border:none;padding:2px 14px;font-weight:700;">' + (pajakBln ? rp(pajakBln) : 'Rp -') + '</td><td style="border:none;padding:2px;">( <em>' + (pajakBln === 0 ? 'Nol' : terbilang(pajakBln).trim()) + ' Rupiah</em> )</td></tr></table></div>';
+
+    var ttdBku = '<div class="ttd2" style="margin-top:24px;"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + (sek.kepsek || 'ANTON NAPU S.Pd') + '</u></strong><br>NIP. ' + (sek.nipKepsek || '19670628 199504 1 001') + '</div><div>Pulubala, ' + tglAkhir + ' ' + blnJudul + ' ' + thnAktif + '<br>Bendahara BOS<br><br><br><br><strong><u>' + (sek.bendahara || 'SRI WIWIN S. HUSAIN S.Pd') + '</u></strong><br>NIP. ' + (sek.nipBendahara || '19830323 202221 2 030') + '</div></div>';
+
+    cetakBuku.innerHTML = filterBar + kopBku + buatTabel(
+      new Array('TANGGAL', 'KODE REK', 'NO.BUKTI', 'URAIAN', 'PENERIMAAN', 'PENGELUARAN', 'SALDO', 'Aksi'),
+      '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="no-print"></th></tr>' + rows
+    ) + beritaAcara + ttdBku;
   } else if (tabBuku === 'pajak') {
     var s = 0, r = urut.filter(function(t) { return t.jenis.startsWith('pajak'); }).map(function(t) { var p = t.jenis === 'pajak_pungut' ? t.nominal : 0, st2 = t.jenis === 'pajak_setor' ? t.nominal : 0; s += (p - st2); return '<tr><td>' + t.tgl + '</td><td>' + t.bukti + '</td><td><strong>' + t.jp + '</strong></td><td>' + t.uraian + '</td><td>' + (t.ntpn || '-') + '</td><td class="num">' + (p ? rp(p) : '-') + '</td><td class="num">' + (st2 ? rp(st2) : '-') + '</td><td class="num"><strong>' + rp(s) + '</strong></td></tr>'; }).join('');
     cetakBuku.innerHTML = kop() + '<h4 class="ctr">BUKU PEMBANTU PAJAK</h4>' + buatTabel(['Tanggal','Bukti','Jenis','Uraian','NTPN','Pungut','Setor','Saldo'], r || '<tr><td colspan="8" class="ctr">Belum ada data pajak.</td></tr>') + ttd3();
