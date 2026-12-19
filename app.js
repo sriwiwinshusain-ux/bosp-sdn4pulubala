@@ -210,8 +210,19 @@ function renderIsianRkas() {
     var subT1 = g.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
     var subT2 = g.list.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
     var subTot = g.list.reduce(function(a, b) { return a + (b.total || 0); }, 0);
+    var subBln = new Array(0,0,0,0,0,0,0,0,0,0,0,0);
 
-    rows += '<tr style="background:#e2e8f0;font-weight:700;"><td>' + g.kode + '</td><td colspan="10" style="min-width:240px;">' + g.uraian + '</td><td class="num">' + rp(subT1) + '</td><td colspan="6"></td><td class="num">' + rp(subT2) + '</td><td class="num">' + rp(subTot) + '</td><td></td></tr>';
+    g.list.forEach(function(x) {
+      var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
+      for (var k = 0; k < 12; k++) subBln.splice(k, 1, subBln.at(k) + (b.at(k) || 0));
+    });
+
+    var subTdBln1 = '';
+    for (var m1 = 0; m1 < 6; m1++) subTdBln1 += '<td class="num">' + (subBln.at(m1) ? rp(subBln.at(m1)) : '-') + '</td>';
+    var subTdBln2 = '';
+    for (var m2 = 6; m2 < 12; m2++) subTdBln2 += '<td class="num">' + (subBln.at(m2) ? rp(subBln.at(m2)) : '-') + '</td>';
+
+    rows += '<tr style="background:#e2e8f0;font-weight:700;"><td>' + g.kode + ' <button type="button" style="border:1px solid #94a3b8;background:#fff;padding:1px 5px;border-radius:3px;cursor:pointer;font-size:.68rem;" onclick="ubahKodeRkas(\'' + g.kode + '\',\'' + g.uraian + '\')" title="Ubah Kode Rekening">&#9998;</button></td><td colspan="4" style="min-width:240px;">' + g.uraian + '</td>' + subTdBln1 + '<td class="num">' + rp(subT1) + '</td>' + subTdBln2 + '<td class="num">' + rp(subT2) + '</td><td class="num">' + rp(subTot) + '</td><td></td></tr>';
 
     g.list.forEach(function(x) {
       var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
