@@ -19,13 +19,16 @@ h += '<div class="sec">1. Kode Rekening &amp; Kelompok Belanja (Format ARKAS)</d
 h += '<div class="grid3"><div class="fg"><label>Kelompok Belanja Utama</label><select id="rKelompok"><option value="5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS">I. 5.2.1 - BELANJA PEGAWAI</option><option value="5.2.2|BELANJA BARANG DAN JASA DANA BOS|5.2.2.1|Belanja Bahan Habis Pakai">II. 5.2.2 - BELANJA BARANG &amp; JASA (Habis Pakai)</option><option value="5.2.2|BELANJA BARANG DAN JASA DANA BOS|5.2.2.2|Belanja Jasa Kantor &amp; Operasional">II. 5.2.2 - BELANJA BARANG &amp; JASA (Jasa/Operasional)</option><option value="5.2.3|BELANJA MODAL DANA BOS|5.2.3.1|Belanja Modal Peralatan &amp; Mesin / Buku">III. 5.2.3 - BELANJA MODAL DANA BOS</option></select></div>';
 h += '<div class="fg"><label>Kode Rekening Baris (Misal: 12 / 5.2.2.1.01)</label><input type="text" id="rKode" placeholder="12 atau 5.2.2.1.01" required></div>';
 h += '<div class="fg"><label>Program Kegiatan (8 SNP)</label><select id="rStandar"><option>Pengembangan Standar Kompetensi Lulusan</option><option>Pengembangan Standar Isi</option><option>Pengembangan Standar Proses</option><option>Pengembangan Standar Penilaian Pendidikan</option><option>Pengembangan Pendidik dan Tenaga Kependidikan</option><option>Pengembangan Standar Sarana dan Prasarana</option><option>Pengembangan Standar Pengelolaan</option><option>Pengembangan Standar Pembiayaan</option></select></div></div>';
-h += '<div class="sec">2. Uraian, Rincian Perhitungan &amp; Pembagian Semester</div>';
+h += '<div class="sec">2. Uraian Kegiatan, Nama Barang &amp; Rincian Perhitungan</div>';
 h += '<div class="grid2"><div class="fg"><label>Uraian Kegiatan</label><input type="text" id="rUraian" placeholder="Contoh: Belanja Alat Tulis Kantor (ATK)" required></div>';
-h += '<div class="fg"><label>Nama Barang / Rincian Belanja</label><input type="text" id="rBarang" placeholder="Contoh: Kertas HVS A4 80gr / Tinta Printer" required></div></div>';
-h += '<div class="grid3"><div class="fg"><label>Volume</label><input type="number" id="rVol" value="1" min="1" oninput="hitungRkas()" required></div><div class="fg"><label>Satuan</label><input type="text" id="rSatuan" placeholder="Tahun / Rim / Paket" required></div><div class="fg"><label>Harga Satuan (Rp)</label><input type="number" id="rHarga" oninput="hitungRkas()" required></div><div class="fg"><label>Semester I (Rp)</label><input type="number" id="rT1" value="0"></div><div class="fg"><label>Semester II (Rp)</label><input type="number" id="rT2" value="0"></div><div class="fg"><label>Jumlah Total (Rp)</label><div id="rPrev" style="padding:7px;font-weight:700;color:var(--p);">Rp 0</div></div></div>';
+h += '<div class="fg"><label>Nama Barang / Rincian Belanja</label><input type="text" id="rBarang" placeholder="Contoh: Kertas HVS A4 80gr" required></div></div>';
+h += '<div class="grid3"><div class="fg"><label>Volume</label><input type="number" id="rVol" value="1" min="1" oninput="hitungRkas()" required></div>';
+h += '<div class="fg"><label>Satuan</label><input type="text" id="rSatuan" placeholder="Rim / Paket / Unit" required></div>';
+h += '<div class="fg"><label>Harga Satuan (Rp)</label><input type="number" id="rHarga" placeholder="0" oninput="hitungRkas()" required></div>';
+h += '<div class="fg"><label>Total Jumlah (Rp)</label><input type="text" id="rPrev" value="Rp 0" readonly style="background:#f1f5f9;font-weight:700;color:var(--p);"></div>';
+h += '<div class="fg"><label>Tahap Pencairan</label><select id="rTahap"><option value="1">Tahap 1 (Semester I)</option><option value="2">Tahap 2 (Semester II)</option><option value="12">Tahap 1 &amp; 2 (Bagi Dua)</option></select></div></div>';
 h += '<button type="submit" class="btn btn-blue">+ Simpan ke ARKAS Cloud</button></form></div></section>';
 h += '<section id="p3" class="page"><div class="cards no-print"><div class="card"><small>TOTAL PAGU</small><h3 id="rkPagu">Rp 0</h3></div><div class="card" style="border-left-color:#0f766e;"><small>DIANGGARKAN</small><h3 id="rkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SISA PAGU</small><h3 id="rkSisa">Rp 0</h3></div></div><div class="box" id="cetakRkas"></div></section>';
-
 h += '<section id="p4" class="page"><div class="cards no-print"><div class="card"><small>TOTAL SALDO KAS</small><h3 id="bkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#0284c7;"><small>SALDO BANK</small><h3 id="bkBank">Rp 0</h3></div><div class="card" style="border-left-color:#059669;"><small>SALDO TUNAI</small><h3 id="bkTunai">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SALDO PAJAK</small><h3 id="bkPajak">Rp 0</h3></div></div>';
 h += '<div class="box no-print"><form onsubmit="simpanBuku(event)"><div class="sec">Input Transaksi Pembukuan</div>';
 h += '<div class="grid3"><div class="fg"><label>Tanggal</label><input type="date" id="bTgl" required></div><div class="fg"><label>No. Bukti</label><input type="text" id="bBukti" placeholder="BBU-01 / BPU-01" required></div><div class="fg"><label>Jenis Transaksi</label><select id="bJenis" onchange="aturBuku()"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana</option><option value="tarik">Tarik Tunai (Bank ke Tunai)</option><option value="pajak_pungut">Pungut Pajak (Terima)</option><option value="pajak_setor">Setor Pajak ke Kas Negara</option></select></div></div>';
@@ -115,14 +118,19 @@ function muatSekolah() {
 
 function hitungRkas() {
   var t = (Number(rVol.value) || 0) * (Number(rHarga.value) || 0);
-  rPrev.textContent = rp(t); rT1.value = Math.floor(t / 2); rT2.value = t - Math.floor(t / 2);
+  rPrev.value = rp(t);
 }
 
 function simpanRkas(e) {
   e.preventDefault();
-  var v = Number(rVol.value) || 1, h = Number(rHarga.value) || 0;
-  db.collection('bosp_rkas').add({ id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value, rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, barang: rBarang.value, vol: v, satuan: rSatuan.value, harga: h, total: v * h, t1: Number(rT1.value) || 0, t2: Number(rT2.value) || 0 }).then(function() {
-    rBarang.value = ''; rHarga.value = ''; rPrev.textContent = 'Rp 0'; notif('Item Barang ARKAS tersimpan!');
+  var v = Number(rVol.value) || 1, h = Number(rHarga.value) || 0, tot = v * h;
+  var th = rTahap.value, s1 = 0, s2 = 0;
+  if (th === '1') { s1 = tot; }
+  else if (th === '2') { s2 = tot; }
+  else { s1 = Math.floor(tot / 2); s2 = tot - s1; }
+
+  db.collection('bosp_rkas').add({ id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value, rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, barang: rBarang.value, vol: v, satuan: rSatuan.value, harga: h, total: tot, t1: s1, t2: s2 }).then(function() {
+    rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0'; notif('Item Barang ARKAS tersimpan!');
   });
 }
 
