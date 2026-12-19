@@ -15,15 +15,14 @@ h += '<div class="sec">3. Komite Sekolah</div><div class="grid2"><div class="fg"
 h += '<button type="submit" class="btn btn-blue">Simpan Data Sekolah ke Firebase</button></form></div></section>';
 
 h += '<section id="p2" class="page"><div class="box"><form onsubmit="simpanRkas(event)">';
-h += '<div class="sec">Sinkronisasi Rapor Pendidikan (PBD)</div>';
-h += '<div class="grid2"><div class="fg"><label>Indikator Rapor Pendidikan</label><select id="rRapor"><option>A.1 - Kemampuan Literasi</option><option>A.2 - Kemampuan Numerasi</option><option>A.3 - Karakter</option><option>D.1 - Kualitas Pembelajaran</option><option>D.4 - Iklim Keamanan Sekolah</option><option>D.8 - Iklim Kebinekaan</option><option>E.1 - Partisipasi Warga Sekolah</option></select></div><div class="fg"><label>Kegiatan Benahi</label><input type="text" id="rBenahi" required></div></div>';
-h += '<div class="sec">8 Standar Nasional Pendidikan &amp; Komponen BOSP</div>';
-h += '<div class="grid3"><div class="fg"><label>8 Standar (SNP)</label><select id="rStandar"><option>1. Standar Kompetensi Lulusan</option><option>2. Standar Isi</option><option>3. Standar Proses</option><option>4. Standar Penilaian</option><option>5. Standar Pendidik &amp; Tendik</option><option>6. Standar Sarana &amp; Prasarana</option><option>7. Standar Pengelolaan</option><option>8. Standar Pembiayaan</option></select></div>';
-h += '<div class="fg"><label>Komponen BOSP</label><select id="rKomponen"><option>01. Penerimaan Murid Baru</option><option>02. Pengembangan Perpustakaan</option><option>03. Pembelajaran &amp; Ekskul</option><option>04. Asesmen &amp; Evaluasi</option><option>05. Administrasi Sekolah</option><option>06. Pengembangan Profesi GTK</option><option>07. Langganan Daya &amp; Jasa</option><option>08. Pemeliharaan Sarpras</option><option>09. Alat Multimedia</option><option>12. Pembayaran Honor</option></select></div>';
-h += '<div class="fg"><label>Kode Belanja (ROB)</label><select id="rRob"><option>5.1.02 - Belanja Barang dan Jasa</option><option>5.1.01 - Belanja Pegawai (Honor)</option><option>5.2.02 - Belanja Modal Alat &amp; Mesin</option><option>5.2.05 - Belanja Modal Buku</option></select></div></div>';
-h += '<div class="sec">Rincian Kegiatan &amp; Volume</div><div class="fg"><label>Uraian Barang / Kegiatan</label><input type="text" id="rUraian" required></div>';
-h += '<div class="grid3"><div class="fg"><label>Volume</label><input type="number" id="rVol" value="1" min="1" oninput="hitungRkas()" required></div><div class="fg"><label>Satuan</label><input type="text" id="rSatuan" placeholder="Rim/Paket" required></div><div class="fg"><label>Harga Satuan</label><input type="number" id="rHarga" oninput="hitungRkas()" required></div><div class="fg"><label>Tahap 1</label><input type="number" id="rT1" value="0"></div><div class="fg"><label>Tahap 2</label><input type="number" id="rT2" value="0"></div><div class="fg"><label>Total</label><div id="rPrev" style="padding:7px;font-weight:700;color:var(--p);">Rp 0</div></div></div>';
-h += '<button type="submit" class="btn btn-blue">+ Simpan ke RKAS Cloud</button></form></div></section>';
+h += '<div class="sec">1. Kode Rekening &amp; Kelompok Belanja (Format ARKAS)</div>';
+h += '<div class="grid3"><div class="fg"><label>Kelompok Belanja Utama</label><select id="rKelompok"><option value="5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS">I. 5.2.1 - BELANJA PEGAWAI</option><option value="5.2.2|BELANJA BARANG DAN JASA DANA BOS|5.2.2.1|Belanja Bahan Habis Pakai">II. 5.2.2 - BELANJA BARANG &amp; JASA (Habis Pakai)</option><option value="5.2.2|BELANJA BARANG DAN JASA DANA BOS|5.2.2.2|Belanja Jasa Kantor &amp; Operasional">II. 5.2.2 - BELANJA BARANG &amp; JASA (Jasa/Operasional)</option><option value="5.2.3|BELANJA MODAL DANA BOS|5.2.3.1|Belanja Modal Peralatan &amp; Mesin / Buku">III. 5.2.3 - BELANJA MODAL DANA BOS</option></select></div>';
+h += '<div class="fg"><label>Kode Rekening Baris (Misal: 12 / 5.2.2.1.01)</label><input type="text" id="rKode" placeholder="12 atau 5.2.2.1.01" required></div>';
+h += '<div class="fg"><label>Program Kegiatan (8 SNP)</label><select id="rStandar"><option>Pengembangan Standar Kompetensi Lulusan</option><option>Pengembangan Standar Isi</option><option>Pengembangan Standar Proses</option><option>Pengembangan Standar Penilaian Pendidikan</option><option>Pengembangan Pendidik dan Tenaga Kependidikan</option><option>Pengembangan Standar Sarana dan Prasarana</option><option>Pengembangan Standar Pengelolaan</option><option>Pengembangan Standar Pembiayaan</option></select></div></div>';
+h += '<div class="sec">2. Uraian, Rincian Perhitungan &amp; Pembagian Semester</div>';
+h += '<div class="fg"><label>Uraian Kegiatan / Belanja</label><input type="text" id="rUraian" placeholder="Contoh: Pembayaran Honor tenaga pendidik" required></div>';
+h += '<div class="grid3"><div class="fg"><label>Volume</label><input type="number" id="rVol" value="1" min="1" oninput="hitungRkas()" required></div><div class="fg"><label>Satuan</label><input type="text" id="rSatuan" placeholder="Tahun / Rim / Paket" required></div><div class="fg"><label>Harga Satuan (Rp)</label><input type="number" id="rHarga" oninput="hitungRkas()" required></div><div class="fg"><label>Semester I (Rp)</label><input type="number" id="rT1" value="0"></div><div class="fg"><label>Semester II (Rp)</label><input type="number" id="rT2" value="0"></div><div class="fg"><label>Jumlah Total (Rp)</label><div id="rPrev" style="padding:7px;font-weight:700;color:var(--p);">Rp 0</div></div></div>';
+h += '<button type="submit" class="btn btn-blue">+ Simpan ke ARKAS Cloud</button></form></div></section>';
 h += '<section id="p3" class="page"><div class="cards no-print"><div class="card"><small>TOTAL PAGU</small><h3 id="rkPagu">Rp 0</h3></div><div class="card" style="border-left-color:#0f766e;"><small>DIANGGARKAN</small><h3 id="rkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SISA PAGU</small><h3 id="rkSisa">Rp 0</h3></div></div><div class="box" id="cetakRkas"></div></section>';
 
 h += '<section id="p4" class="page"><div class="cards no-print"><div class="card"><small>TOTAL SALDO KAS</small><h3 id="bkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#0284c7;"><small>SALDO BANK</small><h3 id="bkBank">Rp 0</h3></div><div class="card" style="border-left-color:#059669;"><small>SALDO TUNAI</small><h3 id="bkTunai">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SALDO PAJAK</small><h3 id="bkPajak">Rp 0</h3></div></div>';
@@ -121,20 +120,49 @@ function hitungRkas() {
 function simpanRkas(e) {
   e.preventDefault();
   var v = Number(rVol.value) || 1, h = Number(rHarga.value) || 0;
-  db.collection('bosp_rkas').add({ id: Date.now(), rapor: rRapor.value, benahi: rBenahi.value, standar: rStandar.value, komponen: rKomponen.value, rob: rRob.value, uraian: rUraian.value, vol: v, satuan: rSatuan.value, harga: h, total: v * h, t1: Number(rT1.value) || 0, t2: Number(rT2.value) || 0 }).then(function() {
-    rUraian.value = ''; rHarga.value = ''; rPrev.textContent = 'Rp 0'; notif('Item RKAS tersimpan ke Cloud!');
+  db.collection('bosp_rkas').add({ id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value, rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, vol: v, satuan: rSatuan.value, harga: h, total: v * h, t1: Number(rT1.value) || 0, t2: Number(rT2.value) || 0 }).then(function() {
+    rUraian.value = ''; rHarga.value = ''; rPrev.textContent = 'Rp 0'; notif('Item ARKAS tersimpan ke Cloud!');
   });
 }
 
-function hapusRkas(id) { if (confirm('Hapus item RKAS ini?')) db.collection('bosp_rkas').doc(id).delete(); }
-function kop() { return '<div class="kop"><h3>' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</h3><p style="font-size:.76rem;">NPSN: ' + (sek.npsn || '-') + ' | Alamat: ' + (sek.alamat || '-') + ' | TA ' + (sek.tahun || '2026') + '</p></div>'; }
+function hapusRkas(id) { if (confirm('Hapus item ARKAS ini?')) db.collection('bosp_rkas').doc(id).delete(); }
+function kop() { return '<div class="kop"><h3>' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</h3><p style="font-size:.76rem;">NPSN: ' + (sek.npsn || '-') + ' | Alamat: ' + (sek.alamat || 'Toyidito / Pulubala') + ' | TA ' + (sek.tahun || '2027') + '</p></div>'; }
 function ttd3() { return '<div class="ttd3"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>' + (sek.kepsek || '................') + '</strong><br>NIP. ' + (sek.nipKepsek || '-') + '</div><div>Menyetujui,<br>Ketua Komite<br><br><br><br><strong>' + (sek.komite || '................') + '</strong></div><div>Bendahara BOSP<br><br><br><br><br><strong>' + (sek.bendahara || '................') + '</strong><br>NIP. ' + (sek.nipBendahara || '-') + '</div></div>'; }
 
 function renderRkas() {
   var tot = rkas.reduce(function(a, b) { return a + b.total; }, 0);
+  var totS1 = rkas.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
+  var totS2 = rkas.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
   rkPagu.textContent = rp(sek.pagu); rkTotal.textContent = rp(tot); rkSisa.textContent = rp((sek.pagu || 0) - tot);
-  var r = rkas.map(function(x, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td><strong>' + x.rapor + '</strong><br><small>' + x.benahi + '</small></td><td>' + x.standar + '<br><small style="color:#0f766e">' + x.komponen + '</small></td><td>' + x.uraian + '<br><small>' + x.rob + '</small></td><td class="ctr">' + x.vol + ' ' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td><td class="num">' + rp(x.t1) + '</td><td class="num">' + rp(x.t2) + '</td><td class="num"><strong>' + rp(x.total) + '</strong></td><td class="no-print"><button class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">X</button></td></tr>'; }).join('');
-  cetakRkas.innerHTML = kop() + '<h4 class="ctr">KERTAS KERJA RKAS</h4><table><thead><tr><th>No</th><th>Rapor &amp; Benahi</th><th>Standar &amp; Komponen</th><th>Uraian &amp; ROB</th><th>Vol</th><th>Harga</th><th>T1</th><th>T2</th><th>Jumlah</th><th class="no-print">Aksi</th></tr></thead><tbody>' + (r || '<tr><td colspan="10" class="ctr">Belum ada data RKAS.</td></tr>') + '</tbody></table>' + ttd3();
+
+  var grupList = new Array(
+    { romawi: 'I', kode: '5.2.1', judul: 'BELANJA PEGAWAI', subKode: '5.2.1.1', subJudul: 'Belanja Pegawai Dana BOS' },
+    { romawi: 'II', kode: '5.2.2', judul: 'BELANJA BARANG DAN JASA DANA BOS', subKode: '5.2.2.1', subJudul: 'Belanja Barang dan Jasa' },
+    { romawi: 'III', kode: '5.2.3', judul: 'BELANJA MODAL DANA BOS', subKode: '5.2.3.1', subJudul: 'Belanja Modal Peralatan, Mesin & Buku' }
+  );
+
+  var body = '<tr style="font-weight:700;background:#e2e8f0;"><td class="ctr"></td><td>5.2</td><td></td><td>NPH / TOTAL ANGGARAN BELANJA</td><td></td><td></td><td></td><td class="num">' + rp(tot) + '</td><td class="num">' + rp(totS1) + '</td><td class="num">' + rp(totS2) + '</td><td class="no-print"></td></tr>';
+
+  grupList.forEach(function(g) {
+    var items = rkas.filter(function(x) { return (x.kelompok || '').startsWith(g.kode); });
+    var gTot = items.reduce(function(a, b) { return a + b.total; }, 0);
+    var gS1 = items.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
+    var gS2 = items.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
+    body += '<tr style="font-weight:700;background:#cbd5e1;"><td class="ctr">' + g.romawi + '</td><td>' + g.kode + '</td><td></td><td>' + g.judul + '</td><td></td><td></td><td></td><td class="num">' + rp(gTot) + '</td><td class="num">' + rp(gS1) + '</td><td class="num">' + rp(gS2) + '</td><td class="no-print"></td></tr>';
+    body += '<tr style="font-weight:700;background:#f1f5f9;"><td></td><td>' + g.subKode + '</td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td><td class="num">' + rp(gTot) + '</td><td class="num">' + rp(gS1) + '</td><td class="num">' + rp(gS2) + '</td><td class="no-print"></td></tr>';
+    items.forEach(function(x) {
+      body += '<tr><td></td><td class="ctr">' + (x.kode || '-') + '</td><td>' + x.standar + '</td><td>' + x.uraian + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td><td class="num">' + rp(x.total) + '</td><td class="num">' + rp(x.t1) + '</td><td class="num">' + rp(x.t2) + '</td><td class="no-print ctr"><button class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">X</button></td></tr>';
+    });
+  });
+
+  var identitas = '<div style="text-align:center;margin-bottom:10px;"><h4>RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS)</h4><p style="font-size:.82rem;font-weight:700;">TAHUN ANGGARAN ' + (sek.tahun || '2027') + '</p></div>';
+  identitas += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;"><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Desa/Kecamatan</td><td style="border:none;padding:2px;">: ' + (sek.alamat || 'Toyidito / Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Kabupaten / Provinsi</td><td style="border:none;padding:2px;">: Gorontalo / Gorontalo</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Sumber Dana</td><td style="border:none;padding:2px;">: Dana BOSP</td></tr></table>';
+
+  var tabelArkas = buatTabel(
+    new Array('NO', 'KODE REKENING', 'PROGRAM KEGIATAN (SNP)', 'Uraian', 'VOLUME', 'SATUAN', 'HARGA SATUAN', 'JUMLAH (Rp)', 'SEMESTER I', 'SEMESTER II', 'Aksi'),
+    '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th><th class="no-print"></th></tr>' + body
+  );
+  cetakRkas.innerHTML = identitas + tabelArkas + ttd3();
 }
 
 function aturBuku() {
