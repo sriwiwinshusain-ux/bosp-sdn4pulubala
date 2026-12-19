@@ -299,13 +299,24 @@ function aturBuku() {
 }
 
 function isiDropRkas() {
-  bRkas.innerHTML = '<option value="">-- Pilih Item RKAS --</option>' + rkas.map(function(x) { return '<option value="' + x.id + '">[' + x.standar.substring(0, 2) + '] ' + x.uraian + ' (' + rp(x.total) + ')</option>'; }).join('');
+  var namaBln = new Array('Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');
+  bRkas.innerHTML = '<option value="">-- Pilih Item RKAS --</option>' + rkas.map(function(x) {
+    var idx = (x.bulanIdx !== undefined) ? x.bulanIdx : (x.t2 > 0 ? 6 : 0);
+    var bln = namaBln.at(idx) || 'Januari';
+    var nmBrg = x.barang ? (x.barang + ' — ') : '';
+    return '<option value="' + x.id + '">[' + bln + '] ' + nmBrg + x.uraian + ' (' + rp(x.total) + ')</option>';
+  }).join('');
 }
 
 function pilihRkas() {
   var it = rkas.find(function(x) { return x.id === Number(bRkas.value); });
-  if (it) { bUraian.value = it.uraian + ' (' + it.vol + ' ' + it.satuan + ')'; bNominal.value = it.total; }
+  if (it) {
+    var namaItem = it.barang ? (it.barang + ' (' + it.uraian + ')') : it.uraian;
+    bUraian.value = namaItem + ' - ' + it.vol + ' ' + it.satuan;
+    bNominal.value = it.total;
+  }
 }
+
 
 function gantiBuku(t, b) {
   tabBuku = t;
