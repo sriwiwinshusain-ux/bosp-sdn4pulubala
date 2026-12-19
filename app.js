@@ -192,19 +192,37 @@ function tambahSerupaRkas(docId) {
 function renderIsianRkas() {
   var wadah = document.getElementById('tabelIsianRkas');
   if (!wadah) return;
-  var cols = new Array('Kode Rek', 'Uraian Belanja', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
-  var rows = rkas.map(function(x) {
-    var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
-    var tdBln1 = '';
-    for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b.at(i) ? rp(b.at(i)) : '-') + '</td>';
-    var tdBln2 = '';
-    for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b.at(j) ? rp(b.at(j)) : '-') + '</td>';
-    var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
-      + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+Tambah</button>'
-      + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
-      + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
-    return '<tr><td>' + (x.kode || '-') + '</td><td><strong>' + x.uraian + '</strong><br>&bull; ' + (x.barang || '-') + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>' + tdBln1 + '<td class="num" style="background:#f0fdf4;"><strong>' + rp(x.t1) + '</strong></td>' + tdBln2 + '<td class="num" style="background:#eff6ff;"><strong>' + rp(x.t2) + '</strong></td><td class="num" style="background:#fefce8;"><strong>' + rp(x.total) + '</strong></td><td>' + aksi + '</td></tr>';
-  }).join('');
+  var cols = new Array('Kode Rek', '<div style="min-width:240px;">Uraian Belanja</div>', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
+
+  var grupKeg = {};
+  rkas.forEach(function(x) {
+    var key = (x.kode || '-') + '||' + (x.uraian || 'Kegiatan');
+    if (!grupKeg[key]) grupKeg[key] = { kode: x.kode || '-', uraian: x.uraian || 'Kegiatan', list: new Array() };
+    grupKeg[key].list.push(x);
+  });
+
+  var rows = '';
+  Object.values(grupKeg).forEach(function(g) {
+    var subT1 = g.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
+    var subT2 = g.list.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
+    var subTot = g.list.reduce(function(a, b) { return a + (b.total || 0); }, 0);
+
+    rows += '<tr style="background:#e2e8f0;font-weight:700;"><td>' + g.kode + '</td><td colspan="10" style="min-width:240px;">' + g.uraian + '</td><td class="num">' + rp(subT1) + '</td><td colspan="6"></td><td class="num">' + rp(subT2) + '</td><td class="num">' + rp(subTot) + '</td><td></td></tr>';
+
+    g.list.forEach(function(x) {
+      var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
+      var tdBln1 = '';
+      for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b.at(i) ? rp(b.at(i)) : '-') + '</td>';
+      var tdBln2 = '';
+      for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b.at(j) ? rp(b.at(j)) : '-') + '</td>';
+      var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
+        + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+Tambah</button>'
+        + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
+        + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
+      rows += '<tr><td></td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>' + tdBln1 + '<td class="num" style="background:#f0fdf4;">' + rp(x.t1) + '</td>' + tdBln2 + '<td class="num" style="background:#eff6ff;">' + rp(x.t2) + '</td><td class="num" style="background:#fefce8;"><strong>' + rp(x.total) + '</strong></td><td>' + aksi + '</td></tr>';
+    });
+  });
+
   wadah.innerHTML = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
 }
 
@@ -233,10 +251,21 @@ function renderRkas() {
     var gS2 = items.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
     body += '<tr style="font-weight:700;background:#cbd5e1;"><td class="ctr">' + g.romawi + '</td><td>' + g.kode + '</td><td></td><td>' + g.judul + '</td><td></td><td></td><td></td><td class="num">' + rp(gTot) + '</td><td class="num">' + rp(gS1) + '</td><td class="num">' + rp(gS2) + '</td><td class="no-print"></td></tr>';
     body += '<tr style="font-weight:700;background:#f1f5f9;"><td></td><td>' + g.subKode + '</td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td><td class="num">' + rp(gTot) + '</td><td class="num">' + rp(gS1) + '</td><td class="num">' + rp(gS2) + '</td><td class="no-print"></td></tr>';
+       var subKeg = {};
     items.forEach(function(x) {
-      body += '<tr><td></td><td class="ctr">' + (x.kode || '-') + '</td><td>' + x.standar + '</td><td>' + x.uraian + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td><td class="num">' + rp(x.total) + '</td><td class="num">' + rp(x.t1) + '</td><td class="num">' + rp(x.t2) + '</td><td class="no-print ctr"><button class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">X</button></td></tr>';
+      var k = (x.kode || '-') + '||' + (x.standar || '') + '||' + (x.uraian || '');
+      if (!subKeg[k]) subKeg[k] = { kode: x.kode || '-', standar: x.standar || '', uraian: x.uraian || '', list: new Array() };
+      subKeg[k].list.push(x);
     });
-  });
+    Object.values(subKeg).forEach(function(sk) {
+      var kTot = sk.list.reduce(function(a, b) { return a + b.total; }, 0);
+      var kS1 = sk.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
+      var kS2 = sk.list.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
+      body += '<tr style="font-weight:700;background:#f8fafc;"><td></td><td class="ctr">' + sk.kode + '</td><td>' + sk.standar + '</td><td style="min-width:220px;">' + sk.uraian + '</td><td></td><td></td><td></td><td class="num">' + rp(kTot) + '</td><td class="num">' + rp(kS1) + '</td><td class="num">' + rp(kS2) + '</td><td class="no-print"></td></tr>';
+      sk.list.forEach(function(x) {
+        body += '<tr><td></td><td></td><td></td><td style="padding-left:18px;min-width:220px;">&bull; ' + (x.barang || '-') + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td><td class="num">' + rp(x.total) + '</td><td class="num">' + rp(x.t1) + '</td><td class="num">' + rp(x.t2) + '</td><td class="no-print ctr"><button class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">X</button></td></tr>';
+      });
+    });
 
   var identitas = '<div style="text-align:center;margin-bottom:10px;"><h4>RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS)</h4><p style="font-size:.82rem;font-weight:700;">TAHUN ANGGARAN ' + (sek.tahun || '2027') + '</p></div>';
   identitas += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;"><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Desa/Kecamatan</td><td style="border:none;padding:2px;">: ' + (sek.alamat || 'Toyidito / Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Kabupaten / Provinsi</td><td style="border:none;padding:2px;">: Gorontalo / Gorontalo</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Sumber Dana</td><td style="border:none;padding:2px;">: Dana BOSP</td></tr></table>';
