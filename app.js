@@ -34,7 +34,8 @@ h += '<section id="p3" class="page"><div class="cards no-print"><div class="card
 h += '<section id="p4" class="page"><div class="cards no-print"><div class="card"><small>TOTAL SALDO KAS</small><h3 id="bkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#0284c7;"><small>SALDO BANK</small><h3 id="bkBank">Rp 0</h3></div><div class="card" style="border-left-color:#059669;"><small>SALDO TUNAI</small><h3 id="bkTunai">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SALDO PAJAK</small><h3 id="bkPajak">Rp 0</h3></div></div>';
 h += '<div class="box no-print"><form onsubmit="simpanBuku(event)"><div class="sec">Input Transaksi Pembukuan</div>';
 h += '<div class="grid3"><div class="fg"><label>Tanggal</label><input type="date" id="bTgl" required></div><div class="fg"><label>No. Bukti</label><input type="text" id="bBukti" placeholder="BBU-01 / BPU-01" required></div><div class="fg"><label>Jenis Transaksi</label><select id="bJenis" onchange="aturBuku()"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana</option><option value="tarik">Tarik Tunai (Bank ke Tunai)</option><option value="pajak_pungut">Pungut Pajak (Terima)</option><option value="pajak_setor">Setor Pajak ke Kas Negara</option></select></div></div>';
-h += '<div class="grid3"><div class="fg" id="gMetode"><label>Jalur Kas</label><select id="bMetode"><option value="bank">Rekening Bank</option><option value="tunai">Kas Tunai</option></select></div><div class="fg" id="gRkas"><label>Item RKAS (Realisasi &amp; ROB)</label><select id="bRkas" onchange="pilihRkas()"><option value="">-- Pilih Item RKAS --</option></select></div><div class="fg" id="gPajak" style="display:none;"><label>Pajak &amp; NTPN</label><div style="display:flex;gap:5px;"><select id="bJp"><option>PPN</option><option>PPh 21</option><option>PPh 22</option><option>PPh 23</option></select><input type="text" id="bNtpn" placeholder="NTPN"></div></div></div>';
+h += '<div class="grid3"><div class="fg" id="gMetode"><label>Jalur Kas</label><select id="bMetode"><option value="bank">Rekening Bank</option><option value="tunai">Kas Tunai</option></select></div><div class="fg" id="gRkas"><label>Item RKAS (Realisasi &amp; ROB)</label><select id="bRkas" onchange="pilihRkas()"><option value="">-- Pilih Item RKAS --</option></select></div><div class="fg" id="gPajak" style="display:none;"><label>Pajak &amp; NTPN</label><div style="display:flex;gap:5px;"><select id="bJp"><option value="PPN">PPN</option><option value="PPh21">PPh 21</option><option value="PPh23">PPh 23</option><option value="MBLB">MBLB</option><option value="SSPD">SSPD</option></select>
+<input type="text" id="bNtpn" placeholder="NTPN"></div></div></div>';
 h += '<div class="grid2"><div class="fg"><label>Uraian</label><input type="text" id="bUraian" required></div><div class="fg"><label>Nominal (Rp)</label><input type="number" id="bNominal" min="1" required></div></div><button type="submit" class="btn btn-blue">Simpan Transaksi ke Firebase</button></form></div>';
 h += '<div class="tabs no-print"><button type="button" class="t-btn active" onclick="gantiBuku(\'bku\',this)">Kas Umum</button><button type="button" class="t-btn" onclick="gantiBuku(\'pajak\',this)">Buku Pajak</button><button type="button" class="t-btn" onclick="gantiBuku(\'bank\',this)">Buku Bank</button><button type="button" class="t-btn" onclick="gantiBuku(\'realisasi\',this)">Realisasi</button><button type="button" class="t-btn" onclick="gantiBuku(\'rob\',this)">ROB</button></div><div class="box" id="cetakBuku"></div></section>';
 
@@ -415,9 +416,87 @@ function renderBuku() {
       new Array('TANGGAL', 'KODE REK', 'NO.BUKTI', 'URAIAN', 'PENERIMAAN', 'PENGELUARAN', 'SALDO', 'Aksi'),
       '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="no-print"></th></tr>' + rows
     ) + beritaAcara + ttdBku;
-  } else if (tabBuku === 'pajak') {
-    var s = 0, r = urut.filter(function(t) { return t.jenis.startsWith('pajak'); }).map(function(t) { var p = t.jenis === 'pajak_pungut' ? t.nominal : 0, st2 = t.jenis === 'pajak_setor' ? t.nominal : 0; s += (p - st2); return '<tr><td>' + t.tgl + '</td><td>' + t.bukti + '</td><td><strong>' + t.jp + '</strong></td><td>' + t.uraian + '</td><td>' + (t.ntpn || '-') + '</td><td class="num">' + (p ? rp(p) : '-') + '</td><td class="num">' + (st2 ? rp(st2) : '-') + '</td><td class="num"><strong>' + rp(s) + '</strong></td></tr>'; }).join('');
-    cetakBuku.innerHTML = kop() + '<h4 class="ctr">BUKU PEMBANTU PAJAK</h4>' + buatTabel(['Tanggal','Bukti','Jenis','Uraian','NTPN','Pungut','Setor','Saldo'], r || '<tr><td colspan="8" class="ctr">Belum ada data pajak.</td></tr>') + ttd3();
+   } else if (tabBuku === 'pajak') {
+    var namaBlnList = new Array('JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER');
+    var selBln = window.bkuBlnFilter !== undefined ? window.bkuBlnFilter : (new Date().getMonth());
+    var thnAktif = sek.tahun || '2026';
+
+    var saldoLalu = 0;
+    var trPajak = new Array();
+    var totPot = { PPN: 0, PPh21: 0, PPh23: 0, MBLB: 0, SSPD: 0 };
+    var totSet = { PPN: 0, PPh21: 0, PPh23: 0, MBLB: 0, SSPD: 0 };
+
+    urut.filter(function(t) { return t.jenis.startsWith('pajak'); }).forEach(function(t) {
+      var parts = (t.tgl || '').split('-');
+      var mIdx = parts.length > 1 ? (Number(parts.at(1)) - 1) : 0;
+      var p = t.jenis === 'pajak_pungut' ? t.nominal : 0;
+      var st2 = t.jenis === 'pajak_setor' ? t.nominal : 0;
+      if (mIdx < selBln) saldoLalu += (p - st2);
+      if (mIdx === selBln) trPajak.push(t);
+    });
+
+    var sBerjalan = saldoLalu;
+    var tglAwal = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
+    var rows = '<tr style="font-weight:700;background:#fef2f2;"><td class="ctr"></td><td class="ctr">' + tglAwal + '</td><td></td><td>Saldo sampai dengan bulan lalu</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="num">' + (saldoLalu ? rp(saldoLalu) : 'Rp -') + '</td><td class="no-print"></td></tr>';
+
+    rows += trPajak.map(function(t, idx) {
+      var jp = (t.jp || '').replace(/\s+/g, '');
+      if (jp === 'PPh22') jp = 'MBLB';
+      var isPot = t.jenis === 'pajak_pungut';
+      var nom = t.nominal || 0;
+      if (isPot) {
+        if (totPot[jp] !== undefined) totPot[jp] += nom;
+        sBerjalan += nom;
+      } else {
+        if (totSet[jp] !== undefined) totSet[jp] += nom;
+        sBerjalan -= nom;
+      }
+      var p = (t.tgl || '').split('-');
+      var tglIndo = p.length === 3 ? (p.at(2) + '/' + p.at(1) + '/' + p.at(0)) : t.tgl;
+      var ketNtpn = t.ntpn ? (' (NTPN: ' + t.ntpn + ')') : '';
+      return '<tr><td class="ctr">' + (idx + 1) + '</td><td class="ctr">' + tglIndo + '</td><td class="ctr">' + t.bukti + '</td><td>' + t.uraian + ketNtpn + '</td>'
+        + '<td class="num">' + (isPot && jp === 'PPN' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (isPot && jp === 'PPh21' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (isPot && jp === 'PPh23' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (isPot && jp === 'MBLB' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (isPot && jp === 'SSPD' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (!isPot && jp === 'PPN' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (!isPot && jp === 'PPh21' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (!isPot && jp === 'PPh23' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (!isPot && jp === 'MBLB' ? rp(nom) : '') + '</td>'
+        + '<td class="num">' + (!isPot && jp === 'SSPD' ? rp(nom) : '') + '</td>'
+        + '<td class="num"><strong>' + rp(sBerjalan) + '</strong></td>'
+        + '<td class="no-print ctr"><button class="btn-del" onclick="hapusBuku(\'' + t.docId + '\')">X</button></td></tr>';
+    }).join('');
+
+    rows += '<tr style="font-weight:700;background:#e2e8f0;"><td colspan="4" class="ctr">JUMLAH</td>'
+      + '<td class="num">' + (totPot.PPN ? rp(totPot.PPN) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totPot.PPh21 ? rp(totPot.PPh21) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totPot.PPh23 ? rp(totPot.PPh23) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totPot.MBLB ? rp(totPot.MBLB) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totPot.SSPD ? rp(totPot.SSPD) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totSet.PPN ? rp(totSet.PPN) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totSet.PPh21 ? rp(totSet.PPh21) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totSet.PPh23 ? rp(totSet.PPh23) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totSet.MBLB ? rp(totSet.MBLB) : 'Rp -') + '</td>'
+      + '<td class="num">' + (totSet.SSPD ? rp(totSet.SSPD) : 'Rp -') + '</td>'
+      + '<td class="num">' + (sBerjalan ? rp(sBerjalan) : 'Rp -') + '</td><td class="no-print"></td></tr>';
+
+    var optBln = namaBlnList.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBln ? ' selected' : '') + '>' + nm + '</option>'; }).join('');
+    var filterBar = '<div class="no-print" style="margin-bottom:12px;padding:8px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:flex;align-items:center;gap:10px;"><strong>Pilih Periode Bulan Pajak:</strong><select style="width:auto;" onchange="window.bkuBlnFilter=Number(this.value);renderBuku();">' + optBln + '</select></div>';
+
+    var blnNama = namaBlnList.at(selBln);
+    var blnJudul = blnNama.charAt(0) + blnNama.slice(1).toLowerCase();
+    var kopPajak = '<div style="text-align:center;margin-bottom:10px;"><h4>PEMERINTAH KABUPATEN GORONTALO<br>BUKU PEMBANTU PAJAK<br>BENDAHARA PENGELUARAN</h4><p style="font-size:.82rem;font-weight:700;">BULAN ' + blnNama + ' ' + thnAktif + '</p></div>';
+    kopPajak += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;"><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Desa/Kecamatan</td><td style="border:none;padding:2px;">: ' + (sek.alamat || 'Toyidito/Pulubala') + '</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Kabupaten/Kota</td><td style="border:none;padding:2px;">: Gorontalo</td></tr><tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Provinsi</td><td style="border:none;padding:2px;">: Gorontalo</td></tr></table>';
+
+    var theadPajak = '<thead><tr><th rowspan="2" class="ctr">NO.</th><th rowspan="2" class="ctr">TGL</th><th rowspan="2" class="ctr">KODE BKU</th><th rowspan="2" class="ctr" style="min-width:190px;">URAIAN</th><th colspan="5" class="ctr">PEMOTONGAN</th><th colspan="5" class="ctr">PENYETORAN</th><th class="ctr">SALDO</th><th rowspan="2" class="no-print">Aksi</th></tr>';
+    theadPajak += '<tr><th class="ctr">PPN</th><th class="ctr">PPh21</th><th class="ctr">PPh23</th><th class="ctr">MBLB</th><th class="ctr">SSPD</th><th class="ctr">PPN</th><th class="ctr">PPh21</th><th class="ctr">PPh23</th><th class="ctr">MBLB</th><th class="ctr">SSPD</th><th class="ctr">Rp</th></tr>';
+    theadPajak += '<tr style="background:#e2e8f0;font-size:.72rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th><th class="ctr">11</th><th class="ctr">12</th><th class="ctr">13</th><th class="ctr">14</th><th class="ctr">15</th><th class="no-print"></th></tr></thead>';
+
+    var ttdPajak = '<div class="ttd2" style="margin-top:24px;"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + (sek.kepsek || 'ANTON NAPU S.Pd') + '</u></strong><br>NIP. ' + (sek.nipKepsek || '19670628 199504 1 001') + '</div><div>Pulubala, ' + blnJudul + ' ' + thnAktif + '<br>Bendahara BOS<br><br><br><br><strong><u>' + (sek.bendahara || 'SRI WIWIN S. HUSAIN S.Pd') + '</u></strong><br>NIP. ' + (sek.nipBendahara || '19830323 202221 2 030') + '</div></div>';
+
+    cetakBuku.innerHTML = filterBar + kopPajak + '<div style="overflow-x:auto;"><table>' + theadPajak + '<tbody>' + rows + '</tbody></table></div>' + ttdPajak;
   } else if (tabBuku === 'bank') {
     var s = 0, r = urut.filter(function(t) { return t.metode === 'bank' || t.jenis === 'tarik'; }).map(function(t) { var d = t.jenis === 'masuk' ? t.nominal : 0, k = (t.jenis === 'keluar' || t.jenis === 'tarik') ? t.nominal : 0; s += (d - k); return '<tr><td>' + t.tgl + '</td><td>' + t.bukti + '</td><td>' + t.uraian + '</td><td class="num">' + (d ? rp(d) : '-') + '</td><td class="num">' + (k ? rp(k) : '-') + '</td><td class="num"><strong>' + rp(s) + '</strong></td></tr>'; }).join('');
     cetakBuku.innerHTML = kop() + '<h4 class="ctr">BUKU PEMBANTU BANK</h4>' + buatTabel(['Tanggal','Bukti','Uraian','Terima','Keluar','Saldo Bank'], r || '<tr><td colspan="6" class="ctr">Belum ada mutasi bank.</td></tr>') + ttd3();
