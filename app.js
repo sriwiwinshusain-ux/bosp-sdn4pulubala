@@ -20,7 +20,8 @@ h += '<div class="grid3"><div class="fg"><label>Kelompok Belanja Utama</label><s
 h += '<div class="fg"><label>Kode Rekening Baris (Misal: 12 / 5.2.2.1.01)</label><input type="text" id="rKode" placeholder="12 atau 5.2.2.1.01" required></div>';
 h += '<div class="fg"><label>Program Kegiatan (8 SNP)</label><select id="rStandar"><option>Pengembangan Standar Kompetensi Lulusan</option><option>Pengembangan Standar Isi</option><option>Pengembangan Standar Proses</option><option>Pengembangan Standar Penilaian Pendidikan</option><option>Pengembangan Pendidik dan Tenaga Kependidikan</option><option>Pengembangan Standar Sarana dan Prasarana</option><option>Pengembangan Standar Pengelolaan</option><option>Pengembangan Standar Pembiayaan</option></select></div></div>';
 h += '<div class="sec">2. Uraian, Rincian Perhitungan &amp; Pembagian Semester</div>';
-h += '<div class="fg"><label>Uraian Kegiatan / Belanja</label><input type="text" id="rUraian" placeholder="Contoh: Pembayaran Honor tenaga pendidik" required></div>';
+h += '<div class="grid2"><div class="fg"><label>Uraian Kegiatan</label><input type="text" id="rUraian" placeholder="Contoh: Belanja Alat Tulis Kantor (ATK)" required></div>';
+h += '<div class="fg"><label>Nama Barang / Rincian Belanja</label><input type="text" id="rBarang" placeholder="Contoh: Kertas HVS A4 80gr / Tinta Printer" required></div></div>';
 h += '<div class="grid3"><div class="fg"><label>Volume</label><input type="number" id="rVol" value="1" min="1" oninput="hitungRkas()" required></div><div class="fg"><label>Satuan</label><input type="text" id="rSatuan" placeholder="Tahun / Rim / Paket" required></div><div class="fg"><label>Harga Satuan (Rp)</label><input type="number" id="rHarga" oninput="hitungRkas()" required></div><div class="fg"><label>Semester I (Rp)</label><input type="number" id="rT1" value="0"></div><div class="fg"><label>Semester II (Rp)</label><input type="number" id="rT2" value="0"></div><div class="fg"><label>Jumlah Total (Rp)</label><div id="rPrev" style="padding:7px;font-weight:700;color:var(--p);">Rp 0</div></div></div>';
 h += '<button type="submit" class="btn btn-blue">+ Simpan ke ARKAS Cloud</button></form></div></section>';
 h += '<section id="p3" class="page"><div class="cards no-print"><div class="card"><small>TOTAL PAGU</small><h3 id="rkPagu">Rp 0</h3></div><div class="card" style="border-left-color:#0f766e;"><small>DIANGGARKAN</small><h3 id="rkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SISA PAGU</small><h3 id="rkSisa">Rp 0</h3></div></div><div class="box" id="cetakRkas"></div></section>';
@@ -120,8 +121,8 @@ function hitungRkas() {
 function simpanRkas(e) {
   e.preventDefault();
   var v = Number(rVol.value) || 1, h = Number(rHarga.value) || 0;
-  db.collection('bosp_rkas').add({ id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value, rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, vol: v, satuan: rSatuan.value, harga: h, total: v * h, t1: Number(rT1.value) || 0, t2: Number(rT2.value) || 0 }).then(function() {
-    rUraian.value = ''; rHarga.value = ''; rPrev.textContent = 'Rp 0'; notif('Item ARKAS tersimpan ke Cloud!');
+  db.collection('bosp_rkas').add({ id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value, rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, barang: rBarang.value, vol: v, satuan: rSatuan.value, harga: h, total: v * h, t1: Number(rT1.value) || 0, t2: Number(rT2.value) || 0 }).then(function() {
+    rBarang.value = ''; rHarga.value = ''; rPrev.textContent = 'Rp 0'; notif('Item Barang ARKAS tersimpan!');
   });
 }
 
