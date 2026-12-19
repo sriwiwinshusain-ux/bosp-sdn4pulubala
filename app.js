@@ -15,6 +15,7 @@ h += '<div class="sec">3. Komite Sekolah</div><div class="grid2"><div class="fg"
 h += '<button type="submit" class="btn btn-blue">Simpan Data Sekolah ke Firebase</button></form></div></section>';
 
 h += '<section id="p2" class="page"><div class="box"><form onsubmit="simpanRkas(event)">';
+h += '<input type="hidden" id="rEditId" value="">';
 h += '<div class="sec">1. Kode Rekening &amp; Kelompok Belanja (Format ARKAS)</div>';
 h += '<div class="grid3"><div class="fg"><label>Kelompok Belanja Utama</label><select id="rKelompok"><option value="5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS">I. 5.2.1 - BELANJA PEGAWAI</option><option value="5.2.2|BELANJA BARANG DAN JASA DANA BOS|5.2.2.1|Belanja Bahan Habis Pakai">II. 5.2.2 - BELANJA BARANG &amp; JASA (Habis Pakai)</option><option value="5.2.2|BELANJA BARANG DAN JASA DANA BOS|5.2.2.2|Belanja Jasa Kantor &amp; Operasional">II. 5.2.2 - BELANJA BARANG &amp; JASA (Jasa/Operasional)</option><option value="5.2.3|BELANJA MODAL DANA BOS|5.2.3.1|Belanja Modal Peralatan &amp; Mesin / Buku">III. 5.2.3 - BELANJA MODAL DANA BOS</option></select></div>';
 h += '<div class="fg"><label>Kode Rekening Baris (Misal: 12 / 5.2.2.1.01)</label><input type="text" id="rKode" placeholder="12 atau 5.2.2.1.01" required></div>';
@@ -26,8 +27,9 @@ h += '<div class="grid3"><div class="fg"><label>Volume</label><input type="numbe
 h += '<div class="fg"><label>Satuan</label><input type="text" id="rSatuan" placeholder="Rim / Paket / Unit" required></div>';
 h += '<div class="fg"><label>Harga Satuan (Rp)</label><input type="number" id="rHarga" placeholder="0" oninput="hitungRkas()" required></div>';
 h += '<div class="fg"><label>Total Jumlah (Rp)</label><input type="text" id="rPrev" value="Rp 0" readonly style="background:#f1f5f9;font-weight:700;color:var(--p);"></div>';
-h += '<div class="fg"><label>Tahap Pencairan</label><select id="rTahap"><option value="1">Tahap 1 (Semester I)</option><option value="2">Tahap 2 (Semester II)</option><option value="12">Tahap 1 &amp; 2 (Bagi Dua)</option></select></div></div>';
-h += '<button type="submit" class="btn btn-blue">+ Simpan ke ARKAS Cloud</button></form></div></section>';
+h += '<div class="fg"><label>Bulan Pencairan / Pelaksanaan</label><select id="rBulan"><option value="0">Januari (Tahap 1)</option><option value="1">Februari (Tahap 1)</option><option value="2">Maret (Tahap 1)</option><option value="3">April (Tahap 1)</option><option value="4">Mei (Tahap 1)</option><option value="5">Juni (Tahap 1)</option><option value="6">Juli (Tahap 2)</option><option value="7">Agustus (Tahap 2)</option><option value="8">September (Tahap 2)</option><option value="9">Oktober (Tahap 2)</option><option value="10">November (Tahap 2)</option><option value="11">Desember (Tahap 2)</option></select></div></div>';
+h += '<div style="display:flex;gap:8px;"><button type="submit" id="btnSimpanRkas" class="btn btn-blue">+ Simpan ke ARKAS Cloud</button><button type="button" id="btnBatalEdit" class="btn btn-dark" style="display:none;" onclick="batalEditRkas()">Batal Edit</button></div></form></div>';
+h += '<div class="box" style="overflow-x:auto;"><div class="sec">Daftar Rincian Isian RKAS (Januari - Desember)</div><div id="tabelIsianRkas"></div></div></section>';
 h += '<section id="p3" class="page"><div class="cards no-print"><div class="card"><small>TOTAL PAGU</small><h3 id="rkPagu">Rp 0</h3></div><div class="card" style="border-left-color:#0f766e;"><small>DIANGGARKAN</small><h3 id="rkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SISA PAGU</small><h3 id="rkSisa">Rp 0</h3></div></div><div class="box" id="cetakRkas"></div></section>';
 h += '<section id="p4" class="page"><div class="cards no-print"><div class="card"><small>TOTAL SALDO KAS</small><h3 id="bkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#0284c7;"><small>SALDO BANK</small><h3 id="bkBank">Rp 0</h3></div><div class="card" style="border-left-color:#059669;"><small>SALDO TUNAI</small><h3 id="bkTunai">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SALDO PAJAK</small><h3 id="bkPajak">Rp 0</h3></div></div>';
 h += '<div class="box no-print"><form onsubmit="simpanBuku(event)"><div class="sec">Input Transaksi Pembukuan</div>';
@@ -93,7 +95,7 @@ db.collection('bosp_profil').doc('sdn4_pulubala').onSnapshot(function(d) {
 db.collection('bosp_rkas').onSnapshot(function(s) {
   rkas = new Array();
   s.forEach(function(d) { var x = d.data(); x.docId = d.id; rkas.push(x); });
-  isiDropRkas(); renderRkas(); renderBuku();
+   isiDropRkas(); renderIsianRkas(); renderRkas(); renderBuku();
 });
 db.collection('bosp_buku').onSnapshot(function(s) {
   buku = new Array();
@@ -124,14 +126,86 @@ function hitungRkas() {
 function simpanRkas(e) {
   e.preventDefault();
   var v = Number(rVol.value) || 1, h = Number(rHarga.value) || 0, tot = v * h;
-  var th = rTahap.value, s1 = 0, s2 = 0;
-  if (th === '1') { s1 = tot; }
-  else if (th === '2') { s2 = tot; }
-  else { s1 = Math.floor(tot / 2); s2 = tot - s1; }
+  var idxBln = Number(rBulan.value) || 0;
+  var blnArr = new Array(0,0,0,0,0,0,0,0,0,0,0,0);
+  blnArr.splice(idxBln, 1, tot);
+  var s1 = idxBln < 6 ? tot : 0;
+  var s2 = idxBln >= 6 ? tot : 0;
 
-  db.collection('bosp_rkas').add({ id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value, rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, barang: rBarang.value, vol: v, satuan: rSatuan.value, harga: h, total: tot, t1: s1, t2: s2 }).then(function() {
-    rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0'; notif('Item Barang ARKAS tersimpan!');
-  });
+  var payload = {
+    id: Date.now(), kelompok: rKelompok.value, kode: rKode.value, standar: rStandar.value,
+    rob: rKelompok.value.split('|').at(1), uraian: rUraian.value, barang: rBarang.value,
+    vol: v, satuan: rSatuan.value, harga: h, total: tot, bulanIdx: idxBln, bulanArr: blnArr, t1: s1, t2: s2
+  };
+
+  var editId = rEditId.value;
+  if (editId) {
+    db.collection('bosp_rkas').doc(editId).update(payload).then(function() {
+      batalEditRkas(); notif('Data RKAS berhasil diubah!');
+    });
+  } else {
+    db.collection('bosp_rkas').add(payload).then(function() {
+      rBarang.value = ''; rHarga.value = ''; rPrev.textContent = 'Rp 0'; notif('Item Barang ARKAS tersimpan!');
+    });
+  }
+}
+
+function editRkas(docId) {
+  var x = rkas.find(function(item) { return item.docId === docId; });
+  if (!x) return;
+  rEditId.value = x.docId;
+  rKelompok.value = x.kelompok || '5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS';
+  rKode.value = x.kode || '';
+  rStandar.value = x.standar || '';
+  rUraian.value = x.uraian || '';
+  rBarang.value = x.barang || '';
+  rVol.value = x.vol || 1;
+  rSatuan.value = x.satuan || '';
+  rHarga.value = x.harga || 0;
+  rBulan.value = (x.bulanIdx !== undefined) ? x.bulanIdx : (x.t2 > 0 ? 6 : 0);
+  hitungRkas();
+  btnSimpanRkas.textContent = 'Simpan Perubahan';
+  btnBatalEdit.style.display = 'inline-block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function batalEditRkas() {
+  rEditId.value = ''; rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0';
+  btnSimpanRkas.textContent = '+ Simpan ke ARKAS Cloud';
+  btnBatalEdit.style.display = 'none';
+}
+
+function tambahSerupaRkas(docId) {
+  var x = rkas.find(function(item) { return item.docId === docId; });
+  if (!x) return;
+  batalEditRkas();
+  rKelompok.value = x.kelompok || '';
+  rKode.value = x.kode || '';
+  rStandar.value = x.standar || '';
+  rUraian.value = x.uraian || '';
+  rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0';
+  rBarang.focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  notif('Silakan isi Nama Barang baru pada kegiatan yang sama.');
+}
+
+function renderIsianRkas() {
+  var wadah = document.getElementById('tabelIsianRkas');
+  if (!wadah) return;
+  var cols = new Array('Kode Rek', 'Uraian Belanja', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
+  var rows = rkas.map(function(x) {
+    var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
+    var tdBln1 = '';
+    for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b.at(i) ? rp(b.at(i)) : '-') + '</td>';
+    var tdBln2 = '';
+    for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b.at(j) ? rp(b.at(j)) : '-') + '</td>';
+    var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
+      + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+Tambah</button>'
+      + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
+      + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
+    return '<tr><td>' + (x.kode || '-') + '</td><td><strong>' + x.uraian + '</strong><br>&bull; ' + (x.barang || '-') + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>' + tdBln1 + '<td class="num" style="background:#f0fdf4;"><strong>' + rp(x.t1) + '</strong></td>' + tdBln2 + '<td class="num" style="background:#eff6ff;"><strong>' + rp(x.t2) + '</strong></td><td class="num" style="background:#fefce8;"><strong>' + rp(x.total) + '</strong></td><td>' + aksi + '</td></tr>';
+  }).join('');
+  wadah.innerHTML = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
 }
 
 function hapusRkas(id) { if (confirm('Hapus item ARKAS ini?')) db.collection('bosp_rkas').doc(id).delete(); }
