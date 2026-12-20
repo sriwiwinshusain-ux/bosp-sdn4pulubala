@@ -126,32 +126,60 @@ function hitungRkas() {
   rPrev.value = rp(t);
 }
 
-function simpanRkas(e) {
-  e.preventDefault();
-  var v = Number(rVol.value) || 1, h = Number(rHarga.value) || 0, tot = v * h;
+function simpanRkas(event) {
+  if (event) event.preventDefault();
+  var v = Number(rVol.value) || 0;
+  var h = Number(rHarga.value) || 0;
+  var tot = v * h;
   var idxBln = Number(rBulan.value) || 0;
-  var blnArr = new Array(0,0,0,0,0,0,0,0,0,0,0,0);
-  blnArr.splice(idxBln, 1, tot);
+  var blnArr = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  blnArr[idxBln] = tot;
   var s1 = idxBln < 6 ? tot : 0;
   var s2 = idxBln >= 6 ? tot : 0;
-
   var editId = rEditId.value;
-  var itemLama = editId ? rkas.find(function(it) { return it.docId === editId; }) : null;
-  var urutanId = itemLama ? (itemLama.id || Date.now()) : Date.now();
+  var elKodeKeg = document.getElementById('rKodeKeg');
+  var valKodeKeg = elKodeKeg ? elKodeKeg.value.trim() : '';
 
-    var payload = {
-    id: idUrut, kelompok: rKelompok.value, kode: rKode.value.trim(), kodeKeg: rKodeKeg.value.trim(), standar: rStandar.value,
-    jenis: rKelompok.value.split('|').at(1), uraian: rUraian.value, barang: rBarang.value,
-    vol: v, satuan: rSatuan.value, harga: h, total: tot, bulanIdx: idxBln, bulanArr: blnArr, t1: s1, t2: s2
+  var idUrut = Date.now();
+  if (editId) {
+    var lama = rkas.find(function(x) { return x.docId === editId; });
+    if (lama && lama.id) idUrut = lama.id;
+  }
+
+  var payload = {
+    id: idUrut,
+    kelompok: rKelompok.value,
+    kode: rKode.value.trim(),
+    kodeKeg: valKodeKeg,
+    standar: rStandar.value,
+    jenis: rKelompok.value.split('|')[1] || '',
+    uraian: rUraian.value,
+    barang: rBarang.value,
+    vol: v,
+    satuan: rSatuan.value,
+    harga: h,
+    total: tot,
+    bulanIdx: idxBln,
+    bulanArr: blnArr,
+    t1: s1,
+    t2: s2
   };
 
   if (editId) {
     db.collection('bosp_rkas').doc(editId).update(payload).then(function() {
-      batalEditRkas(); notif('Data RKAS berhasil diubah tanpa mengubah urutan!');
+      batalEditRkas();
+      notif('Perubahan data RKAS berhasil disimpan!');
+    }).catch(function(err) {
+      alert('Gagal menyimpan perubahan: ' + err.message);
     });
   } else {
     db.collection('bosp_rkas').add(payload).then(function() {
-      rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0'; notif('Item Barang ARKAS tersimpan di urutan paling bawah!');
+      rBarang.value = '';
+      rHarga.value = '';
+      rPrev.value = 'Rp 0';
+      notif('Item baru berhasil ditambahkan ke RKAS!');
+    }).catch(function(err) {
+      alert('Gagal menambah data: ' + err.message);
     });
   }
 }
@@ -320,12 +348,13 @@ function renderRkas() {
       return { urut: 4, kode: '', judul: '' };
     }
 
-       function renderBarisRekening(daftarRek, isPegawai) {
+          function renderBarisRekening(daftarRek, isPegawai) {
       var html = '';
       daftarRek.forEach(function(rk) {
         var subList = Object.values(rk.subMap);
+        var wajibJabarkan = isPegawai || rk.kode === '5.1.02.02.04.0123' || rk.kode.endsWith('.0123');
 
-        if (!isPegawai) {
+        if (!wajibJabarkan) {
           var s0 = subList[0];
           var satSama = subList.every(function(it) { return it.satuan.toLowerCase() === s0.satuan.toLowerCase() && it.harga === s0.harga; });
           var totVol = subList.reduce(function(a, b) { return a + b.vol; }, 0);
@@ -369,7 +398,6 @@ function renderRkas() {
       });
       return html;
     }
-
     var body2 = '<tr style="font-weight:700;background:#f59e0b;color:#111;">';
     body2 += '<td class="ctr"></td><td></td><td>NPH</td><td></td><td></td><td></td>';
     body2 += '<td class="num">' + rp(tot) + '</td><td class="num">' + rp(totS1) + '</td><td class="num">' + rp(totS2) + '</td></tr>';
