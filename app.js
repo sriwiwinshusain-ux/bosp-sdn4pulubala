@@ -389,7 +389,7 @@ function renderRkas() {
             html += '<td style="padding-left:18px;">- ' + s.nama + '</td>';
             html += '<td class="ctr">' + s.vol + '</td>';
             html += '<td class="ctr">' + s.satuan + '</td>';
-            html += '<td class="num">' + rp(s.harga) + '</td>';
+            html += '<td class="num">' + (s.hrgSama ? rp(s.harga) : '-') + '</td>';
             html += '<td class="num">' + (s.total ? rp(s.total) : 'Rp -') + '</td>';
             html += '<td class="num">' + (s.t1 ? rp(s.t1) : 'Rp -') + '</td>';
             html += '<td class="num">' + (s.t2 ? rp(s.t2) : 'Rp -') + '</td></tr>';
@@ -440,7 +440,7 @@ function renderRkas() {
         var labelItem = (x.barang || x.uraian || '-').trim();
         var satItem = (x.satuan || 'Paket').trim();
         var hrgItem = Number(x.harga) || 0;
-        var subKunci = labelItem.toLowerCase() + '||' + satItem.toLowerCase() + '||' + hrgItem;
+       var subKunci = labelItem.toLowerCase() + '||' + satItem.toLowerCase();
 
         if (!rk.subMap[subKunci]) {
           rk.subMap[subKunci] = {
@@ -449,10 +449,13 @@ function renderRkas() {
             vol: 0,
             satuan: satItem,
             harga: hrgItem,
+            hrgSama: true,
             total: 0,
             t1: 0,
             t2: 0
           };
+        } else if (rk.subMap[subKunci].harga !== hrgItem) {
+          rk.subMap[subKunci].hrgSama = false;
         }
         rk.subMap[subKunci].vol += (Number(x.vol) || 0);
         rk.subMap[subKunci].total += (Number(x.total) || 0);
