@@ -352,7 +352,7 @@ function renderRkas() {
       var html = '';
       daftarRek.forEach(function(rk) {
         var subList = Object.values(rk.subMap);
-        var wajibJabarkan = isPegawai || rk.kode === '5.1.02.02.04.0123' || rk.kode.endsWith('.0123');
+        var wajibJabarkan = isPegawai || rk.kode === '5.1.02.02.04.0123' || rk.kode.endsWith('.0123') || rk.kode === '5.1.02.02.01.0003' || rk.kode.endsWith('.0003');
 
         if (!wajibJabarkan) {
           var s0 = subList[0];
@@ -421,7 +421,7 @@ function renderRkas() {
         if (!rekMap[kodeKey]) {
           rekMap[kodeKey] = {
             kode: kodeKey,
-            namaUtama: (x.uraian || x.barang || '-').trim(),
+            namaUtama: (kodeKey === '5.1.02.02.01.0003' || kodeKey.endsWith('.0003')) ? 'Belanja Perjalanan Dinas' : (x.uraian || x.barang || '-').trim(),
             urutInput: urutItem,
             total: 0,
             t1: 0,
@@ -531,13 +531,15 @@ function renderRkas() {
     body += '<td></td><td class="ctr">' + g.subKode + '</td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
     body += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
 
-    var subKeg = {};
+       var subKeg = {};
     items.forEach(function(x) {
       var kodeTampil1 = (x.kodeKeg && x.kodeKeg.trim()) ? x.kodeKeg.trim() : (x.kode || '-');
-      var k = kodeTampil1 + '||' + (x.standar || '') + '||' + (x.uraian || '');
-      if (!subKeg[k]) subKeg[k] = { kode: kodeTampil1, standar: x.standar || '', uraian: x.uraian || '', list: new Array() };
+      var namaKeg1 = (kodeTampil1 === '04.05.14') ? 'Belanja Perjalanan Dinas' : (x.uraian || '');
+      var k = kodeTampil1 + '||' + (x.standar || '') + '||' + namaKeg1.toLowerCase();
+      if (!subKeg[k]) subKeg[k] = { kode: kodeTampil1, standar: x.standar || '', uraian: namaKeg1, list: new Array() };
       subKeg[k].list.push(x);
     });
+
     Object.values(subKeg).forEach(function(sk) {
       var kTot = sk.list.reduce(function(a, b) { return a + (b.total || 0); }, 0);
       var kS1 = sk.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
