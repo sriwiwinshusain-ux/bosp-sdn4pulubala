@@ -330,7 +330,7 @@ function renderRkas() {
       { no: '3', kode: '5.2.3', judul: 'Belanja Modal Dana Bos', subKode: '5.2.3.1', subJudul: 'Belanja Modal Peralatan, Mesin & Buku' }
     );
 
-    // Fungsi penentu Sub-Kelompok Belanja Barang & Jasa sesuai format ARKAS sekolah
+      // Fungsi penentu Sub-Kelompok Belanja Barang & Jasa sesuai format ARKAS sekolah
     function getSubGrup522(kodeRek) {
       var k = (kodeRek || '').trim();
       if (k === '5.1.02.01.01.0012' || k === '5.1.02.01.01.0030' || k === '5.1.02.01.01.0037' || k.endsWith('.0012') || k.endsWith('.0030') || k.endsWith('.0037')) {
@@ -342,13 +342,13 @@ function renderRkas() {
       if (k === '5.1.02.01.01.0026' || k.endsWith('.0026')) {
         return { urut: 3, kode: '5.2.2.06', judul: 'Belanja Cetak dan Penggandaan' };
       }
-      if (k === '5.1.02.01.01.0001' || k.startsWith('5.1.02.03')) {
+      if (k === '5.1.02.01.01.0001' || k === '5.1.02.01.01.0031' || k.endsWith('.0031') || k.startsWith('5.1.02.03')) {
         return { urut: 5, kode: '5.2.2.20', judul: 'Belanja Pemeliharaan dan Perawatan' };
       }
       return { urut: 4, kode: '', judul: '' };
     }
 
-          function renderBarisRekening(daftarRek, isPegawai) {
+    function renderBarisRekening(daftarRek, isPegawai) {
       var html = '';
       daftarRek.forEach(function(rk) {
         var subList = Object.values(rk.subMap);
@@ -398,6 +398,7 @@ function renderRkas() {
       });
       return html;
     }
+
     var body2 = '<tr style="font-weight:700;background:#f59e0b;color:#111;">';
     body2 += '<td class="ctr"></td><td></td><td>NPH</td><td></td><td></td><td></td>';
     body2 += '<td class="num">' + rp(tot) + '</td><td class="num">' + rp(totS1) + '</td><td class="num">' + rp(totS2) + '</td></tr>';
@@ -412,19 +413,23 @@ function renderRkas() {
       body2 += '<td class="ctr">' + g.no + '</td><td>' + g.kode + '</td><td>' + g.judul + '</td><td></td><td></td><td></td>';
       body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
 
-      // Satukan berdasarkan KODE REKENING yang sama
+      // Satukan berdasarkan KODE REKENING yang sama sambil mempertahankan urutan input program kegiatan
       var rekMap = {};
-      items.forEach(function(x) {
+      items.forEach(function(x, idx) {
         var kodeKey = (x.kode || '-').trim();
+        var urutItem = Number(x.id) || idx;
         if (!rekMap[kodeKey]) {
           rekMap[kodeKey] = {
             kode: kodeKey,
             namaUtama: (x.uraian || x.barang || '-').trim(),
+            urutInput: urutItem,
             total: 0,
             t1: 0,
             t2: 0,
             subMap: {}
           };
+        } else if (urutItem < rekMap[kodeKey].urutInput) {
+          rekMap[kodeKey].urutInput = urutItem;
         }
 
         var rk = rekMap[kodeKey];
@@ -456,7 +461,7 @@ function renderRkas() {
       });
 
       var daftarRek = Object.values(rekMap).sort(function(a, b) {
-        return a.kode.localeCompare(b.kode);
+        return a.urutInput - b.urutInput;
       });
 
       if (g.kode === '5.2.2') {
