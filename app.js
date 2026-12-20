@@ -506,21 +506,27 @@ function renderRkas() {
   // --- TAB 1: RKAS 1 (Per Kegiatan - Tetap seperti semula) ---
   var grupList = new Array(
     { romawi: 'I', kode: '5.2.1', judul: 'BELANJA PEGAWAI', subKode: '5.2.1.1', subJudul: 'Belanja Pegawai Dana BOS' },
-    { romawi: 'II', kode: '5.2.2', judul: 'BELANJA BARANG DAN JASA DANA BOS', subKode: '5.2.2.1', subJudul: 'Belanja Barang dan Jasa' },
+    { romawi: 'II', kode: '5.2.2', judul: 'BELANJA BARANG DAN JASA DANA BOS', subKode: '5.2.2.1', subJudul: 'Belanja Bahan Habis Pakai' },
     { romawi: 'III', kode: '5.2.3', judul: 'BELANJA MODAL DANA BOS', subKode: '5.2.3.1', subJudul: 'Belanja Modal Peralatan, Mesin & Buku' }
   );
 
-  var body = '<tr style="font-weight:700;background:#e2e8f0;"><td class="ctr"></td><td></td><td>5.2</td><td></td><td></td><td>NPH / TOTAL ANGGARAN BELANJA</td><td></td><td></td><td></td><td class="num">' + rp(tot) + '</td><td class="num">' + rp(totS1) + '</td><td class="num">' + rp(totS2) + '</td></tr>';
+  var body = '<tr style="font-weight:700;background:#e2e8f0;"><td class="ctr"></td><td class="ctr">5.2</td><td></td><td>NPH</td><td></td><td></td><td></td><td class="num">' + (tot ? rp(tot) : 'Rp -') + '</td><td class="num">' + (totS1 ? rp(totS1) : 'Rp -') + '</td><td class="num">' + (totS2 ? rp(totS2) : 'Rp -') + '</td></tr>';
 
   grupList.forEach(function(g) {
     var items = rkas.filter(function(x) { return (x.kelompok || '').startsWith(g.kode); });
     var gTot = items.reduce(function(a, b) { return a + (b.total || 0); }, 0);
     var gS1 = items.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
     var gS2 = items.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
-    body += '<tr style="font-weight:700;background:#cbd5e1;"><td class="ctr">' + g.romawi + '</td><td></td><td>' + g.kode + '</td><td></td><td></td><td>' + g.judul + '</td><td></td><td></td><td></td><td class="num">' + rp(gTot) + '</td><td class="num">' + rp(gS1) + '</td><td class="num">' + rp(gS2) + '</td></tr>';
-    body += '<tr style="font-weight:700;background:#f1f5f9;"><td></td><td></td><td>' + g.subKode + '</td><td></td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td><td class="num">' + rp(gTot) + '</td><td class="num">' + rp(gS1) + '</td><td class="num">' + rp(gS2) + '</td></tr>';
 
-        var subKeg = {};
+    body += '<tr style="font-weight:700;background:#848b53;color:#111;">';
+    body += '<td class="ctr">' + g.romawi + '</td><td class="ctr">' + g.kode + '</td><td></td><td>' + g.judul + '</td><td></td><td></td><td></td>';
+    body += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
+
+    body += '<tr style="font-weight:700;background:#d9e1f2;">';
+    body += '<td></td><td class="ctr">' + g.subKode + '</td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
+    body += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
+
+    var subKeg = {};
     items.forEach(function(x) {
       var kodeTampil1 = (x.kodeKeg && x.kodeKeg.trim()) ? x.kodeKeg.trim() : (x.kode || '-');
       var k = kodeTampil1 + '||' + (x.standar || '') + '||' + (x.uraian || '');
@@ -531,14 +537,17 @@ function renderRkas() {
       var kTot = sk.list.reduce(function(a, b) { return a + (b.total || 0); }, 0);
       var kS1 = sk.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
       var kS2 = sk.list.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
-      body += '<tr><td></td><td class="ctr">' + sk.kode + '</td><td>' + sk.standar + '</td><td style="min-width:220px;">' + sk.uraian + '</td><td class="ctr">1</td><td class="ctr">Paket</td><td class="num">' + rp(kTot) + '</td><td class="num">' + rp(kTot) + '</td><td class="num">' + rp(kS1) + '</td><td class="num">' + rp(kS2) + '</td></tr>';
+      body += '<tr><td></td><td class="ctr">' + sk.kode + '</td><td class="ctr">' + sk.standar + '</td><td style="min-width:230px;">' + sk.uraian + '</td><td class="ctr">1</td><td class="ctr">Tahun</td><td class="num">' + (kTot ? rp(kTot) : 'Rp -') + '</td><td class="num">' + (kTot ? rp(kTot) : 'Rp -') + '</td><td class="num">' + (kS1 ? rp(kS1) : 'Rp -') + '</td><td class="num">' + (kS2 ? rp(kS2) : 'Rp -') + '</td></tr>';
     });
   });
 
-  var tabelArkas = buatTabel(
-    new Array('NO', 'KODE REKENING', 'PROGRAM KEGIATAN (SNP)', 'Uraian', 'VOLUME', 'SATUAN', 'HARGA SATUAN', 'JUMLAH (Rp)', 'SEMESTER I', 'SEMESTER II'),
-    '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th></tr>' + body
-  );
+  var thead1 = '<thead>';
+  thead1 += '<tr><th rowspan="2">NO</th><th rowspan="2">KODE REKENING</th><th rowspan="2">PROGRAM KEGIATAN<br>(SNP)</th><th rowspan="2">Uraian</th><th colspan="3">RINCIAN PERHITUNGAN</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">SEMESTER</th></tr>';
+  thead1 += '<tr><th>VOLUME</th><th>SATUAN</th><th>HARGA SATUAN</th><th>I</th><th>II</th></tr>';
+  thead1 += '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th></tr>';
+  thead1 += '</thead>';
+
+  var tabelArkas = '<div style="overflow-x:auto;"><table>' + thead1 + '<tbody>' + body + '</tbody></table></div>';
   cetakRkas.innerHTML = identitas + tabelArkas + ttd3();
 }
 
