@@ -466,7 +466,7 @@ function renderRkas() {
         return a.urutInput - b.urutInput;
       });
 
-      if (g.kode === '5.2.2') {
+           if (g.kode === '5.2.2') {
         // Pilah ke sub-kelompok 5.1.2.01, 5.2.2.03, 5.2.2.06, dll.
         var subKelompokMap = {};
         daftarRek.forEach(function(rk) {
@@ -491,6 +491,60 @@ function renderRkas() {
           }
           body2 += renderBarisRekening(sk.rekList, false);
         });
+      } else if (g.kode === '5.2.3') {
+        // Pilah Belanja Modal menjadi 5 kategori: Buku, Peralatan & Mesin, Mebelair, Alat Peraga IPAS, Alat Peraga Olahraga
+        body2 += '<tr style="font-weight:700;background:#e2e8f0;">';
+        body2 += '<td></td><td>' + g.subKode + '</td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
+        body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
+
+        function getKatModal(x) {
+          var nm = ((x.barang || '') + ' ' + (x.uraian || '')).toLowerCase();
+          var kd = (x.kode || '').trim();
+          if (nm.indexOf('buku') !== -1 || nm.indexOf('perpustakaan') !== -1) {
+            return { urut: 1, kode: (kd && kd !== '5.2.05.01.01. 0001' && kd !== '5.2.05.01.01.0001') ? kd : '5.2.05.01.01.0001', judul: 'Belanja Modal Aset Tetap Lainnya (Buku)' };
+          }
+          if (nm.indexOf('lemari') !== -1 || nm.indexOf('meja') !== -1 || nm.indexOf('kursi') !== -1 || nm.indexOf('rak ') !== -1 || nm.indexOf('mebel') !== -1 || nm.indexOf('mobileir') !== -1) {
+            return { urut: 3, kode: '5.2.02.05.02.0001', judul: 'Belanja Modal Mebelair' };
+          }
+          if (nm.indexOf('peta') !== -1 || nm.indexOf('globe') !== -1 || nm.indexOf('ipas') !== -1 || nm.indexOf('ipa') !== -1 || nm.indexOf('ips') !== -1 || nm.indexOf('torse') !== -1 || nm.indexOf('mikroskop') !== -1) {
+            return { urut: 4, kode: '5.2.02.08.01.0011', judul: 'Belanja Modal Alat Peraga IPAS' };
+          }
+          if (nm.indexOf('bola') !== -1 || nm.indexOf('raket') !== -1 || nm.indexOf('kasti') !== -1 || nm.indexOf('matras') !== -1 || nm.indexOf('net ') !== -1 || nm.indexOf('olahraga') !== -1 || nm.indexOf('olah raga') !== -1 || nm.indexOf('pjok') !== -1) {
+            return { urut: 5, kode: '5.2.02.08.03.0001', judul: 'Belanja Modal Alat Peraga Olahraga' };
+          }
+          return { urut: 2, kode: '5.2.02.10.01.0002', judul: 'Belanja Modal Peralatan dan Mesin' };
+        }
+
+        var modalMap = {};
+        items.forEach(function(x) {
+          var kat = getKatModal(x);
+          var keyM = kat.urut + '||' + kat.judul;
+          if (!modalMap[keyM]) {
+            modalMap[keyM] = { urut: kat.urut, kode: kat.kode, namaUtama: kat.judul, total: 0, t1: 0, t2: 0, subMap: {} };
+          }
+          var mk = modalMap[keyM];
+          mk.total += (Number(x.total) || 0);
+          mk.t1 += (Number(x.t1) || 0);
+          mk.t2 += (Number(x.t2) || 0);
+
+          var labelItem = (x.barang || x.uraian || '-').trim();
+          var satItem = (x.satuan || 'Buah').trim();
+          var hrgItem = Number(x.harga) || 0;
+          var subKunci = labelItem.toLowerCase() + '||' + satItem.toLowerCase();
+
+          if (!mk.subMap[subKunci]) {
+            mk.subMap[subKunci] = { kode: kat.kode, nama: labelItem, vol: 0, satuan: satItem, harga: hrgItem, hrgSama: true, total: 0, t1: 0, t2: 0 };
+          } else if (mk.subMap[subKunci].harga !== hrgItem) {
+            mk.subMap[subKunci].hrgSama = false;
+          }
+          mk.subMap[subKunci].vol += (Number(x.vol) || 0);
+          mk.subMap[subKunci].total += (Number(x.total) || 0);
+          mk.subMap[subKunci].t1 += (Number(x.t1) || 0);
+          mk.subMap[subKunci].t2 += (Number(x.t2) || 0);
+        });
+
+        var daftarModal = Object.values(modalMap).sort(function(a, b) { return a.urut - b.urut; });
+        body2 += renderBarisRekening(daftarModal, true);
       } else {
         body2 += '<tr style="font-weight:700;background:#e2e8f0;">';
         body2 += '<td></td><td>' + g.subKode + '</td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
