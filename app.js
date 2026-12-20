@@ -320,19 +320,26 @@ function renderRkas() {
       return { urut: 4, kode: '', judul: '' };
     }
 
-    function renderBarisRekening(daftarRek, isPegawai) {
+       function renderBarisRekening(daftarRek, isPegawai) {
       var html = '';
       daftarRek.forEach(function(rk) {
         var subList = Object.values(rk.subMap);
 
-        if (subList.length === 1 && !isPegawai) {
-          var s = subList[0];
+        if (!isPegawai) {
+          var s0 = subList[0];
+          var satSama = subList.every(function(it) { return it.satuan.toLowerCase() === s0.satuan.toLowerCase() && it.harga === s0.harga; });
+          var totVol = subList.reduce(function(a, b) { return a + b.vol; }, 0);
+
+          var tampilVol = satSama ? totVol : 1;
+          var tampilSat = satSama ? s0.satuan : 'Tahun';
+          var tampilHrg = satSama ? rp(s0.harga) : rp(rk.total);
+
           html += '<tr style="font-weight:600;background:#ffffff;">';
           html += '<td></td><td class="ctr">' + rk.kode + '</td>';
           html += '<td style="min-width:240px;">' + rk.namaUtama + '</td>';
-          html += '<td class="ctr">' + s.vol + '</td>';
-          html += '<td class="ctr">' + s.satuan + '</td>';
-          html += '<td class="num">' + rp(s.harga) + '</td>';
+          html += '<td class="ctr">' + tampilVol + '</td>';
+          html += '<td class="ctr">' + tampilSat + '</td>';
+          html += '<td class="num">' + tampilHrg + '</td>';
           html += '<td class="num">' + (rk.total ? rp(rk.total) : 'Rp -') + '</td>';
           html += '<td class="num">' + (rk.t1 ? rp(rk.t1) : 'Rp -') + '</td>';
           html += '<td class="num">' + (rk.t2 ? rp(rk.t2) : 'Rp -') + '</td></tr>';
