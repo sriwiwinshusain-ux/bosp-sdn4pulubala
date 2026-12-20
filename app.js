@@ -303,7 +303,7 @@ function renderIsianRkas() {
     var grandTd2 = '';
     for (var g2 = 6; g2 < 12; g2++) grandTd2 += '<td class="num">' + (grandBln[g2] ? rp(grandBln[g2]) : '-') + '</td>';
 
-    var barisGrand = '<tr style="background:#f59e0b;color:#111;font-weight:800;">'
+        var barisGrand = '<tr style="background:#f59e0b;color:#111;font-weight:800;">'
       + '<td colspan="5" style="text-align:right;padding-right:12px;">TOTAL KESELURUHAN SEMUA KEGIATAN PER BULAN</td>'
       + grandTd1
       + '<td class="num">' + rp(grandT1) + '</td>'
@@ -315,7 +315,12 @@ function renderIsianRkas() {
     rows = barisGrand + rows + barisGrand;
   }
 
-  wadah.innerHTML = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
+  var tblHtml = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
+  wadah.innerHTML = '<style>'
+    + '#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}'
+    + '#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#ffffff;box-shadow:0 2px 3px rgba(0,0,0,.15);}'
+    + '</style>'
+    + '<div class="tbl-scroll">' + tblHtml + '</div>';
   }
 function ubahKodeKeg6(encKode, encUraian) {
   var k13 = decodeURIComponent(encKode);
