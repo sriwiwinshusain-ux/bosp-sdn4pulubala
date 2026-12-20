@@ -107,9 +107,32 @@ db.collection('bosp_buku').onSnapshot(function(s) {
 });
 
 function simpanSekolah(e) {
-  e.preventDefault();
-   sek = Object.assign({}, sek, { nama: sNama.value, alamat: sAlamat.value, npsn: sNpsn.value, status: sStatus.value, tahun: sTahun.value, pagu: Number(sPagu.value) || 0, kepsek: sKepsek.value, nipKepsek: sNipKepsek.value, bendahara: sBendahara.value, nipBend: sNipBend.value, pemeriksa: sPemeriksa.value, nipPemeriksa: sNipPemeriksa.value, penerima: sPenerima.value, nipPenerima: sNipPenerima.value, komite: sKomite.value, verifikator: sVerifikator.value, nipVerifikator: sNipVerifikator.value });
-  db.collection('bosp_profil').doc('sdn4_pulubala').set(sek).then(function() { notif('Data Sekolah tersimpan ke Cloud!'); });
+  if (e) e.preventDefault();
+  var g = function(id) { var el = document.getElementById(id); return el ? el.value : ''; };
+  sek = Object.assign({}, sek, {
+    nama: g('sNama'),
+    alamat: g('sAlamat'),
+    npsn: g('sNpsn'),
+    status: g('sStatus'),
+    tahun: g('sTahun'),
+    pagu: Number(g('sPagu')) || 0,
+    kepsek: g('sKepsek'),
+    nipKepsek: g('sNipKepsek'),
+    bendahara: g('sBendahara'),
+    nipBend: g('sNipBend'),
+    pemeriksa: g('sPemeriksa'),
+    nipPemeriksa: g('sNipPemeriksa'),
+    penerima: g('sPenerima'),
+    nipPenerima: g('sNipPenerima'),
+    komite: g('sKomite'),
+    verifikator: g('sVerifikator'),
+    nipVerifikator: g('sNipVerifikator')
+  });
+  db.collection('bosp_profil').doc('sdn4_pulubala').set(sek).then(function() {
+    notif('Data Sekolah tersimpan ke Cloud!');
+  }).catch(function(err) {
+    alert('Gagal menyimpan: ' + err.message);
+  });
 }
 
 function muatSekolah() {
