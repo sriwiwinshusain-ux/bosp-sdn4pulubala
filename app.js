@@ -11,7 +11,7 @@ h += '<div class="sec">1. Kepala Sekolah &amp; Bendahara BOSP</div>';
 h += '<div class="grid2"><div class="fg"><label>Nama Kepala Sekolah</label><input type="text" id="sKepsek"></div><div class="fg"><label>NIP Kepsek</label><input type="text" id="sNipKepsek"></div><div class="fg"><label>Nama Bendahara</label><input type="text" id="sBendahara"></div><div class="fg"><label>NIP Bendahara</label><input type="text" id="sNipBendahara"></div></div>';
 h += '<div class="sec">2. Pemeriksa Barang &amp; Penerima Barang</div>';
 h += '<div class="grid2"><div class="fg"><label>Nama Pemeriksa Barang</label><input type="text" id="sPemeriksa"></div><div class="fg"><label>NIP Pemeriksa</label><input type="text" id="sNipPemeriksa"></div><div class="fg"><label>Nama Penerima Barang</label><input type="text" id="sPenerima"></div><div class="fg"><label>NIP Penerima</label><input type="text" id="sNipPenerima"></div></div>';
-h += '<div class="sec">3. Komite Sekolah</div><div class="grid2"><div class="fg"><label>Nama Ketua Komite Sekolah</label><input type="text" id="sKomite"></div></div>';
+h += '<div class="sec">3. Komite Sekolah &amp; Verifikator RKAS</div><div class="grid3"><div class="fg"><label>Nama Ketua Komite Sekolah</label><input type="text" id="sKomite"></div><div class="fg"><label>Nama Verifikator RKAS</label><input type="text" id="sVerifikator" placeholder="Contoh: SRI KILAN PAKAYA, S.Pd.M.Pd"></div><div class="fg"><label>NIP Verifikator</label><input type="text" id="sNipVerifikator" placeholder="Contoh: 198104272009012003"></div></div>';
 h += '<button type="submit" class="btn btn-blue">Simpan Data Sekolah ke Firebase</button></form></div></section>';
 
 h += '<section id="p2" class="page"><div class="box"><form onsubmit="simpanRkas(event)">';
@@ -108,12 +108,12 @@ db.collection('bosp_buku').onSnapshot(function(s) {
 
 function simpanSekolah(e) {
   e.preventDefault();
-  sek = { nama: sNama.value, alamat: sAlamat.value, npsn: sNpsn.value, status: sStatus.value, tahun: sTahun.value, pagu: Number(sPagu.value) || 0, kepsek: sKepsek.value, nipKepsek: sNipKepsek.value, bendahara: sBendahara.value, nipBendahara: sNipBendahara.value, pemeriksa: sPemeriksa.value, nipPemeriksa: sNipPemeriksa.value, penerima: sPenerima.value, nipPenerima: sNipPenerima.value, komite: sKomite.value };
+   sek = Object.assign({}, sek, { nama: sNama.value, alamat: sAlamat.value, npsn: sNpsn.value, status: sStatus.value, tahun: sTahun.value, pagu: Number(sPagu.value) || 0, kepsek: sKepsek.value, nipKepsek: sNipKepsek.value, bendahara: sBendahara.value, nipBend: sNipBend.value, pemeriksa: sPemeriksa.value, nipPemeriksa: sNipPemeriksa.value, penerima: sPenerima.value, nipPenerima: sNipPenerima.value, komite: sKomite.value, verifikator: sVerifikator.value, nipVerifikator: sNipVerifikator.value });
   db.collection('bosp_profil').doc('sdn4_pulubala').set(sek).then(function() { notif('Data Sekolah tersimpan ke Cloud!'); });
 }
 
 function muatSekolah() {
-  var map = { sNama: 'nama', sAlamat: 'alamat', sNpsn: 'npsn', sStatus: 'status', sTahun: 'tahun', sPagu: 'pagu', sKepsek: 'kepsek', sNipKepsek: 'nipKepsek', sBendahara: 'bendahara', sNipBendahara: 'nipBendahara', sPemeriksa: 'pemeriksa', sNipPemeriksa: 'nipPemeriksa', sPenerima: 'penerima', sNipPenerima: 'nipPenerima', sKomite: 'komite' };
+  var map = { sNama: 'nama', sAlamat: 'alamat', sNpsn: 'npsn', sStatus: 'status', sTahun: 'tahun', sPagu: 'pagu', sKepsek: 'kepsek', sNipKepsek: 'nipKepsek', sBendahara: 'bendahara', sNipBend: 'nipBend', sPemeriksa: 'pemeriksa', sNipPemeriksa: 'nipPemeriksa', sPenerima: 'penerima', sNipPenerima: 'nipPenerima', sKomite: 'komite', sVerifikator: 'verifikator', sNipVerifikator: 'nipVerifikator' };
   for (var k in map) if (sek[map[k]]) document.getElementById(k).value = sek[map[k]];
   if (sek.nama) {
     lblSekolah.textContent = sek.nama.toUpperCase();
@@ -601,14 +601,38 @@ function renderRkas() {
       }
     });
 
+        // Baris Total Keseluruhan di Bagian Bawah Tabel RKAS 2
+    body2 += '<tr style="font-weight:700;background:#fef08a;color:#111;">';
+    body2 += '<td></td><td></td><td>Jumlah Belanja (Pegawai+Barang dan Jasa + Modal)</td><td></td><td></td><td></td>';
+    body2 += '<td class="num">' + (tot ? rp(tot) : 'Rp -') + '</td>';
+    body2 += '<td class="num">' + (totS1 ? rp(totS1) : 'Rp -') + '</td>';
+    body2 += '<td class="num">' + (totS2 ? rp(totS2) : 'Rp -') + '</td></tr>';
+
     var thead2 = '<thead>';
     thead2 += '<tr><th rowspan="2">NO.</th><th rowspan="2">KODE REKENING</th><th colspan="4">URAIAN</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th></tr>';
     thead2 += '<tr><th>URAIAN BELANJA</th><th>VOL.</th><th>SATUAN</th><th>HARGA SATUAN</th><th>I</th><th>II</th></tr>';
     thead2 += '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>';
     thead2 += '</thead>';
 
+    // Datum & Tanda Tangan Khusus RKAS 2 (Komite, Bendahara BOS, Kepala Sekolah, Verifikator)
+    var nmKomite = (sek.komite || 'YASIN MOPANGGA').toUpperCase();
+    var nmBend = (sek.bendahara || 'SRI WIWIN S HUSAIN S.Pd').toUpperCase();
+    var nipBend = sek.nipBend || '19830323 202221 2 030';
+    var nmKepsek = (sek.kepsek || 'ANTON NAPU S.Pd').toUpperCase();
+    var nipKepsek = sek.nipKepsek || '19670628 199504 1 001';
+    var nmVerif = sek.verifikator || 'SRI KILAN PAKAYA, S.Pd.M.Pd';
+    var nipVerif = sek.nipVerifikator || '198104272009012003';
+    var ttdRkas2 = '<div style="margin-top:24px;font-size:.82rem;">';
+    ttdRkas2 += '<div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:12px;">';
+    ttdRkas2 += '<div><br>Mengetahui,<br>Komite Sekolah<div style="height:60px;"></div><u><b>' + nmKomite + '</b></u></div>';
+    ttdRkas2 += '<div><br><br>Bendahara BOS<div style="height:60px;"></div><u><b>' + nmBend + '</b></u><br>NIP. ' + nipBend + '</div>';
+    ttdRkas2 += '<div>Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + tahunAnggaran + '<br><br>Kepala Sekolah<div style="height:60px;"></div><u><b>' + nmKepsek + '</b></u><br>NIP. ' + nipKepsek + '</div>';
+    ttdRkas2 += '</div>';
+    ttdRkas2 += '<div style="text-align:center;margin-top:22px;">Mengetahui,<br>Verifikator<div style="height:60px;"></div><u><b>' + nmVerif + '</b></u><br>NIP. ' + nipVerif + '</div>';
+    ttdRkas2 += '</div>';
+
     var tabelRkas2 = '<div style="overflow-x:auto;"><table>' + thead2 + '<tbody>' + body2 + '</tbody></table></div>';
-    cetakRkas.innerHTML = identitas + tabelRkas2 + ttd3();
+    cetakRkas.innerHTML = identitas + tabelRkas2 + ttdRkas2;
     return;
   }
 
