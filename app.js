@@ -483,39 +483,45 @@ function renderRkas() {
       body2 += '<td class="ctr">' + g.no + '</td><td>' + g.kode + '</td><td>' + g.judul + '</td><td></td><td></td><td></td>';
       body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
 
-      // Satukan berdasarkan KODE REKENING yang sama sambil mempertahankan urutan input program kegiatan
+          // Pisahkan setiap KEGIATAN yang berbeda meski KODE REKENING sama (kecuali Pegawai, Perjalanan Dinas, Ekstrakurikuler)
       var rekMap = {};
       items.forEach(function(x, idx) {
         var kodeKey = (x.kode || '-').trim();
         var urutItem = Number(x.id) || idx;
-        if (!rekMap[kodeKey]) {
-          rekMap[kodeKey] = {
+        var gabungSatuRek = (g.kode === '5.2.1') || kodeKey.endsWith('.0123') || kodeKey.endsWith('.0003');
+        var namaKeg = (x.uraian || x.barang || '-').trim();
+        var kunciGrup = gabungSatuRek ? kodeKey : (kodeKey + '||' + namaKeg.toLowerCase());
+
+        var namaInduk = (kodeKey === '5.1.02.02.01.0003' || kodeKey.endsWith('.0003')) ? 'Belanja Perjalanan Dinas' : namaKeg;
+
+        if (!rekMap[kunciGrup]) {
+          rekMap[kunciGrup] = {
             kode: kodeKey,
-            namaUtama: (kodeKey === '5.1.02.02.01.0003' || kodeKey.endsWith('.0003')) ? 'Belanja Perjalanan Dinas' : (x.uraian || x.barang || '-').trim(),
+            namaUtama: namaInduk,
             urutInput: urutItem,
             total: 0,
             t1: 0,
             t2: 0,
             subMap: {}
           };
-        } else if (urutItem < rekMap[kodeKey].urutInput) {
-          rekMap[kodeKey].urutInput = urutItem;
+        } else if (urutItem < rekMap[kunciGrup].urutInput) {
+          rekMap[kunciGrup].urutInput = urutItem;
         }
 
-        var rk = rekMap[kodeKey];
+        var rk = rekMap[kunciGrup];
         rk.total += (Number(x.total) || 0);
         rk.t1 += (Number(x.t1) || 0);
         rk.t2 += (Number(x.t2) || 0);
 
-        var labelItem = (x.barang || x.uraian || '-').trim();
+        var labelSub = gabungSatuRek ? (x.barang || x.uraian || '-').trim() : namaKeg;
         var satItem = (x.satuan || 'Paket').trim();
         var hrgItem = Number(x.harga) || 0;
-       var subKunci = labelItem.toLowerCase() + '||' + satItem.toLowerCase();
+        var subKunci = labelSub.toLowerCase();
 
         if (!rk.subMap[subKunci]) {
           rk.subMap[subKunci] = {
             kode: kodeKey,
-            nama: labelItem,
+            nama: labelSub,
             vol: 0,
             satuan: satItem,
             harga: hrgItem,
@@ -524,8 +530,10 @@ function renderRkas() {
             t1: 0,
             t2: 0
           };
-        } else if (rk.subMap[subKunci].harga !== hrgItem) {
-          rk.subMap[subKunci].hrgSama = false;
+        } else {
+          if (rk.subMap[subKunci].harga !== hrgItem || rk.subMap[subKunci].satuan.toLowerCase() !== satItem.toLowerCase()) {
+            rk.subMap[subKunci].hrgSama = false;
+          }
         }
         rk.subMap[subKunci].vol += (Number(x.vol) || 0);
         rk.subMap[subKunci].total += (Number(x.total) || 0);
