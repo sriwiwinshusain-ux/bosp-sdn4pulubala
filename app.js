@@ -188,7 +188,7 @@ function editRkas(docId) {
   var x = rkas.find(function(item) { return item.docId === docId; });
   if (!x) return;
   rEditId.value = x.docId;
-  rKelompok.value = x.kelompok || '5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS';
+  rKelompok.value = (x.kelompok || '').startsWith('5.2.2') ? '5.2.2|BELANJA BARANG DAN JASA|5.2.2.1|Belanja Barang dan Jasa' : (x.kelompok || '5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS');
   rKode.value = x.kode || '';
   rKodeKeg.value = x.kodeKeg || '';
   rStandar.value = x.standar || '';
@@ -214,7 +214,7 @@ function tambahSerupaRkas(docId) {
   var x = rkas.find(function(item) { return item.docId === docId; });
   if (!x) return;
   batalEditRkas();
-  rKelompok.value = x.kelompok || '';
+    rKelompok.value = (x.kelompok || '').startsWith('5.2.2') ? '5.2.2|BELANJA BARANG DAN JASA|5.2.2.1|Belanja Barang dan Jasa' : (x.kelompok || '5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS');
   rKode.value = x.kode || '';
   rKodeKeg.value = x.kodeKeg || '';
   rStandar.value = x.standar || '';
