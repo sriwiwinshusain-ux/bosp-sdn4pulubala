@@ -352,8 +352,7 @@ function renderRkas() {
       var html = '';
       daftarRek.forEach(function(rk) {
         var subList = Object.values(rk.subMap);
-        var wajibJabarkan = isPegawai || rk.kode === '5.1.02.02.04.0123' || rk.kode.endsWith('.0123') || rk.kode === '5.1.02.02.01.0003' || rk.kode.endsWith('.0003');
-
+              var wajibJabarkan = isPegawai || rk.kode.startsWith('5.2.') || rk.kode === '5.1.02.02.04.0123' || rk.kode.endsWith('.0123') || rk.kode === '5.1.02.02.01.0003' || rk.kode.endsWith('.0003');
         if (!wajibJabarkan) {
           var s0 = subList[0];
           var satSama = subList.every(function(it) { return it.satuan.toLowerCase() === s0.satuan.toLowerCase() && it.harga === s0.harga; });
@@ -387,9 +386,9 @@ function renderRkas() {
             html += '<tr>';
             html += '<td></td><td class="ctr" style="color:#64748b;font-size:.75rem;">' + rk.kode + '</td>';
             html += '<td style="padding-left:18px;">- ' + s.nama + '</td>';
-            html += '<td class="ctr">' + s.vol + '</td>';
-            html += '<td class="ctr">' + s.satuan + '</td>';
-            html += '<td class="num">' + (s.hrgSama ? rp(s.harga) : '-') + '</td>';
+             html += '<td class="ctr">' + (s.hrgSama ? s.vol : 1) + '</td>';
+            html += '<td class="ctr">' + (s.hrgSama ? s.satuan : 'Tahun') + '</td>';
+            html += '<td class="num">' + (s.hrgSama ? rp(s.harga) : rp(s.total)) + '</td>';
             html += '<td class="num">' + (s.total ? rp(s.total) : 'Rp -') + '</td>';
             html += '<td class="num">' + (s.t1 ? rp(s.t1) : 'Rp -') + '</td>';
             html += '<td class="num">' + (s.t2 ? rp(s.t2) : 'Rp -') + '</td></tr>';
