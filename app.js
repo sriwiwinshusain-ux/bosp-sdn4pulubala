@@ -316,6 +316,7 @@ function renderIsianRkas() {
   }
 
   wadah.innerHTML = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
+  }
 function ubahKodeKeg6(encKode, encUraian) {
   var k13 = decodeURIComponent(encKode);
   var ur = decodeURIComponent(encUraian);
