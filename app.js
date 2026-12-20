@@ -237,43 +237,85 @@ function renderIsianRkas() {
     grupKeg[key].list.push(x);
   });
 
-  var rows = '';
+    var rows = '';
+  var grandBln = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  var grandT1 = 0, grandT2 = 0, grandTot = 0;
+
   Object.values(grupKeg).forEach(function(g) {
     var subT1 = g.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
     var subT2 = g.list.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
     var subTot = g.list.reduce(function(a, b) { return a + (b.total || 0); }, 0);
-    var subBln = new Array(0,0,0,0,0,0,0,0,0,0,0,0);
+    var subBln = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    grandT1 += subT1;
+    grandT2 += subT2;
+    grandTot += subTot;
 
     g.list.forEach(function(x) {
       var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
-      for (var k = 0; k < 12; k++) subBln.splice(k, 1, subBln.at(k) + (b.at(k) || 0));
+      for (var k = 0; k < 12; k++) {
+        var nil = b[k] || 0;
+        subBln[k] += nil;
+        grandBln[k] += nil;
+      }
     });
 
     var subTdBln1 = '';
-    for (var m1 = 0; m1 < 6; m1++) subTdBln1 += '<td class="num">' + (subBln.at(m1) ? rp(subBln.at(m1)) : '-') + '</td>';
+    for (var m1 = 0; m1 < 6; m1++) subTdBln1 += '<td class="num">' + (subBln[m1] ? rp(subBln[m1]) : '-') + '</td>';
     var subTdBln2 = '';
-    for (var m2 = 6; m2 < 12; m2++) subTdBln2 += '<td class="num">' + (subBln.at(m2) ? rp(subBln.at(m2)) : '-') + '</td>';
+    for (var m2 = 6; m2 < 12; m2++) subTdBln2 += '<td class="num">' + (subBln[m2] ? rp(subBln[m2]) : '-') + '</td>';
 
-       var contohKode6 = g.list[0].kodeKeg || '';
+    var contohKode6 = g.list[0].kodeKeg || '';
     var lblKode6 = contohKode6 ? ('Kode RKAS 1: <b>' + contohKode6 + '</b>') : '<span style="color:#b45309;">Isi Kode 6 Angka (RKAS 1)</span>';
-    rows += '<tr style="background:#e2e8f0;font-weight:700;"><td>' + g.kode + ' <button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td><td colspan="20">' + g.uraian + ' (Sub-Total: ' + rp(subTot) + ')</td></tr>';
+    rows += '<tr style="background:#e2e8f0;font-weight:700;">'
+      + '<td>' + g.kode + ' <button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
+      + '<td colspan="4">' + g.uraian + ' (Sub-Total: ' + rp(subTot) + ')</td>'
+      + subTdBln1
+      + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
+      + subTdBln2
+      + '<td class="num" style="background:#dcfce7;">' + (subT2 ? rp(subT2) : '-') + '</td>'
+      + '<td class="num" style="background:#fef3c7;">' + rp(subTot) + '</td>'
+      + '<td></td></tr>';
 
     g.list.forEach(function(x) {
       var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
       var tdBln1 = '';
-      for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b.at(i) ? rp(b.at(i)) : '-') + '</td>';
+      for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b[i] ? rp(b[i]) : '-') + '</td>';
       var tdBln2 = '';
-      for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b.at(j) ? rp(b.at(j)) : '-') + '</td>';
+      for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b[j] ? rp(b[j]) : '-') + '</td>';
       var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
-        + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+Tambah</button>'
+        + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+ Item</button>'
         + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
         + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
-      rows += '<tr><td></td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>' + tdBln1 + '<td class="num" style="background:#f0fdf4;">' + rp(x.t1) + '</td>' + tdBln2 + '<td class="num" style="background:#eff6ff;">' + rp(x.t2) + '</td><td class="num" style="background:#fefce8;"><strong>' + rp(x.total) + '</strong></td><td>' + aksi + '</td></tr>';
+      rows += '<tr><td></td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>'
+        + tdBln1
+        + '<td class="num" style="font-weight:600;background:#eff6ff;">' + (x.t1 ? rp(x.t1) : '-') + '</td>'
+        + tdBln2
+        + '<td class="num" style="font-weight:600;background:#f0fdf4;">' + (x.t2 ? rp(x.t2) : '-') + '</td>'
+        + '<td class="num" style="font-weight:700;">' + rp(x.total) + '</td>'
+        + '<td>' + aksi + '</td></tr>';
     });
   });
 
+  if (rkas.length > 0) {
+    var grandTd1 = '';
+    for (var g1 = 0; g1 < 6; g1++) grandTd1 += '<td class="num">' + (grandBln[g1] ? rp(grandBln[g1]) : '-') + '</td>';
+    var grandTd2 = '';
+    for (var g2 = 6; g2 < 12; g2++) grandTd2 += '<td class="num">' + (grandBln[g2] ? rp(grandBln[g2]) : '-') + '</td>';
+
+    var barisGrand = '<tr style="background:#f59e0b;color:#111;font-weight:800;">'
+      + '<td colspan="5" style="text-align:right;padding-right:12px;">TOTAL KESELURUHAN SEMUA KEGIATAN PER BULAN</td>'
+      + grandTd1
+      + '<td class="num">' + rp(grandT1) + '</td>'
+      + grandTd2
+      + '<td class="num">' + rp(grandT2) + '</td>'
+      + '<td class="num">' + rp(grandTot) + '</td>'
+      + '<td></td></tr>';
+
+    rows = barisGrand + rows + barisGrand;
+  }
+
   wadah.innerHTML = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
-}
 function ubahKodeKeg6(encKode, encUraian) {
   var k13 = decodeURIComponent(encKode);
   var ur = decodeURIComponent(encUraian);
