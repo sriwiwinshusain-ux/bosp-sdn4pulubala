@@ -109,30 +109,34 @@ function getInfoTahap() {
 }
 
 function perbaruiTampilanTahap() {
-  rkas = rkasAll[tahapRkas] || new Array();
-  var info = getInfoTahap();
-  var lbl = document.getElementById('lblTahapAktif');
-  var ket = document.getElementById('ketTahapAktif');
-  var wadahSalin = document.getElementById('wadahSalinTahap');
-  if (lbl) lbl.textContent = 'TAHAP AKTIF: ' + info.nama;
-  if (ket) ket.textContent = 'Seluruh inputan & perubahan di bawah ini tersimpan khusus pada dokumen ' + info.nama + '.';
-  if (wadahSalin) {
-    if (info.sumber) {
-      wadahSalin.innerHTML = '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + info.namaSumber + '</button>';
-    } else {
-      wadahSalin.innerHTML = '';
+  try {
+    rkas = rkasAll[tahapRkas] || new Array();
+    var info = getInfoTahap();
+    var lbl = document.getElementById('lblTahapAktif');
+    var ket = document.getElementById('ketTahapAktif');
+    var wadahSalin = document.getElementById('wadahSalinTahap');
+    if (lbl) lbl.textContent = 'TAHAP AKTIF: ' + info.nama;
+    if (ket) ket.textContent = 'Seluruh inputan & perubahan di bawah ini tersimpan khusus pada dokumen ' + info.nama + '.';
+    if (wadahSalin) {
+      if (info.sumber) {
+        wadahSalin.innerHTML = '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + info.namaSumber + '</button>';
+      } else {
+        wadahSalin.innerHTML = '';
+      }
     }
+    if (typeof isiDropRkas === 'function') isiDropRkas();
+    if (typeof renderIsianRkas === 'function') renderIsianRkas();
+    if (typeof renderRkas === 'function') renderRkas();
+    if (typeof renderBuku === 'function') renderBuku();
+  } catch (err) {
+    console.error('Error perbaruiTampilanTahap:', err);
   }
-  isiDropRkas();
-  renderIsianRkas();
-  renderRkas();
-  renderBuku();
 }
 
 function pilihTahapRkas(t, btn) {
   tahapRkas = t;
-  perbaruiTampilanTahap();
   bukaPage('p3', btn);
+  perbaruiTampilanTahap();
 }
 
 function salinDariTahapSebelumnya() {
