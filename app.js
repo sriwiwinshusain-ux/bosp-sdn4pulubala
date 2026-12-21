@@ -94,12 +94,90 @@ db.collection('bosp_profil').doc('sdn4_pulubala').onSnapshot(function(d) {
   if (d.exists) { sek = d.data(); muatSekolah(); renderRkas(); renderBuku(); }
   else { document.getElementById('lblSub').textContent = 'Terhubung Firebase Cloud. Silakan isi Data Sekolah.'; }
 });
-db.collection('bosp_rkas').onSnapshot(function(s) {
-  rkas = new Array();
-  s.forEach(function(d) { var x = d.data(); x.docId = d.id; rkas.push(x); });
-    rkas.sort(function(a, b) { return (a.id || 0) - (b.id || 0); });
-   isiDropRkas(); renderIsianRkas(); renderRkas(); renderBuku();
-});
+function getKolRkas() {
+  if (tahapRkas === 'geser1') return 'bosp_rkas_geser1';
+  if (tahapRkas === 'geser2') return 'bosp_rkas_geser2';
+  if (tahapRkas === 'perubahan') return 'bosp_rkas_perubahan';
+  return 'bosp_rkas';
+}
+
+function getInfoTahap() {
+  if (tahapRkas === 'geser1') return { nama: 'RKAS PERGESERAN TAHAP 1', judulDoc: 'RENCANA KEGIATAN DAN ANGGARAN SEKOLAH PERGESERAN TAHAP 1', sumber: 'awal', namaSumber: 'RKAS Awal' };
+  if (tahapRkas === 'geser2') return { nama: 'RKAS PERGESERAN TAHAP 2', judulDoc: 'RENCANA KEGIATAN DAN ANGGARAN SEKOLAH PERGESERAN TAHAP 2', sumber: 'geser1', namaSumber: 'RKAS Pergeseran Tahap 1' };
+  if (tahapRkas === 'perubahan') return { nama: 'RKAS PERUBAHAN', judulDoc: 'RENCANA KEGIATAN DAN ANGGARAN SEKOLAH PERUBAHAN', sumber: 'geser2', namaSumber: 'RKAS Pergeseran Tahap 2' };
+  return { nama: 'RKAS AWAL', judulDoc: 'RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS)', sumber: '', namaSumber: '' };
+}
+
+function perbaruiTampilanTahap() {
+  rkas = rkasAll[tahapRkas] || new Array();
+  var info = getInfoTahap();
+  var lbl = document.getElementById('lblTahapAktif');
+  var ket = document.getElementById('ketTahapAktif');
+  var wadahSalin = document.getElementById('wadahSalinTahap');
+  if (lbl) lbl.textContent = 'TAHAP AKTIF: ' + info.nama;
+  if (ket) ket.textContent = 'Seluruh inputan & perubahan di bawah ini tersimpan khusus pada dokumen ' + info.nama + '.';
+  if (wadahSalin) {
+    if (info.sumber) {
+      wadahSalin.innerHTML = '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + info.namaSumber + '</button>';
+    } else {
+      wadahSalin.innerHTML = '';
+    }
+  }
+  isiDropRkas();
+  renderIsianRkas();
+  renderRkas();
+  renderBuku();
+}
+
+function pilihTahapRkas(t, btn) {
+  tahapRkas = t;
+  perbaruiTampilanTahap();
+  bukaPage('p3', btn);
+}
+
+function salinDariTahapSebelumnya() {
+  var info = getInfoTahap();
+  if (!info.sumber) return;
+  var dataSumber = rkasAll[info.sumber] || new Array();
+  if (!dataSumber.length && info.sumber !== 'awal') dataSumber = rkasAll['awal'] || new Array();
+  if (!dataSumber.length) {
+    alert('Data pada ' + info.namaSumber + ' masih kosong. Silakan isi terlebih dahulu.');
+    return;
+  }
+  var konf = confirm('Salin ' + dataSumber.length + ' rincian item dari ' + info.namaSumber + ' ke ' + info.nama + '?\n\n(Data yang sudah ada di ' + info.nama + ' akan diganti dengan salinan terbaru agar mengacu pada kegiatan sebelumnya).');
+  if (!konf) return;
+
+  var kolTarget = getKolRkas();
+  db.collection(kolTarget).get().then(function(snap) {
+    var batch = db.batch();
+    snap.forEach(function(doc) { batch.delete(doc.ref); });
+    dataSumber.forEach(function(item) {
+      var salinan = Object.assign({}, item);
+      delete salinan.docId;
+      batch.set(db.collection(kolTarget).doc(), salinan);
+    });
+    return batch.commit();
+  }).then(function() {
+    notif('Berhasil menyalin ' + dataSumber.length + ' item ke ' + info.nama + '!');
+  }).catch(function(err) {
+    alert('Gagal menyalin data: ' + err.message);
+  });
+}
+
+function pasangListenerRkas(kunciTahap, namaKoleksi) {
+  db.collection(namaKoleksi).onSnapshot(function(s) {
+    var arr = new Array();
+    s.forEach(function(d) { var x = d.data(); x.docId = d.id; arr.push(x); });
+    arr.sort(function(a, b) { return (a.id || 0) - (b.id || 0); });
+    rkasAll[kunciTahap] = arr;
+    if (tahapRkas === kunciTahap) perbaruiTampilanTahap();
+  });
+}
+pasangListenerRkas('awal', 'bosp_rkas');
+pasangListenerRkas('geser1', 'bosp_rkas_geser1');
+pasangListenerRkas('geser2', 'bosp_rkas_geser2');
+pasangListenerRkas('perubahan', 'bosp_rkas_perubahan');
+
 db.collection('bosp_buku').onSnapshot(function(s) {
   buku = new Array();
   s.forEach(function(d) { var x = d.data(); x.docId = d.id; buku.push(x); });
@@ -594,8 +672,16 @@ function renderRkas() {
 
       // Fungsi penentu Sub-Kelompok Belanja Barang & Jasa sesuai format ARKAS sekolah
     function getSubGrup522(kodeRek) {
-      var judulDokRkas = (tabRkas === 'rkas2') ? getInfoTahap().judulDoc.replace(' (RKAS)', ' PERGESERAN') : getInfoTahap().judulDoc;
-var identitas = '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + judulDokRkas + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
+       var infoThp = getInfoTahap();
+  var bannerP3 = '<div class="box no-print" style="background:#eff6ff;border-left:4px solid #1d4ed8;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
+    + '<div><strong>DOKUMEN AKTIF: ' + infoThp.nama + '</strong><br><small style="color:#475569;">Untuk menambah/mengubah rincian item tahap ini, klik tombol di samping atau buka menu <b>2. Data Isian RKAS</b>.</small></div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
+    + (infoThp.sumber ? '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + infoThp.namaSumber + '</button>' : '')
+    + '<button type="button" class="btn btn-amber" onclick="bukaPage(\'p2\', document.getElementById(\'btnMenuIsian\'))">&#9998; Edit Rincian di Data Isian</button>'
+    + '</div></div>';
+
+  var judulDokRkas = (tabRkas === 'rkas2') ? infoThp.judulDoc.replace(' (RKAS)', ' PERGESERAN') : infoThp.judulDoc;
+  var identitas = bannerP3 + '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + judulDokRkas + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
       if (k === '5.1.02.01.01.0012' || k === '5.1.02.01.01.0030' || k === '5.1.02.01.01.0037' || k.endsWith('.0012') || k.endsWith('.0030') || k.endsWith('.0037')) {
         return { urut: 1, kode: '5.1.2.01', judul: 'Belanja Bahan Habis Pakai' };
       }
