@@ -248,9 +248,148 @@ function tambahSerupaRkas(docId) {
   notif('Silakan isi Nama Barang baru pada kegiatan yang sama.');
 }
 
+var tabIsian = 'rincian';
+function gantiTabIsian(t) {
+  tabIsian = t;
+  renderIsianRkas();
+}
+
 function renderIsianRkas() {
   var wadah = document.getElementById('tabelIsianRkas');
   if (!wadah) return;
+
+  var navTab = '<div class="tabs no-print" style="margin-bottom:10px;">'
+    + '<button type="button" class="t-btn ' + (tabIsian === 'rincian' ? 'active' : '') + '" onclick="gantiTabIsian(\'rincian\')">Rincian Per Kegiatan (Asli)</button>'
+    + '<button type="button" class="t-btn ' + (tabIsian === 'rekap' ? 'active' : '') + '" onclick="gantiTabIsian(\'rekap\')">Rekapitulasi Per Item Barang (Jan–Des)</button>'
+    + '</div>';
+
+  // --- TAB 2: REKAPITULASI PER ITEM BARANG (PEGAWAI -> BARANG & JASA -> MODAL) ---
+  if (tabIsian === 'rekap') {
+    var colsRekap = new Array('Kode Rek', '<div style="min-width:240px;">Nama Barang / Rincian Belanja</div>', 'Tot Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2');
+    var grupBelanja = new Array(
+      { romawi: 'I', kode: '5.2.1', judul: 'BELANJA PEGAWAI' },
+      { romawi: 'II', kode: '5.2.2', judul: 'BELANJA BARANG DAN JASA' },
+      { romawi: 'III', kode: '5.2.3', judul: 'BELANJA MODAL' }
+    );
+
+    var rowsRek = '';
+    var gAllBln = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    var gAllT1 = 0, gAllT2 = 0, gAllTot = 0;
+
+    grupBelanja.forEach(function(gb) {
+      var listGrup = rkas.filter(function(x) { return (x.kelompok || '').startsWith(gb.kode); });
+      var gbBln = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      var gbT1 = 0, gbT2 = 0, gbTot = 0;
+      var itemMap = {};
+
+      listGrup.forEach(function(x, idx) {
+        var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
+        for (var m = 0; m < 12; m++) {
+          var nil = Number(b[m]) || 0;
+          gbBln[m] += nil;
+          gAllBln[m] += nil;
+        }
+        gbT1 += (Number(x.t1) || 0);
+        gbT2 += (Number(x.t2) || 0);
+        gbTot += (Number(x.total) || 0);
+        gAllT1 += (Number(x.t1) || 0);
+        gAllT2 += (Number(x.t2) || 0);
+        gAllTot += (Number(x.total) || 0);
+
+        var namaItem = (x.barang || x.uraian || '-').trim();
+        var satItem = (x.satuan || 'Paket').trim();
+        var kunciItem = namaItem.toLowerCase() + '||' + satItem.toLowerCase();
+
+        if (!itemMap[kunciItem]) {
+          itemMap[kunciItem] = {
+            kode: (x.kode || '-').trim(),
+            nama: namaItem,
+            satuan: satItem,
+            harga: Number(x.harga) || 0,
+            hrgSama: true,
+            vol: 0,
+            bln: new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+            t1: 0,
+            t2: 0,
+            total: 0,
+            urut: Number(x.id) || idx
+          };
+        } else {
+          if (itemMap[kunciItem].harga !== (Number(x.harga) || 0)) itemMap[kunciItem].hrgSama = false;
+          if (itemMap[kunciItem].kode.indexOf((x.kode || '').trim()) === -1 && x.kode) {
+            itemMap[kunciItem].kode += ', ' + x.kode.trim();
+          }
+        }
+
+        var it = itemMap[kunciItem];
+        it.vol += (Number(x.vol) || 0);
+        it.t1 += (Number(x.t1) || 0);
+        it.t2 += (Number(x.t2) || 0);
+        it.total += (Number(x.total) || 0);
+        for (var k = 0; k < 12; k++) it.bln[k] += (Number(b[k]) || 0);
+      });
+
+      var tdGb1 = '', tdGb2 = '';
+      for (var m1 = 0; m1 < 6; m1++) tdGb1 += '<td class="num">' + (gbBln[m1] ? rp(gbBln[m1]) : '-') + '</td>';
+      for (var m2 = 6; m2 < 12; m2++) tdGb2 += '<td class="num">' + (gbBln[m2] ? rp(gbBln[m2]) : '-') + '</td>';
+
+      rowsRek += '<tr style="background:#cbd5e1;font-weight:800;">'
+        + '<td class="ctr">' + gb.romawi + ' (' + gb.kode + ')</td>'
+        + '<td colspan="4">' + gb.judul + '</td>'
+        + tdGb1
+        + '<td class="num" style="background:#dbeafe;">' + (gbT1 ? rp(gbT1) : '-') + '</td>'
+        + tdGb2
+        + '<td class="num" style="background:#dcfce7;">' + (gbT2 ? rp(gbT2) : '-') + '</td>'
+        + '<td class="num" style="background:#fef3c7;">' + rp(gbTot) + '</td></tr>';
+
+      var daftarItem = Object.values(itemMap).sort(function(a, b) { return a.urut - b.urut; });
+      if (!daftarItem.length) {
+        rowsRek += '<tr><td colspan="20" class="ctr" style="color:#64748b;">Belum ada data pada kelompok ' + gb.judul + '</td></tr>';
+      } else {
+        daftarItem.forEach(function(it) {
+          var tdIt1 = '', tdIt2 = '';
+          for (var i = 0; i < 6; i++) tdIt1 += '<td class="num">' + (it.bln[i] ? rp(it.bln[i]) : '-') + '</td>';
+          for (var j = 6; j < 12; j++) tdIt2 += '<td class="num">' + (it.bln[j] ? rp(it.bln[j]) : '-') + '</td>';
+
+          rowsRek += '<tr>'
+            + '<td class="ctr" style="font-size:.75rem;">' + it.kode + '</td>'
+            + '<td style="min-width:240px;">&bull; ' + it.nama + '</td>'
+            + '<td class="ctr" style="font-weight:600;">' + it.vol + '</td>'
+            + '<td class="ctr">' + it.satuan + '</td>'
+            + '<td class="num">' + (it.hrgSama ? rp(it.harga) : '-') + '</td>'
+            + tdIt1
+            + '<td class="num" style="font-weight:600;background:#eff6ff;">' + (it.t1 ? rp(it.t1) : '-') + '</td>'
+            + tdIt2
+            + '<td class="num" style="font-weight:600;background:#f0fdf4;">' + (it.t2 ? rp(it.t2) : '-') + '</td>'
+            + '<td class="num" style="font-weight:700;">' + rp(it.total) + '</td></tr>';
+        });
+      }
+    });
+
+    if (rkas.length > 0) {
+      var tdAll1 = '', tdAll2 = '';
+      for (var a1 = 0; a1 < 6; a1++) tdAll1 += '<td class="num">' + (gAllBln[a1] ? rp(gAllBln[a1]) : '-') + '</td>';
+      for (var a2 = 6; a2 < 12; a2++) tdAll2 += '<td class="num">' + (gAllBln[a2] ? rp(gAllBln[a2]) : '-') + '</td>';
+
+      var barisGrandRek = '<tr style="background:#f59e0b;color:#111;font-weight:800;">'
+        + '<td colspan="5" style="text-align:right;padding-right:12px;">TOTAL REKAPITULASI SELURUH BELANJA PER BULAN</td>'
+        + tdAll1
+        + '<td class="num">' + rp(gAllT1) + '</td>'
+        + tdAll2
+        + '<td class="num">' + rp(gAllT2) + '</td>'
+        + '<td class="num">' + rp(gAllTot) + '</td></tr>';
+
+      rowsRek = barisGrandRek + rowsRek + barisGrandRek;
+    }
+
+    var tblRekap = buatTabel(colsRekap, rowsRek || '<tr><td colspan="20" class="ctr">Belum ada data RKAS.</td></tr>');
+    wadah.innerHTML = navTab
+      + '<style>#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#ffffff;box-shadow:0 2px 3px rgba(0,0,0,.15);}</style>'
+      + '<div class="tbl-scroll">' + tblRekap + '</div>';
+    return;
+  }
+
+  // --- TAB 1: RINCIAN PER KEGIATAN (ASLI) ---
   var cols = new Array('Kode Rek', '<div style="min-width:240px;">Uraian Belanja</div>', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
 
   var grupKeg = {};
@@ -260,7 +399,7 @@ function renderIsianRkas() {
     grupKeg[key].list.push(x);
   });
 
-    var rows = '';
+  var rows = '';
   var grandBln = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   var grandT1 = 0, grandT2 = 0, grandTot = 0;
 
@@ -306,7 +445,7 @@ function renderIsianRkas() {
       for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b[i] ? rp(b[i]) : '-') + '</td>';
       var tdBln2 = '';
       for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b[j] ? rp(b[j]) : '-') + '</td>';
-      var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
+            var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
         + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+ Item</button>'
         + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
         + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
@@ -326,7 +465,7 @@ function renderIsianRkas() {
     var grandTd2 = '';
     for (var g2 = 6; g2 < 12; g2++) grandTd2 += '<td class="num">' + (grandBln[g2] ? rp(grandBln[g2]) : '-') + '</td>';
 
-        var barisGrand = '<tr style="background:#f59e0b;color:#111;font-weight:800;">'
+    var barisGrand = '<tr style="background:#f59e0b;color:#111;font-weight:800;">'
       + '<td colspan="5" style="text-align:right;padding-right:12px;">TOTAL KESELURUHAN SEMUA KEGIATAN PER BULAN</td>'
       + grandTd1
       + '<td class="num">' + rp(grandT1) + '</td>'
@@ -339,12 +478,11 @@ function renderIsianRkas() {
   }
 
   var tblHtml = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
-  wadah.innerHTML = '<style>'
-    + '#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}'
-    + '#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#ffffff;box-shadow:0 2px 3px rgba(0,0,0,.15);}'
-    + '</style>'
+  wadah.innerHTML = navTab
+    + '<style>#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#ffffff;box-shadow:0 2px 3px rgba(0,0,0,.15);}</style>'
     + '<div class="tbl-scroll">' + tblHtml + '</div>';
-  }
+}
+
 function ubahKodeKeg6(encKode, encUraian) {
   var k13 = decodeURIComponent(encKode);
   var ur = decodeURIComponent(encUraian);
