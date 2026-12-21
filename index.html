@@ -58,13 +58,19 @@ document.write('<scr'+'ipt src="' + u + 'firebase-firestore-compat.js"></scr'+'i
 <body>
 <aside class="sidebar">
   <div class="sb-head"><h1>SIM-BOSP SEKOLAH</h1><p>SDN 4 Pulubala</p></div>
-  <nav class="sb-menu">
-    <button type="button" class="m-btn active" onclick="bukaPage('p1',this)">1. Data Sekolah</button>
-    <button type="button" class="m-btn" onclick="bukaPage('p2',this)">2. Data Isian RKAS</button>
-    <button type="button" class="m-btn" onclick="bukaPage('p3',this)">3. RKAS</button>
-    <button type="button" class="m-btn" onclick="bukaPage('p4',this)">4. Pembukuan</button>
-    <button type="button" class="m-btn" onclick="bukaPage('p5',this)">5. Berkas SPJ</button>
-  </nav>
+      <nav class="sb-menu">
+      <button type="button" class="m-btn active" onclick="bukaPage('p1',this)">1. Data Sekolah</button>
+      <div style="font-size:.7rem;color:#94a3b8;padding:6px 10px 2px;font-weight:700;letter-spacing:.5px;">TAHAP ANGGARAN RKAS</div>
+      <button type="button" class="m-btn" id="btnTahap_awal" style="background:#1e3a8a;color:#fff;font-size:.8rem;" onclick="pilihTahapRkas('awal',this)">&#128196; RKAS Awal (Murni)</button>
+      <button type="button" class="m-btn" id="btnTahap_geser1" style="font-size:.8rem;" onclick="pilihTahapRkas('geser1',this)">&#128260; RKAS Pergeseran Tahap 1</button>
+      <button type="button" class="m-btn" id="btnTahap_geser2" style="font-size:.8rem;" onclick="pilihTahapRkas('geser2',this)">&#128260; RKAS Pergeseran Tahap 2</button>
+      <button type="button" class="m-btn" id="btnTahap_perubahan" style="font-size:.8rem;" onclick="pilihTahapRkas('perubahan',this)">&#128221; RKAS Perubahan</button>
+      <div style="border-top:1px solid #1e293b;margin:4px 0;"></div>
+      <button type="button" class="m-btn" onclick="bukaPage('p2',this)">2. Data Isian RKAS</button>
+      <button type="button" class="m-btn" onclick="bukaPage('p3',this)">3. RKAS</button>
+      <button type="button" class="m-btn" onclick="bukaPage('p4',this)">4. Pembukuan</button>
+      <button type="button" class="m-btn" onclick="bukaPage('p5',this)">5. Berkas SPJ</button>
+    </nav>
   <div class="sb-foot" id="sbInfo">&#9679; Firebase Cloud Aktif</div>
 </aside>
 <main class="main" id="mainArea"></main>
