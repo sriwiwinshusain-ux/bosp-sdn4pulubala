@@ -14,7 +14,7 @@ h += '<div class="grid2"><div class="fg"><label>Nama Pemeriksa Barang</label><in
 h += '<div class="sec">3. Komite Sekolah &amp; Verifikator RKAS</div><div class="grid3"><div class="fg"><label>Nama Ketua Komite Sekolah</label><input type="text" id="sKomite"></div><div class="fg"><label>Nama Verifikator RKAS</label><input type="text" id="sVerifikator" placeholder="Contoh: SRI KILAN PAKAYA, S.Pd.M.Pd"></div><div class="fg"><label>NIP Verifikator</label><input type="text" id="sNipVerifikator" placeholder="Contoh: 198104272009012003"></div></div>';
 h += '<button type="submit" class="btn btn-blue">Simpan Data Sekolah ke Firebase</button></form></div></section>';
 
-h += '<section id="p2" class="page"><div class="box"><form onsubmit="simpanRkas(event)">';
+h += '<section id="p2" class="page"><div id="bannerTahapRkas" class="box no-print" style="background:#eff6ff;border-left:4px solid #1d4ed8;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong id="lblTahapAktif">TAHAP AKTIF: RKAS AWAL (MURNI)</strong><br><small id="ketTahapAktif" style="color:#475569;">Seluruh inputan &amp; editan di bawah ini tersimpan khusus untuk RKAS Awal.</small></div><div id="wadahSalinTahap"></div></div><div class="box"><form onsubmit="simpanRkas(event)">';
 h += '<input type="hidden" id="rEditId" value="">';
 h += '<div class="sec">1. Kode Rekening &amp; Kelompok Belanja (Format ARKAS)</div>';
 h += '<div class="grid-4"><div class="fg"><label>Kelompok Belanja Utama</label><select id="rKelompok"><option value="5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS">I. 5.2.1 - BELANJA PEGAWAI</option><option value="5.2.2|BELANJA BARANG DAN JASA|5.2.2.1|Belanja Barang dan Jasa">II. 5.2.2 - BELANJA BARANG & JASA</option><option value="5.2.3|BELANJA MODAL|5.2.3.1|Belanja Modal Peralatan, Mesin & Buku">III. 5.2.3 - BELANJA MODAL</option></select></div>';
@@ -61,7 +61,7 @@ firebase.initializeApp({
   appId: "1:741223287013:web:39b2c761d0373a3074ec0c"
 });
 
-var db = firebase.firestore(), sek = {}, rkas = new Array(), buku = new Array(), tabBuku = 'bku', tabRkas = 'rkas1', fotos = new Array();
+var db = firebase.firestore(), sek = {}, rkas = new Array(), rkasAll = { awal: new Array(), geser1: new Array(), geser2: new Array(), perubahan: new Array() }, tahapRkas = 'awal', buku = new Array(), tabBuku = 'bku', tabRkas = 'rkas1', fotos = new Array();
 document.getElementById('bTgl').valueAsDate = new Date();
 document.getElementById('sTgl').valueAsDate = new Date();
 
@@ -189,14 +189,14 @@ function simpanRkas(event) {
   };
 
   if (editId) {
-    db.collection('bosp_rkas').doc(editId).update(payload).then(function() {
+    db.collection(getKolRkas()).doc(editId).update(payload).then(function() {
       batalEditRkas();
       notif('Perubahan data RKAS berhasil disimpan!');
     }).catch(function(err) {
       alert('Gagal menyimpan perubahan: ' + err.message);
     });
   } else {
-    db.collection('bosp_rkas').add(payload).then(function() {
+    db.collection(getKolRkas()).add(payload).then(function() {
       rBarang.value = '';
       rHarga.value = '';
       rPrev.value = 'Rp 0';
@@ -547,14 +547,14 @@ function ubahKodeKeg6(encKode, encUraian) {
   baru = baru.trim();
   var batch = db.batch();
   daftar.forEach(function(item) {
-    batch.update(db.collection('bosp_rkas').doc(item.docId), { kodeKeg: baru });
+  batch.update(db.collection(getKolRkas()).doc(item.docId), { kodeKeg: baru });
   });
   batch.commit().then(function() {
     notif('Kode 6 Angka RKAS 1 berhasil disimpan (' + baru + ')!');
   });
 }
 
-function hapusRkas(id) { if (confirm('Hapus item ARKAS ini?')) db.collection('bosp_rkas').doc(id).delete(); }
+function hapusRkas(id) { if (confirm('Hapus item ARKAS ini?')) db.collection(getKolRkas()).doc(id).delete().then(function() { notif('Item dihapus!'); }); }
 function kop() { return '<div class="kop"><h3>' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</h3><p style="font-size:.76rem;">NPSN: ' + (sek.npsn || '-') + ' | Alamat: ' + (sek.alamat || 'Toyidito / Pulubala') + ' | TA ' + (sek.tahun || '2027') + '</p></div>'; }
 function ttd3() { return '<div class="ttd3"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>' + (sek.kepsek || '................') + '</strong><br>NIP. ' + (sek.nipKepsek || '-') + '</div><div>Menyetujui,<br>Ketua Komite<br><br><br><br><strong>' + (sek.komite || '................') + '</strong></div><div>Bendahara BOSP<br><br><br><br><br><strong>' + (sek.bendahara || '................') + '</strong><br>NIP. ' + (sek.nipBendahara || '-') + '</div></div>'; }
 
@@ -594,7 +594,8 @@ function renderRkas() {
 
       // Fungsi penentu Sub-Kelompok Belanja Barang & Jasa sesuai format ARKAS sekolah
     function getSubGrup522(kodeRek) {
-      var k = (kodeRek || '').trim();
+      var judulDokRkas = (tabRkas === 'rkas2') ? getInfoTahap().judulDoc.replace(' (RKAS)', ' PERGESERAN') : getInfoTahap().judulDoc;
+var identitas = '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + judulDokRkas + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
       if (k === '5.1.02.01.01.0012' || k === '5.1.02.01.01.0030' || k === '5.1.02.01.01.0037' || k.endsWith('.0012') || k.endsWith('.0030') || k.endsWith('.0037')) {
         return { urut: 1, kode: '5.1.2.01', judul: 'Belanja Bahan Habis Pakai' };
       }
