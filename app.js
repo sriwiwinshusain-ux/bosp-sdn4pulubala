@@ -404,7 +404,7 @@ function renderIsianRkas() {
             for (var j = 6; j < 12; j++) tdIt2 += '<td class="num">' + (it.bln[j] ? rp(it.bln[j]) : '-') + '</td>';
 
             rowsRek += '<tr>'
-              + '<td class="ctr" style="font-size:.75rem;">' + it.kode + '</td>'
+             + '<td class="ctr" style="font-size:.75rem;">' + (sb.judul ? '' : it.kode) + '</td>'
               + '<td style="min-width:240px;">&bull; ' + it.nama + '</td>'
               + '<td class="ctr" style="font-weight:600;">' + it.vol + '</td>'
               + '<td class="ctr">' + it.satuan + '</td>'
