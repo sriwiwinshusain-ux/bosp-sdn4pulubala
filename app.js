@@ -658,7 +658,16 @@ function renderRkas() {
   var tahunAnggaran = sek.tahun || '2026';
   var kec = (sek.alamat || 'TOYIDITO/PULUBALA').toUpperCase();
 
-  var identitas = '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + (tabRkas === 'rkas2' ? 'RENCANA KEGIATAN DAN ANGGARAN SEKOLAH PERGESERAN' : 'RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS)') + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
+    var infoThp = getInfoTahap();
+  var bannerP3 = '<div class="box no-print" style="background:#eff6ff;border-left:4px solid #1d4ed8;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
+    + '<div><strong>DOKUMEN AKTIF: ' + infoThp.nama + '</strong><br><small style="color:#475569;">Klik tombol salin untuk menyalin rincian dari tahap sebelumnya, lalu edit seperlunya.</small></div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
+    + (infoThp.sumber ? '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + infoThp.namaSumber + '</button>' : '')
+    + '<button type="button" class="btn btn-amber" onclick="bukaPage(\'p2\', document.getElementById(\'btnMenuIsian\'))">&#9998; Edit Rincian di Data Isian</button>'
+    + '</div></div>';
+
+  var judulDokRkas = (tabRkas === 'rkas2') ? infoThp.judulDoc.replace(' (RKAS)', ' PERGESERAN') : infoThp.judulDoc;
+  var identitas = bannerP3 + '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + judulDokRkas + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
   identitas += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;">';
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</td></tr>';
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Desa/Kecamatan</td><td style="border:none;padding:2px;">: ' + kec + '</td></tr>';
