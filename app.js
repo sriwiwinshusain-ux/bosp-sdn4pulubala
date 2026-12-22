@@ -738,8 +738,7 @@ function renderRkas() {
         target = snpList.find(function(s) { return s.no === prefix2; });
       }
 
-      }
-      if (!target) {
+     if (!target) {
         var nmAsli = (x.standar || 'Standar Lainnya').trim();
         target = snpList.find(function(s) { return s.nama.toLowerCase() === nmAsli.toLowerCase(); });
         if (!target) {
