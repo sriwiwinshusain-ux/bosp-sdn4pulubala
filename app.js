@@ -260,12 +260,15 @@ function simpanRkas(event) {
     if (lama && lama.id) idUrut = lama.id;
     if (lama && lama.kodeKeg && !valKodeKeg) valKodeKeg = lama.kodeKeg;
   }
-  if (!valKodeKeg && rStandar.selectedIndex >= 0) {
-    valKodeKeg = rStandar.options[rStandar.selectedIndex].text.split(' - ')[0].trim();
+   if (rStandar.selectedIndex >= 0) {
+    var kodePilihan = rStandar.options[rStandar.selectedIndex].text.split(' - ')[0].trim();
+    if (!valKodeKeg) {
+      valKodeKeg = kodePilihan;
+    } else if (kodePilihan.length >= 2 && valKodeKeg.substring(0, 2) !== kodePilihan.substring(0, 2)) {
+      valKodeKeg = kodePilihan.substring(0, 2) + valKodeKeg.substring(2);
+    }
   }
 
-  var payload = {
-    id: idUrut,
     kelompok: rKelompok.value,
     kode: rKode.value.trim(),
     kodeKeg: valKodeKeg,
@@ -538,8 +541,7 @@ function renderIsianRkas() {
   }
 
   // --- TAB 1: RINCIAN PER KEGIATAN (ASLI) ---
-  var cols = new Array('Kode Rek', '<div style="min-width:240px;">Uraian Belanja</div>', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
-
+  var cols = new Array('Kode Rek', '<div style="min-width:190px;">SNP</div>', '<div style="min-width:240px;">Uraian Belanja</div>', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
   var grupKeg = {};
   rkas.forEach(function(x) {
     var key = (x.kode || '-') + '||' + (x.uraian || 'Kegiatan');
@@ -585,9 +587,10 @@ function renderIsianRkas() {
       ? '<span style="background:#fef08a;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:.72rem;margin-left:6px;">&#9888; Standar salah (' + stdTeks + ') &rarr; Seharusnya Kode ' + p2Cek + ' <button type="button" style="background:#d97706;color:#fff;border:none;border-radius:3px;padding:1px 5px;font-size:.7rem;cursor:pointer;margin-left:4px;" onclick="sesuaikanStandarDariKode()">Perbaiki Semua</button></span>'
       : '<span style="color:#475569;font-size:.74rem;margin-left:6px;">[' + stdTeks + ']</span>';
     rows += '<tr style="background:#e2e8f0;font-weight:700;">'
-      + '<td>' + g.kode + ' <button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
+           + '<td>' + g.kode + ' <button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
+      + '<td style="font-size:.78rem;">' + stdTeks + '</td>'
       + '<td colspan="4">' + g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd + '</td>'
-      + subTdBln1
+            + subTdBln1
       + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
       + subTdBln2
       + '<td class="num" style="background:#dcfce7;">' + (subT2 ? rp(subT2) : '-') + '</td>'
@@ -607,7 +610,7 @@ function renderIsianRkas() {
             var kdItem6 = x.kodeKeg || '';
       var lblItem6 = kdItem6 ? ('Kode: <b>' + kdItem6 + '</b>') : '+ Kode RKAS 1';
       var btnItem6 = '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.7rem;cursor:pointer;" onclick="ubahKodeItem6(\'' + x.docId + '\')" title="Ubah Kode RKAS 1 &amp; Standar khusus item ini">' + lblItem6 + '</button>';
-      rows += '<tr><td class="ctr">' + btnItem6 + '</td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>'
+           rows += '<tr><td class="ctr">' + btnItem6 + '</td><td style="font-size:.76rem;color:#334155;">' + (x.standar || '-') + '</td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>'
         + tdBln1
         + '<td class="num" style="font-weight:600;background:#eff6ff;">' + (x.t1 ? rp(x.t1) : '-') + '</td>'
         + tdBln2
@@ -624,7 +627,7 @@ function renderIsianRkas() {
     for (var g2 = 6; g2 < 12; g2++) grandTd2 += '<td class="num">' + (grandBln[g2] ? rp(grandBln[g2]) : '-') + '</td>';
 
     var barisGrand = '<tr style="background:#f59e0b;color:#111;font-weight:800;">'
-      + '<td colspan="5" style="text-align:right;padding-right:12px;">TOTAL KESELURUHAN SEMUA KEGIATAN PER BULAN</td>'
+          + '<td colspan="6" style="text-align:right;padding-right:12px;">TOTAL KESELURUHAN SEMUA KEGIATAN PER BULAN</td>'
       + grandTd1
       + '<td class="num">' + rp(grandT1) + '</td>'
       + grandTd2
@@ -705,9 +708,22 @@ function ubahKodeKeg6(encKode, encUraian) {
   var baru = prompt('Masukkan Kode Kegiatan 6 Angka untuk RKAS 1 (Contoh: 06.05.08 atau 12)\nKegiatan: ' + ur, lama);
   if (baru === null) return;
   baru = baru.trim();
+    var mapSnp = {
+    '01': 'Pengembangan Standar Kompetensi Lulusan',
+    '02': 'Pengembangan Standar Isi',
+    '03': 'Pengembangan Standar Proses',
+    '04': 'Pengembangan Pendidik dan Tenaga Kependidikan',
+    '05': 'Pengembangan Sarana dan Prasarana',
+    '06': 'Pengembangan Standar Pengelolaan',
+    '07': 'Pengembangan Standar Pembiayaan',
+    '08': 'Pengembangan Standar Penilaian Pendidikan'
+  };
+  var p2 = baru.substring(0, 2);
+  var updData = { kodeKeg: baru };
+  if (mapSnp[p2]) updData.standar = mapSnp[p2];
   var batch = db.batch();
   daftar.forEach(function(item) {
-  batch.update(db.collection(getKolRkas()).doc(item.docId), { kodeKeg: baru });
+    batch.update(db.collection(getKolRkas()).doc(item.docId), updData);
   });
   batch.commit().then(function() {
     notif('Kode 6 Angka RKAS 1 berhasil disimpan (' + baru + ')!');
