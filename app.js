@@ -778,10 +778,11 @@ function renderRkas() {
       { no: '08', nama: 'Pengembangan Standar Penilaian Pendidikan', kunci: 'penilaian' }
     );
 
-    function deteksiJenisKegiatan(x) {
+        function deteksiJenisKegiatan(x) {
       var kd = (x.kode || '').trim();
       var ur = (x.uraian || '').trim();
       var br = (x.barang || '').trim();
+      var urLow = ur.toLowerCase();
       var gab = (ur + ' ' + br).toLowerCase();
 
       if (kd.endsWith('.0012') || gab.indexOf('alat tulis') !== -1 || gab.indexOf('atk') !== -1) {
@@ -793,8 +794,21 @@ function renderRkas() {
       if (kd.endsWith('.0031') || gab.indexOf('instalasi listrik') !== -1) {
         return { nama: 'Belanja Pemeliharaan Instalasi Listrik', ringkas: true };
       }
-      if (kd.endsWith('.0001') || kd.startsWith('5.1.02.03') || gab.indexOf('pemeliharaan sarana') !== -1 || gab.indexOf('sarpras') !== -1) {
-        return { nama: 'Belanja Pemeliharaan Sarana dan Prasarana', ringkas: true };
+      // Pisahkan Pemeliharaan Sarpras berdasarkan jenis pemeliharaan di uraian (Halaman, WC, Ruang Kelas, Pagar, dll.) tanpa merinci item barang
+      if (kd.endsWith('.0001') || kd.startsWith('5.1.02.03') || urLow.indexOf('pemeliharaan') !== -1 || gab.indexOf('pemeliharaan sarana') !== -1 || gab.indexOf('sarpras') !== -1) {
+        var namaPem = ur || 'Belanja Pemeliharaan Sarana dan Prasarana';
+        if (urLow.indexOf('halaman') !== -1) namaPem = 'Pemeliharaan Halaman Sekolah';
+        else if (urLow.indexOf('wc') !== -1 || urLow.indexOf('toilet') !== -1 || urLow.indexOf('kamar mandi') !== -1 || urLow.indexOf('sanitasi') !== -1) namaPem = 'Pemeliharaan WC / Kamar Mandi';
+        else if (urLow.indexOf('pagar') !== -1) namaPem = 'Pemeliharaan Pagar Sekolah';
+        else if (urLow.indexOf('ruang kelas') !== -1 || urLow.indexOf('gedung') !== -1 || urLow.indexOf('atap') !== -1 || urLow.indexOf('plafon') !== -1) namaPem = 'Pemeliharaan Gedung / Ruang Kelas';
+        else if (urLow.indexOf('air') !== -1 || urLow.indexOf('sumur') !== -1 || urLow.indexOf('pipa') !== -1) namaPem = 'Pemeliharaan Instalasi Air';
+        return { nama: namaPem, ringkas: true };
+      }
+      if (gab.indexOf('pulsa') !== -1 || gab.indexOf('paket data') !== -1 || gab.indexOf('internet') !== -1 || gab.indexOf('wifi') !== -1) {
+        return { nama: 'Belanja Paket Data / Internet', ringkas: false };
+      }
+      if (gab.indexOf('ekstrakurikuler') !== -1 || gab.indexOf('pramuka') !== -1 || gab.indexOf('gerak jalan') !== -1) {
+        return { nama: 'Belanja Ekstrakurikuler', ringkas: false };
       }
       if (gab.indexOf('buku') !== -1 || gab.indexOf('perpustakaan') !== -1) {
         return { nama: 'Pengadaan Buku Perpustakaan / Kurikulum Merdeka', ringkas: false };
@@ -805,13 +819,13 @@ function renderRkas() {
       if (gab.indexOf('mic') !== -1 || gab.indexOf('speaker') !== -1 || gab.indexOf('sound') !== -1 || gab.indexOf('audio') !== -1) {
         return { nama: 'Pengadaan Peralatan Audio & Sound System', ringkas: false };
       }
-      if (gab.indexOf('lemari') !== -1 || gab.indexOf('meja') !== -1 || gab.indexOf('kursi') !== -1 || gab.indexOf('rak ') !== -1 || gab.indexOf('mebel') !== -1) {
+      if (gab.indexOf('lemari') !== -1 || gab.indexOf('meja') !== -1 || gab.indexOf('kursi') !== -1 || gab.indexOf('rak buku') !== -1 || gab.indexOf('rak sepatu') !== -1 || gab.indexOf('mebel') !== -1) {
         return { nama: 'Pengadaan Mebelair Sekolah', ringkas: false };
       }
       if (gab.indexOf('peta') !== -1 || gab.indexOf('globe') !== -1 || gab.indexOf('ipas') !== -1 || gab.indexOf('ipa') !== -1 || gab.indexOf('ips') !== -1 || gab.indexOf('mikroskop') !== -1) {
         return { nama: 'Pengadaan Alat Peraga IPAS', ringkas: false };
       }
-      if (gab.indexOf('bola') !== -1 || gab.indexOf('raket') !== -1 || gab.indexOf('kasti') !== -1 || gab.indexOf('matras') !== -1 || gab.indexOf('net ') !== -1 || gab.indexOf('olahraga') !== -1 || gab.indexOf('pjok') !== -1) {
+      if (gab.indexOf('bola') !== -1 || gab.indexOf('raket') !== -1 || gab.indexOf('kasti') !== -1 || gab.indexOf('matras') !== -1 || gab.indexOf('net voli') !== -1 || gab.indexOf('net badminton') !== -1 || gab.indexOf('olahraga') !== -1 || gab.indexOf('pjok') !== -1) {
         return { nama: 'Pengadaan Alat Peraga Olahraga', ringkas: false };
       }
       return { nama: ur || br || 'Kegiatan Lainnya', ringkas: false };
