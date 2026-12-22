@@ -675,58 +675,107 @@ function renderRkas() {
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Provinsi</td><td style="border:none;padding:2px;">: GORONTALO</td></tr>';
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Sumber Dana</td><td style="border:none;padding:2px;">: BOSP ' + tahunAnggaran + '</td></tr>';
   identitas += '</table>';
-  if (tabRkas === 'standar') {
+    if (tabRkas === 'standar') {
     var daftarSnp = new Array(
-      'Pengembangan Standar Kompetensi Lulusan',
-      'Pengembangan Standar Isi',
-      'Pengembangan Standar Proses',
-      'Pengembangan Standar Pendidik dan Tenaga Kependidikan',
-      'Pengembangan Sarana dan Prasarana Sekolah',
-      'Pengembangan Standar Pengelolaan',
-      'Pengembangan Standar Pembiayaan',
-      'Pengembangan dan Implementasi Sistem Penilaian'
+      { no: 1, nama: 'Pengembangan Standar Kompetensi Lulusan', kunci: 'lulusan' },
+      { no: 2, nama: 'Pengembangan Standar Isi', kunci: 'standar isi' },
+      { no: 3, nama: 'Pengembangan Standar Proses', kunci: 'proses' },
+      { no: 4, nama: 'Pengembangan Pendidik dan Tenaga Kependidikan', kunci: 'pendidik' },
+      { no: 5, nama: 'Pengembangan Sarana dan Prasarana Sekolah', kunci: 'sarana' },
+      { no: 6, nama: 'Pengembangan Standar Pengelolaan', kunci: 'pengelolaan' },
+      { no: 7, nama: 'Pengembangan Standar Pembiayaan', kunci: 'pembiayaan' },
+      { no: 8, nama: 'Pengembangan Standar Penilaian Pendidikan', kunci: 'penilaian' }
     );
 
-    var snpMap = {};
-    daftarSnp.forEach(function(nm, i) {
-      snpMap[nm.toLowerCase()] = { no: i + 1, nama: nm, peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0 };
+    var snpList = daftarSnp.map(function(d) {
+      return { no: d.no, nama: d.nama, kunci: d.kunci, peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, items: new Array() };
     });
 
-    rkas.forEach(function(x) {
-      var nmRaw = (x.standar || 'Lainnya').trim();
-      var key = nmRaw.toLowerCase();
-      if (!snpMap[key]) {
-        snpMap[key] = { no: Object.keys(snpMap).length + 1, nama: nmRaw, peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0 };
+    // Urutkan seluruh data inputan sesuai urutan masuk (id) agar tidak ada satu pun yang terlewati
+    var rkasUrut = rkas.slice().sort(function(a, b) { return (Number(a.id) || 0) - (Number(b.id) || 0); });
+
+    rkasUrut.forEach(function(x) {
+      var nmRaw = (x.standar || '').toLowerCase();
+      var target = null;
+      for (var i = 0; i < snpList.length; i++) {
+        if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
+          target = snpList[i];
+          break;
+        }
       }
-      var st = snpMap[key];
+      if (!target) {
+        var nmAsli = (x.standar || 'Standar Lainnya').trim();
+        target = snpList.find(function(s) { return s.nama.toLowerCase() === nmAsli.toLowerCase(); });
+        if (!target) {
+          target = { no: snpList.length + 1, nama: nmAsli, kunci: '', peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, items: new Array() };
+          snpList.push(target);
+        }
+      }
+
       var nil = Number(x.total) || 0;
+      var s1 = Number(x.t1) || 0;
+      var s2 = Number(x.t2) || 0;
       var klp = (x.kelompok || '');
-      if (klp.startsWith('5.2.1')) st.peg += nil;
-      else if (klp.startsWith('5.2.3')) st.mod += nil;
-      else st.brg += nil;
-      st.t1 += (Number(x.t1) || 0);
-      st.t2 += (Number(x.t2) || 0);
-      st.total += nil;
+      var isPeg = klp.startsWith('5.2.1');
+      var isMod = klp.startsWith('5.2.3');
+
+      if (isPeg) target.peg += nil;
+      else if (isMod) target.mod += nil;
+      else target.brg += nil;
+      target.t1 += s1;
+      target.t2 += s2;
+      target.total += nil;
+      target.items.push(x);
     });
 
     var totPeg = 0, totBrg = 0, totMod = 0;
     var bodySnp = '';
-    Object.values(snpMap).forEach(function(st) {
+    snpList.forEach(function(st) {
       totPeg += st.peg;
       totBrg += st.brg;
       totMod += st.mod;
-      var persen = tot > 0 ? ((st.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
-      bodySnp += '<tr>';
+      var persenSt = tot > 0 ? ((st.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
+
+      // Baris Induk Standar + Jumlah Total di Bagian Atas Standar
+      bodySnp += '<tr style="font-weight:700;background:#dbeafe;color:#1e3a8a;">';
       bodySnp += '<td class="ctr">' + st.no + '</td>';
-      bodySnp += '<td style="min-width:240px;font-weight:600;">' + st.nama + '</td>';
+      bodySnp += '<td style="min-width:260px;">' + st.nama + '</td>';
       bodySnp += '<td class="num">' + (st.peg ? rp(st.peg) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.brg ? rp(st.brg) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.mod ? rp(st.mod) : 'Rp -') + '</td>';
-      bodySnp += '<td class="num" style="font-weight:700;">' + (st.total ? rp(st.total) : 'Rp -') + '</td>';
+      bodySnp += '<td class="num">' + (st.total ? rp(st.total) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.t1 ? rp(st.t1) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.t2 ? rp(st.t2) : 'Rp -') + '</td>';
-      bodySnp += '<td class="ctr">' + persen + '</td>';
+      bodySnp += '<td class="ctr">' + persenSt + '</td>';
       bodySnp += '</tr>';
+
+      // Tampilkan setiap item inputan secara lengkap sesuai urutan input tanpa ada yang dilewati
+      st.items.forEach(function(x) {
+        var nil = Number(x.total) || 0;
+        var s1 = Number(x.t1) || 0;
+        var s2 = Number(x.t2) || 0;
+        var klp = (x.kelompok || '');
+        var isPeg = klp.startsWith('5.2.1');
+        var isMod = klp.startsWith('5.2.3');
+
+        var kodeTampil = (x.kodeKeg && x.kodeKeg.trim()) ? (x.kodeKeg.trim() + ' / ' + (x.kode || '-')) : (x.kode || '-').trim();
+        var kegTeks = (x.uraian || '').trim();
+        var brgTeks = (x.barang || '').trim();
+        var labelRinci = (brgTeks && brgTeks.toLowerCase() !== kegTeks.toLowerCase()) ? (kegTeks + ' &mdash; <b>' + brgTeks + '</b>') : (kegTeks || brgTeks || '-');
+        var persenIt = tot > 0 ? ((nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
+
+        bodySnp += '<tr>';
+        bodySnp += '<td class="ctr" style="color:#64748b;font-size:.73rem;">' + kodeTampil + '</td>';
+        bodySnp += '<td style="padding-left:18px;min-width:260px;">&bull; ' + labelRinci + '</td>';
+        bodySnp += '<td class="num">' + (isPeg && nil ? rp(nil) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (!isPeg && !isMod && nil ? rp(nil) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (isMod && nil ? rp(nil) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num" style="font-weight:600;">' + (nil ? rp(nil) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (s1 ? rp(s1) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (s2 ? rp(s2) : 'Rp -') + '</td>';
+        bodySnp += '<td class="ctr" style="color:#475569;">' + persenIt + '</td>';
+        bodySnp += '</tr>';
+      });
     });
 
     bodySnp += '<tr style="font-weight:700;background:#fef08a;color:#111;">';
@@ -741,7 +790,7 @@ function renderRkas() {
     bodySnp += '</tr>';
 
     var theadSnp = '<thead>'
-      + '<tr><th rowspan="2">NO</th><th rowspan="2">STANDAR NASIONAL PENDIDIKAN (8 SNP)</th><th colspan="3">RINCIAN JENIS BELANJA</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th><th rowspan="2">PERSENTASE<br>(%)</th></tr>'
+      + '<tr><th rowspan="2">NO / KODE</th><th rowspan="2">STANDAR NASIONAL PENDIDIKAN (8 SNP) &amp; RINCIAN INPUTAN</th><th colspan="3">RINCIAN JENIS BELANJA</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th><th rowspan="2">PERSENTASE<br>(%)</th></tr>'
       + '<tr><th>BELANJA PEGAWAI</th><th>BELANJA BARANG &amp; JASA</th><th>BELANJA MODAL</th><th>I</th><th>II</th></tr>'
       + '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>'
       + '</thead>';
