@@ -761,7 +761,7 @@ function renderRkas() {
         var kodeTampil = (x.kodeKeg && x.kodeKeg.trim()) ? (x.kodeKeg.trim() + ' / ' + (x.kode || '-')) : (x.kode || '-').trim();
         var kegTeks = (x.uraian || '').trim();
         var brgTeks = (x.barang || '').trim();
-        var labelRinci = (brgTeks && brgTeks.toLowerCase() !== kegTeks.toLowerCase()) ? (kegTeks + ' &mdash; <b>' + brgTeks + '</b>') : (kegTeks || brgTeks || '-');
+        var labelRinci = brgTeks || kegTeks || '-';
         var persenIt = tot > 0 ? ((nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
 
         bodySnp += '<tr>';
