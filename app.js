@@ -604,7 +604,10 @@ function renderIsianRkas() {
         + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+ Item</button>'
         + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
         + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
-      rows += '<tr><td></td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>'
+            var kdItem6 = x.kodeKeg || '';
+      var lblItem6 = kdItem6 ? ('Kode: <b>' + kdItem6 + '</b>') : '+ Kode RKAS 1';
+      var btnItem6 = '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.7rem;cursor:pointer;" onclick="ubahKodeItem6(\'' + x.docId + '\')" title="Ubah Kode RKAS 1 &amp; Standar khusus item ini">' + lblItem6 + '</button>';
+      rows += '<tr><td class="ctr">' + btnItem6 + '</td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>'
         + tdBln1
         + '<td class="num" style="font-weight:600;background:#eff6ff;">' + (x.t1 ? rp(x.t1) : '-') + '</td>'
         + tdBln2
@@ -666,6 +669,30 @@ function sesuaikanStandarDariKode() {
   });
   batch.commit().then(function() {
     notif('Berhasil menyesuaikan ' + daftarSalah.length + ' item ke Standar yang benar!');
+  });
+}
+function ubahKodeItem6(docId) {
+  var item = rkas.find(function(x) { return x.docId === docId; });
+  if (!item) return;
+  var mapSnp = {
+    '01': 'Pengembangan Standar Kompetensi Lulusan',
+    '02': 'Pengembangan Standar Isi',
+    '03': 'Pengembangan Standar Proses',
+    '04': 'Pengembangan Pendidik dan Tenaga Kependidikan',
+    '05': 'Pengembangan Sarana dan Prasarana',
+    '06': 'Pengembangan Standar Pengelolaan',
+    '07': 'Pengembangan Standar Pembiayaan',
+    '08': 'Pengembangan Standar Penilaian Pendidikan'
+  };
+  var namaBrg = item.barang || item.uraian || '-';
+  var baru = prompt('Masukkan Kode Kegiatan 6 Angka (RKAS 1) khusus untuk item ini:\nItem: ' + namaBrg + '\n\nContoh awalan standar:\n01 = Kelulusan | 02 = Isi | 03 = Proses | 04 = PTK\n05 = Sarpras | 06 = Pengelolaan | 07 = Pembiayaan | 08 = Penilaian', item.kodeKeg || '');
+  if (baru === null) return;
+  baru = baru.trim();
+  var upd = { kodeKeg: baru };
+  var p2 = baru.substring(0, 2);
+  if (mapSnp[p2]) upd.standar = mapSnp[p2];
+  db.collection(getKolRkas()).doc(docId).update(upd).then(function() {
+    notif('Kode item "' + namaBrg + '" berhasil diubah ke ' + (baru || '-') + (mapSnp[p2] ? ' (' + mapSnp[p2] + ')' : '') + '!');
   });
 }
 
