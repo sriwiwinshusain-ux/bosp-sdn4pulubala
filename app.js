@@ -268,7 +268,7 @@ function simpanRkas(event) {
       valKodeKeg = kodePilihan.substring(0, 2) + valKodeKeg.substring(2);
     }
   }
-
+  var payload = {
     kelompok: rKelompok.value,
     kode: rKode.value.trim(),
     kodeKeg: valKodeKeg,
