@@ -575,11 +575,18 @@ function renderIsianRkas() {
     var subTdBln2 = '';
     for (var m2 = 6; m2 < 12; m2++) subTdBln2 += '<td class="num">' + (subBln[m2] ? rp(subBln[m2]) : '-') + '</td>';
 
-    var contohKode6 = g.list[0].kodeKeg || '';
+       var contohKode6 = g.list[0].kodeKeg || '';
     var lblKode6 = contohKode6 ? ('Kode RKAS 1: <b>' + contohKode6 + '</b>') : '<span style="color:#b45309;">Isi Kode 6 Angka (RKAS 1)</span>';
+    var p2Cek = contohKode6.trim().substring(0, 2);
+    var stdTeks = g.list[0].standar || '-';
+    var petaCek = { '01': 'lulusan', '02': 'isi', '03': 'proses', '04': 'pendidik', '05': 'sarana', '06': 'pengelolaan', '07': 'pembiayaan', '08': 'penilaian' };
+    var salahStd = petaCek[p2Cek] && stdTeks.toLowerCase().indexOf(petaCek[p2Cek]) === -1;
+    var badgeStd = salahStd
+      ? '<span style="background:#fef08a;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:.72rem;margin-left:6px;">&#9888; Standar salah (' + stdTeks + ') &rarr; Seharusnya Kode ' + p2Cek + ' <button type="button" style="background:#d97706;color:#fff;border:none;border-radius:3px;padding:1px 5px;font-size:.7rem;cursor:pointer;margin-left:4px;" onclick="sesuaikanStandarDariKode()">Perbaiki Semua</button></span>'
+      : '<span style="color:#475569;font-size:.74rem;margin-left:6px;">[' + stdTeks + ']</span>';
     rows += '<tr style="background:#e2e8f0;font-weight:700;">'
       + '<td>' + g.kode + ' <button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
-      + '<td colspan="4">' + g.uraian + ' (Sub-Total: ' + rp(subTot) + ')</td>'
+      + '<td colspan="4">' + g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd + '</td>'
       + subTdBln1
       + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
       + subTdBln2
@@ -629,6 +636,37 @@ function renderIsianRkas() {
   wadah.innerHTML = navTab
     + '<style>#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#ffffff;box-shadow:0 2px 3px rgba(0,0,0,.15);}</style>'
     + '<div class="tbl-scroll">' + tblHtml + '</div>';
+}
+function sesuaikanStandarDariKode() {
+  var mapSnp = {
+    '01': 'Pengembangan Standar Kompetensi Lulusan',
+    '02': 'Pengembangan Standar Isi',
+    '03': 'Pengembangan Standar Proses',
+    '04': 'Pengembangan Pendidik dan Tenaga Kependidikan',
+    '05': 'Pengembangan Sarana dan Prasarana',
+    '06': 'Pengembangan Standar Pengelolaan',
+    '07': 'Pengembangan Standar Pembiayaan',
+    '08': 'Pengembangan Standar Penilaian Pendidikan'
+  };
+  var petaKunci = { '01': 'lulusan', '02': 'isi', '03': 'proses', '04': 'pendidik', '05': 'sarana', '06': 'pengelolaan', '07': 'pembiayaan', '08': 'penilaian' };
+  var daftarSalah = rkas.filter(function(x) {
+    var p2 = (x.kodeKeg || '').trim().substring(0, 2);
+    return petaKunci[p2] && (x.standar || '').toLowerCase().indexOf(petaKunci[p2]) === -1;
+  });
+  if (!daftarSalah.length) {
+    notif('Semua standar sudah cocok dengan Kode RKAS 1!');
+    return;
+  }
+  if (!confirm('Ditemukan ' + daftarSalah.length + ' item yang Standarnya tidak cocok dengan Kode RKAS 1.\n\nSesuaikan otomatis semuanya ke Standar yang benar sekarang?')) return;
+  var batch = db.batch();
+  var kol = getKolRkas();
+  daftarSalah.forEach(function(item) {
+    var p2 = (item.kodeKeg || '').trim().substring(0, 2);
+    batch.update(db.collection(kol).doc(item.docId), { standar: mapSnp[p2] });
+  });
+  batch.commit().then(function() {
+    notif('Berhasil menyesuaikan ' + daftarSalah.length + ' item ke Standar yang benar!');
+  });
 }
 
 function ubahKodeKeg6(encKode, encUraian) {
