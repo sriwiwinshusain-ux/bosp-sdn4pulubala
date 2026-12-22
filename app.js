@@ -690,14 +690,14 @@ function renderRkas() {
   identitas += '</table>';
     if (tabRkas === 'standar') {
     var daftarSnp = new Array(
-      { no: 1, nama: 'Pengembangan Standar Kompetensi Lulusan', kunci: 'lulusan' },
-      { no: 2, nama: 'Pengembangan Standar Isi', kunci: 'standar isi' },
-      { no: 3, nama: 'Pengembangan Standar Proses', kunci: 'proses' },
-      { no: 4, nama: 'Pengembangan Pendidik dan Tenaga Kependidikan', kunci: 'pendidik' },
-      { no: 5, nama: 'Pengembangan Sarana dan Prasarana Sekolah', kunci: 'sarana' },
-      { no: 6, nama: 'Pengembangan Standar Pengelolaan', kunci: 'pengelolaan' },
-      { no: 7, nama: 'Pengembangan Standar Pembiayaan', kunci: 'pembiayaan' },
-      { no: 8, nama: 'Pengembangan Standar Penilaian Pendidikan', kunci: 'penilaian' }
+      { no: '01', nama: 'Pengembangan Standar Kompetensi Lulusan', kunci: 'lulusan' },
+      { no: '02', nama: 'Pengembangan Standar Isi', kunci: 'standar isi' },
+      { no: '03', nama: 'Pengembangan Standar Proses', kunci: 'proses' },
+      { no: '04', nama: 'Pengembangan Pendidik dan Tenaga Kependidikan', kunci: 'pendidik' },
+      { no: '05', nama: 'Pengembangan Sarana dan Prasarana Sekolah', kunci: 'sarana' },
+      { no: '06', nama: 'Pengembangan Standar Pengelolaan', kunci: 'pengelolaan' },
+      { no: '07', nama: 'Pengembangan Standar Pembiayaan', kunci: 'pembiayaan' },
+      { no: '08', nama: 'Pengembangan Standar Penilaian Pendidikan', kunci: 'penilaian' }
     );
 
     var snpList = daftarSnp.map(function(d) {
@@ -708,19 +708,29 @@ function renderRkas() {
     var rkasUrut = rkas.slice().sort(function(a, b) { return (Number(a.id) || 0) - (Number(b.id) || 0); });
 
     rkasUrut.forEach(function(x) {
+      var kdKeg = (x.kodeKeg || '').trim();
+      var prefix2 = kdKeg.length >= 2 ? kdKeg.substring(0, 2) : '';
       var nmRaw = (x.standar || '').toLowerCase();
       var target = null;
-      for (var i = 0; i < snpList.length; i++) {
-        if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
-          target = snpList[i];
-          break;
+
+      // 1. Prioritaskan pencocokan berdasarkan 2 digit awal kode kegiatan (01 s.d. 08) jika valid
+      if (/^0[1-8]$/.test(prefix2)) {
+        target = snpList.find(function(s) { return s.no === prefix2; });
+      }
+      // 2. Jika belum cocok, gunakan nama standar
+      if (!target) {
+        for (var i = 0; i < snpList.length; i++) {
+          if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
+            target = snpList[i];
+            break;
+          }
         }
       }
       if (!target) {
         var nmAsli = (x.standar || 'Standar Lainnya').trim();
         target = snpList.find(function(s) { return s.nama.toLowerCase() === nmAsli.toLowerCase(); });
         if (!target) {
-          target = { no: snpList.length + 1, nama: nmAsli, kunci: '', peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, items: new Array() };
+          target = { no: String(snpList.length + 1).padStart(2, '0'), nama: nmAsli, kunci: '', peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, items: new Array() };
           snpList.push(target);
         }
       }
@@ -749,12 +759,9 @@ function renderRkas() {
       totMod += st.mod;
       var persenSt = tot > 0 ? ((st.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
 
-      // Baris Induk Standar + Jumlah Total di Bagian Atas Standar
+      // Baris Induk Standar: tampilkan kode standar 2 digit saja agar bersih
       bodySnp += '<tr style="font-weight:700;background:#dbeafe;color:#1e3a8a;">';
-           var daftarKodeSt = Array.from(new Set(st.items.map(function(it) {
-        return (it.kodeKeg && it.kodeKeg.trim()) ? it.kodeKeg.trim() : (it.kode || '').trim();
-      }).filter(Boolean))).join(', ');
-      bodySnp += '<td class="ctr">' + st.no + (daftarKodeSt ? '<div style="font-size:.7rem;font-weight:500;color:#1e40af;margin-top:2px;">' + daftarKodeSt + '</div>' : '') + '</td>';
+      bodySnp += '<td class="ctr">' + st.no + '</td>';
       bodySnp += '<td style="min-width:260px;">' + st.nama + '</td>';
       bodySnp += '<td class="num">' + (st.peg ? rp(st.peg) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.brg ? rp(st.brg) : 'Rp -') + '</td>';
@@ -765,23 +772,24 @@ function renderRkas() {
       bodySnp += '<td class="ctr">' + persenSt + '</td>';
       bodySnp += '</tr>';
 
-           // Ringkas 4 kelompok belanja banyak (ATK, Kebersihan, Pemeliharaan Sarpras, Instalasi Listrik) jadi 1 baris; lainnya tetap rinci per item
+      // Ringkas 4 kelompok belanja banyak (ATK, Kebersihan, Pemeliharaan Sarpras, Instalasi Listrik) dipisah per kode kegiatan
       var daftarTampilSt = new Array();
       var ringkasMap = {};
 
       st.items.forEach(function(x) {
         var kd = (x.kode || '').trim();
+        var kdKegItem = (x.kodeKeg && x.kodeKeg.trim()) ? x.kodeKeg.trim() : '';
         var nmGab = ((x.uraian || '') + ' ' + (x.barang || '')).toLowerCase();
         var grupRingkas = null;
 
         if (kd.endsWith('.0012') || nmGab.indexOf('alat tulis') !== -1 || nmGab.indexOf('atk') !== -1) {
-          grupRingkas = { key: 'atk', label: 'Belanja Alat Tulis Kantor (ATK)' };
+          grupRingkas = { key: 'atk||' + kdKegItem, label: 'Belanja Alat Tulis Kantor (ATK)' };
         } else if (kd.endsWith('.0030') || nmGab.indexOf('kebersihan') !== -1 || nmGab.indexOf('pembersih') !== -1) {
-          grupRingkas = { key: 'kebersihan', label: 'Belanja Kebersihan dan Alat Pembersih' };
+          grupRingkas = { key: 'kebersihan||' + kdKegItem, label: 'Belanja Kebersihan dan Alat Pembersih' };
         } else if (kd.endsWith('.0031') || nmGab.indexOf('instalasi listrik') !== -1) {
-          grupRingkas = { key: 'listrik', label: 'Belanja Pemeliharaan Instalasi Listrik' };
+          grupRingkas = { key: 'listrik||' + kdKegItem, label: 'Belanja Pemeliharaan Instalasi Listrik' };
         } else if (kd.endsWith('.0001') || kd.startsWith('5.1.02.03') || nmGab.indexOf('pemeliharaan sarana') !== -1 || nmGab.indexOf('sarpras') !== -1) {
-          grupRingkas = { key: 'sarpras', label: 'Belanja Pemeliharaan Sarana Prasarana' };
+          grupRingkas = { key: 'sarpras||' + kdKegItem, label: 'Belanja Pemeliharaan Sarana Prasarana' };
         }
 
         var nil = Number(x.total) || 0;
@@ -793,7 +801,7 @@ function renderRkas() {
 
         if (grupRingkas) {
           if (!ringkasMap[grupRingkas.key]) {
-            ringkasMap[grupRingkas.key] = { label: grupRingkas.label, peg: 0, brg: 0, mod: 0, nil: 0, s1: 0, s2: 0 };
+            ringkasMap[grupRingkas.key] = { kode: kdKegItem, label: grupRingkas.label, peg: 0, brg: 0, mod: 0, nil: 0, s1: 0, s2: 0 };
             daftarTampilSt.push(ringkasMap[grupRingkas.key]);
           }
           var rg = ringkasMap[grupRingkas.key];
@@ -807,6 +815,7 @@ function renderRkas() {
           var kegTeks = (x.uraian || '').trim();
           var brgTeks = (x.barang || '').trim();
           daftarTampilSt.push({
+            kode: kdKegItem,
             label: brgTeks || kegTeks || '-',
             peg: isPeg ? nil : 0,
             brg: (!isPeg && !isMod) ? nil : 0,
@@ -821,7 +830,7 @@ function renderRkas() {
       daftarTampilSt.forEach(function(rowIt) {
         var persenIt = tot > 0 ? ((rowIt.nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
         bodySnp += '<tr>';
-        bodySnp += '<td class="ctr"></td>';
+        bodySnp += '<td class="ctr" style="color:#475569;font-size:.75rem;">' + (rowIt.kode || '') + '</td>';
         bodySnp += '<td style="padding-left:18px;min-width:260px;">&bull; ' + rowIt.label + '</td>';
         bodySnp += '<td class="num">' + (rowIt.peg ? rp(rowIt.peg) : 'Rp -') + '</td>';
         bodySnp += '<td class="num">' + (rowIt.brg ? rp(rowIt.brg) : 'Rp -') + '</td>';
@@ -846,7 +855,7 @@ function renderRkas() {
     bodySnp += '</tr>';
 
     var theadSnp = '<thead>'
-      + '<tr><th rowspan="2">NO / KODE</th><th rowspan="2">STANDAR NASIONAL PENDIDIKAN (8 SNP) &amp; RINCIAN INPUTAN</th><th colspan="3">RINCIAN JENIS BELANJA</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th><th rowspan="2">PERSENTASE<br>(%)</th></tr>'
+      + '<tr><th rowspan="2">KODE</th><th rowspan="2">STANDAR NASIONAL PENDIDIKAN (8 SNP) &amp; KEGIATAN</th><th colspan="3">RINCIAN JENIS BELANJA</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th><th rowspan="2">PERSENTASE<br>(%)</th></tr>'
       + '<tr><th>BELANJA PEGAWAI</th><th>BELANJA BARANG &amp; JASA</th><th>BELANJA MODAL</th><th>I</th><th>II</th></tr>'
       + '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>'
       + '</thead>';
