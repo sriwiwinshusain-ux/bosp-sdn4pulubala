@@ -1040,7 +1040,7 @@ function renderRkas() {
     cetakRkas.innerHTML = judulSnp + tabelSnp + ttd3();
     return;
   }
-
+  if (tabRkas === 'rkas2') {
       var grupList2 = new Array(
       { no: '1', kode: '5.2.1', judul: 'Belanja Pegawai', subKode: '5.2.1.1', subJudul: 'Belanja Pegawai Dana Bos' },
       { no: '2', kode: '5.2.2', judul: 'Belanja Barang dan Jasa Dana Bos', subKode: '5.2.2.1', subJudul: 'Belanja Barang dan Jasa' },
