@@ -837,20 +837,24 @@ function renderRkas() {
 
     var rkasUrut = rkas.slice().sort(function(a, b) { return (Number(a.id) || 0) - (Number(b.id) || 0); });
 
-    rkasUrut.forEach(function(x) {
+       rkasUrut.forEach(function(x) {
       var kdKeg = (x.kodeKeg || '').trim();
       var prefix2 = kdKeg.length >= 2 ? kdKeg.substring(0, 2) : '';
       var nmRaw = (x.standar || '').toLowerCase();
       var target = null;
 
-      for (var i = 0; i < snpList.length; i++) {
-        if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
-          target = snpList[i];
-          break;
-        }
-      }
-      if (!target && /^0[1-8]$/.test(prefix2)) {
+      // 1. Prioritaskan 2 digit awal Kode Kegiatan (01 s.d. 08) agar kode 08.04.06 pasti masuk Standar 08
+      if (/^0[1-8]$/.test(prefix2)) {
         target = snpList.find(function(s) { return s.no === prefix2; });
+      }
+      // 2. Cadangan jika kode kegiatan belum diisi, baca nama standar dari Data Isian
+      if (!target) {
+        for (var i = 0; i < snpList.length; i++) {
+          if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
+            target = snpList[i];
+            break;
+          }
+        }
       }
       if (!target) {
         var nmAsli = (x.standar || 'Standar Lainnya').trim();
