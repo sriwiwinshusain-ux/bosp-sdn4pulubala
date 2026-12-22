@@ -685,16 +685,7 @@ function renderRkas() {
 
       // Fungsi penentu Sub-Kelompok Belanja Barang & Jasa sesuai format ARKAS sekolah
     function getSubGrup522(kodeRek) {
-       var infoThp = getInfoTahap();
-  var bannerP3 = '<div class="box no-print" style="background:#eff6ff;border-left:4px solid #1d4ed8;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
-    + '<div><strong>DOKUMEN AKTIF: ' + infoThp.nama + '</strong><br><small style="color:#475569;">Untuk menambah/mengubah rincian item tahap ini, klik tombol di samping atau buka menu <b>2. Data Isian RKAS</b>.</small></div>'
-    + '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
-    + (infoThp.sumber ? '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + infoThp.namaSumber + '</button>' : '')
-    + '<button type="button" class="btn btn-amber" onclick="bukaPage(\'p2\', document.getElementById(\'btnMenuIsian\'))">&#9998; Edit Rincian di Data Isian</button>'
-    + '</div></div>';
-
-  var judulDokRkas = (tabRkas === 'rkas2') ? infoThp.judulDoc.replace(' (RKAS)', ' PERGESERAN') : infoThp.judulDoc;
-  var identitas = bannerP3 + '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + judulDokRkas + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
+          var k = (kodeRek || '').trim();
       if (k === '5.1.02.01.01.0012' || k === '5.1.02.01.01.0030' || k === '5.1.02.01.01.0037' || k.endsWith('.0012') || k.endsWith('.0030') || k.endsWith('.0037')) {
         return { urut: 1, kode: '5.1.2.01', judul: 'Belanja Bahan Habis Pakai' };
       }
