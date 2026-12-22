@@ -659,6 +659,19 @@ function gantiRkas(t, b) {
   b.classList.add('active');
   renderRkas();
 }
+function sinkronDariIsian() {
+  var kol = getKolRkas();
+  db.collection(kol).get().then(function(s) {
+    var arr = new Array();
+    s.forEach(function(d) { var x = d.data(); x.docId = d.id; arr.push(x); });
+    arr.sort(function(a, b) { return (a.id || 0) - (b.id || 0); });
+    rkasAll[tahapRkas] = arr;
+    perbaruiTampilanTahap();
+    notif('Data rekapan berhasil disinkronkan dari Data Isian RKAS (' + arr.length + ' item)!');
+  }).catch(function(err) {
+    alert('Gagal sinkronisasi: ' + err.message);
+  });
+}
 
 function renderRkas() {
   var tot = rkas.reduce(function(a, b) { return a + (b.total || 0); }, 0);
@@ -672,13 +685,13 @@ function renderRkas() {
   var kec = (sek.alamat || 'TOYIDITO/PULUBALA').toUpperCase();
 
     var infoThp = getInfoTahap();
-  var bannerP3 = '<div class="box no-print" style="background:#eff6ff;border-left:4px solid #1d4ed8;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
-    + '<div><strong>DOKUMEN AKTIF: ' + infoThp.nama + '</strong><br><small style="color:#475569;">Klik tombol salin untuk menyalin rincian dari tahap sebelumnya, lalu edit seperlunya.</small></div>'
+    var bannerP3 = '<div class="box no-print" style="background:#eff6ff;border-left:4px solid #1d4ed8;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
+    + '<div><strong>DOKUMEN AKTIF: ' + infoThp.nama + '</strong><br><small style="color:#475569;">Data otomatis tersinkron dengan <b>2. Data Isian RKAS</b>. Klik tombol sinkron untuk memuat ulang data terbaru.</small></div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
+    + '<button type="button" class="btn" style="background:#16a34a;color:#fff;" onclick="sinkronDariIsian()">&#128260; Sinkron Otomatis dari Data Isian</button>'
     + (infoThp.sumber ? '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + infoThp.namaSumber + '</button>' : '')
     + '<button type="button" class="btn btn-amber" onclick="bukaPage(\'p2\', document.getElementById(\'btnMenuIsian\'))">&#9998; Edit Rincian di Data Isian</button>'
     + '</div></div>';
-
   var judulDokRkas = (tabRkas === 'rkas2') ? infoThp.judulDoc.replace(' (RKAS)', ' PERGESERAN') : infoThp.judulDoc;
   var identitas = bannerP3 + '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + judulDokRkas + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
   identitas += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;">';
@@ -713,18 +726,18 @@ function renderRkas() {
       var nmRaw = (x.standar || '').toLowerCase();
       var target = null;
 
-      // 1. Prioritaskan pencocokan berdasarkan 2 digit awal kode kegiatan (01 s.d. 08) jika valid
-      if (/^0[1-8]$/.test(prefix2)) {
+           // 1. Prioritaskan nama standar yang dipilih di Data Isian RKAS agar tidak kosong
+      for (var i = 0; i < snpList.length; i++) {
+        if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
+          target = snpList[i];
+          break;
+        }
+      }
+      // 2. Cadangan jika standar belum diisi, baca 2 digit awal kode kegiatan (01 s.d. 08)
+      if (!target && /^0[1-8]$/.test(prefix2)) {
         target = snpList.find(function(s) { return s.no === prefix2; });
       }
-      // 2. Jika belum cocok, gunakan nama standar
-      if (!target) {
-        for (var i = 0; i < snpList.length; i++) {
-          if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
-            target = snpList[i];
-            break;
-          }
-        }
+
       }
       if (!target) {
         var nmAsli = (x.standar || 'Standar Lainnya').trim();
