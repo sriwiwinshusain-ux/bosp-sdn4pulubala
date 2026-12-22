@@ -20,14 +20,14 @@ h += '<div class="sec">1. Kode Rekening &amp; Kelompok Belanja (Format ARKAS)</d
 h += '<div class="grid-4"><div class="fg"><label>Kelompok Belanja Utama</label><select id="rKelompok"><option value="5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS">I. 5.2.1 - BELANJA PEGAWAI</option><option value="5.2.2|BELANJA BARANG DAN JASA|5.2.2.1|Belanja Barang dan Jasa">II. 5.2.2 - BELANJA BARANG & JASA</option><option value="5.2.3|BELANJA MODAL|5.2.3.1|Belanja Modal Peralatan, Mesin & Buku">III. 5.2.3 - BELANJA MODAL</option></select></div>';
 h += '<div class="fg"><label>Kode Rekening 13 Angka (RKAS 2)</label><input type="text" id="rKode" placeholder="Contoh: 5.1.02.01.01.0012" required></div>';
 h += '<div class="fg"><label>Program Kegiatan (8 SNP)</label><select id="rStandar">'
-  + '<option value="Pengembangan Standar Kompetensi Lulusan">01 - Pengembangan Standar Kompetensi Lulusan</option>'
-  + '<option value="Pengembangan Standar Isi">02 - Pengembangan Standar Isi</option>'
-  + '<option value="Pengembangan Standar Proses">03 - Pengembangan Standar Proses</option>'
-  + '<option value="Pengembangan Pendidik dan Tenaga Kependidikan">04 - Pengembangan Pendidik dan Tenaga Kependidikan</option>'
-  + '<option value="Pengembangan Sarana dan Prasarana">05 - Pengembangan Sarana dan Prasarana</option>'
-  + '<option value="Pengembangan Standar Pengelolaan">06 - Pengembangan Standar Pengelolaan</option>'
-  + '<option value="Pengembangan Standar Pembiayaan">07 - Pengembangan Standar Pembiayaan</option>'
-  + '<option value="Pengembangan Standar Penilaian Pendidikan">08 - Pengembangan Standar Penilaian Pendidikan</option>'
+  + '<option value="Pengembangan Standar Kompetensi Lulusan">01.01.01 - Pengembangan Standar Kompetensi Lulusan</option>'
+  + '<option value="Pengembangan Standar Isi">02.02.01 - Pengembangan Standar Isi</option>'
+  + '<option value="Pengembangan Standar Proses">03.03.01 - Pengembangan Standar Proses</option>'
+  + '<option value="Pengembangan Pendidik dan Tenaga Kependidikan">04.06.01 - Pengembangan Pendidik dan Tenaga Kependidikan</option>'
+  + '<option value="Pengembangan Sarana dan Prasarana">05.08.01 - Pengembangan Sarana dan Prasarana</option>'
+  + '<option value="Pengembangan Standar Pengelolaan">06.05.01 - Pengembangan Standar Pengelolaan</option>'
+  + '<option value="Pengembangan Standar Pembiayaan">07.12.01 - Pengembangan Standar Pembiayaan</option>'
+  + '<option value="Pengembangan Standar Penilaian Pendidikan">08.04.01 - Pengembangan Standar Penilaian Pendidikan</option>'
   + '</select></div></div>';
 h += '<div class="sec">2. Uraian Kegiatan, Nama Barang &amp; Rincian Perhitungan</div>';
 h += '<div class="grid2"><div class="fg"><label>Uraian Kegiatan</label><input type="text" id="rUraian" placeholder="Contoh: Belanja Alat Tulis Kantor (ATK)" required></div>';
@@ -255,10 +255,13 @@ function simpanRkas(event) {
   var valKodeKeg = elKodeKeg ? elKodeKeg.value.trim() : '';
 
   var idUrut = Date.now();
-    if (editId) {
+     if (editId) {
     var lama = rkas.find(function(x) { return x.docId === editId; });
     if (lama && lama.id) idUrut = lama.id;
     if (lama && lama.kodeKeg && !valKodeKeg) valKodeKeg = lama.kodeKeg;
+  }
+  if (!valKodeKeg && rStandar.selectedIndex >= 0) {
+    valKodeKeg = rStandar.options[rStandar.selectedIndex].text.split(' - ')[0].trim();
   }
 
   var payload = {
