@@ -30,7 +30,7 @@ h += '<div class="fg"><label>Total Jumlah (Rp)</label><input type="text" id="rPr
 h += '<div class="fg"><label>Bulan Pencairan / Pelaksanaan</label><select id="rBulan"><option value="0">Januari (Tahap 1)</option><option value="1">Februari (Tahap 1)</option><option value="2">Maret (Tahap 1)</option><option value="3">April (Tahap 1)</option><option value="4">Mei (Tahap 1)</option><option value="5">Juni (Tahap 1)</option><option value="6">Juli (Tahap 2)</option><option value="7">Agustus (Tahap 2)</option><option value="8">September (Tahap 2)</option><option value="9">Oktober (Tahap 2)</option><option value="10">November (Tahap 2)</option><option value="11">Desember (Tahap 2)</option></select></div></div>';
 h += '<div style="display:flex;gap:8px;"><button type="submit" id="btnSimpanRkas" class="btn btn-blue">+ Simpan ke ARKAS Cloud</button><button type="button" id="btnBatalEdit" class="btn btn-dark" style="display:none;" onclick="batalEditRkas()">Batal Edit</button></div></form></div>';
 h += '<div class="box" style="overflow-x:auto;"><div class="sec">Daftar Rincian Isian RKAS (Januari - Desember)</div><div id="tabelIsianRkas"></div></div></section>';
-h += '<section id="p3" class="page"><div class="cards no-print"><div class="card"><small>TOTAL PAGU</small><h3 id="rkPagu">Rp 0</h3></div><div class="card" style="border-left-color:var(--s)"><small>TOTAL ANGGARAN RKAS</small><h3 id="rkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#f59e0b"><small>SISA PAGU</small><h3 id="rkSisa">Rp 0</h3></div></div><div class="tabs no-print"><button type="button" class="t-btn active" onclick="gantiRkas(\'rkas1\',this)">RKAS 1 (Per Kegiatan)</button><button type="button" class="t-btn" onclick="gantiRkas(\'rkas2\',this)">RKAS 2 (Rekap Jenis Belanja)</button></div><div class="box" id="cetakRkas"></div></section>';
+h += '<section id="p3" class="page"><div class="cards no-print"><div class="card"><small>TOTAL PAGU</small><h3 id="rkPagu">Rp 0</h3></div><div class="card" style="border-left-color:var(--s)"><small>TOTAL ANGGARAN RKAS</small><h3 id="rkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#f59e0b"><small>SISA PAGU</small><h3 id="rkSisa">Rp 0</h3></div></div><div class="tabs no-print"><button type="button" class="t-btn active" onclick="gantiRkas(\'rkas1\',this)">RKAS 1 (Per Kegiatan)</button><button type="button" class="t-btn" onclick="gantiRkas(\'rkas2\',this)">RKAS 2 (Rekap Jenis Belanja)</button><button type="button" class="t-btn" onclick="gantiRkas(\'standar\',this)">Rekap Per Standar (8 SNP)</button></div><div class="box" id="cetakRkas"></div></section>';
 h += '<section id="p4" class="page"><div class="cards no-print"><div class="card"><small>TOTAL SALDO KAS</small><h3 id="bkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#0284c7;"><small>SALDO BANK</small><h3 id="bkBank">Rp 0</h3></div><div class="card" style="border-left-color:#059669;"><small>SALDO TUNAI</small><h3 id="bkTunai">Rp 0</h3></div><div class="card" style="border-left-color:#d97706;"><small>SALDO PAJAK</small><h3 id="bkPajak">Rp 0</h3></div></div>';
 h += '<div class="box no-print"><form onsubmit="simpanBuku(event)"><div class="sec">Input Transaksi Pembukuan</div>';
 h += '<div class="grid3"><div class="fg"><label>Tanggal</label><input type="date" id="bTgl" required></div><div class="fg"><label>No. Bukti</label><input type="text" id="bBukti" placeholder="BBU-01 / BPU-01" required></div><div class="fg"><label>Jenis Transaksi</label><select id="bJenis" onchange="aturBuku()"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana</option><option value="tarik">Tarik Tunai (Bank ke Tunai)</option><option value="pajak_pungut">Pungut Pajak (Terima)</option><option value="pajak_setor">Setor Pajak ke Kas Negara</option></select></div></div>';
@@ -675,6 +675,82 @@ function renderRkas() {
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Provinsi</td><td style="border:none;padding:2px;">: GORONTALO</td></tr>';
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Sumber Dana</td><td style="border:none;padding:2px;">: BOSP ' + tahunAnggaran + '</td></tr>';
   identitas += '</table>';
+  if (tabRkas === 'standar') {
+    var daftarSnp = new Array(
+      'Pengembangan Standar Kompetensi Lulusan',
+      'Pengembangan Standar Isi',
+      'Pengembangan Standar Proses',
+      'Pengembangan Standar Pendidik dan Tenaga Kependidikan',
+      'Pengembangan Sarana dan Prasarana Sekolah',
+      'Pengembangan Standar Pengelolaan',
+      'Pengembangan Standar Pembiayaan',
+      'Pengembangan dan Implementasi Sistem Penilaian'
+    );
+
+    var snpMap = {};
+    daftarSnp.forEach(function(nm, i) {
+      snpMap[nm.toLowerCase()] = { no: i + 1, nama: nm, peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0 };
+    });
+
+    rkas.forEach(function(x) {
+      var nmRaw = (x.standar || 'Lainnya').trim();
+      var key = nmRaw.toLowerCase();
+      if (!snpMap[key]) {
+        snpMap[key] = { no: Object.keys(snpMap).length + 1, nama: nmRaw, peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0 };
+      }
+      var st = snpMap[key];
+      var nil = Number(x.total) || 0;
+      var klp = (x.kelompok || '');
+      if (klp.startsWith('5.2.1')) st.peg += nil;
+      else if (klp.startsWith('5.2.3')) st.mod += nil;
+      else st.brg += nil;
+      st.t1 += (Number(x.t1) || 0);
+      st.t2 += (Number(x.t2) || 0);
+      st.total += nil;
+    });
+
+    var totPeg = 0, totBrg = 0, totMod = 0;
+    var bodySnp = '';
+    Object.values(snpMap).forEach(function(st) {
+      totPeg += st.peg;
+      totBrg += st.brg;
+      totMod += st.mod;
+      var persen = tot > 0 ? ((st.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
+      bodySnp += '<tr>';
+      bodySnp += '<td class="ctr">' + st.no + '</td>';
+      bodySnp += '<td style="min-width:240px;font-weight:600;">' + st.nama + '</td>';
+      bodySnp += '<td class="num">' + (st.peg ? rp(st.peg) : 'Rp -') + '</td>';
+      bodySnp += '<td class="num">' + (st.brg ? rp(st.brg) : 'Rp -') + '</td>';
+      bodySnp += '<td class="num">' + (st.mod ? rp(st.mod) : 'Rp -') + '</td>';
+      bodySnp += '<td class="num" style="font-weight:700;">' + (st.total ? rp(st.total) : 'Rp -') + '</td>';
+      bodySnp += '<td class="num">' + (st.t1 ? rp(st.t1) : 'Rp -') + '</td>';
+      bodySnp += '<td class="num">' + (st.t2 ? rp(st.t2) : 'Rp -') + '</td>';
+      bodySnp += '<td class="ctr">' + persen + '</td>';
+      bodySnp += '</tr>';
+    });
+
+    bodySnp += '<tr style="font-weight:700;background:#fef08a;color:#111;">';
+    bodySnp += '<td colspan="2" class="ctr">JUMLAH TOTAL ANGGARAN PER STANDAR</td>';
+    bodySnp += '<td class="num">' + (totPeg ? rp(totPeg) : 'Rp -') + '</td>';
+    bodySnp += '<td class="num">' + (totBrg ? rp(totBrg) : 'Rp -') + '</td>';
+    bodySnp += '<td class="num">' + (totMod ? rp(totMod) : 'Rp -') + '</td>';
+    bodySnp += '<td class="num">' + (tot ? rp(tot) : 'Rp -') + '</td>';
+    bodySnp += '<td class="num">' + (totS1 ? rp(totS1) : 'Rp -') + '</td>';
+    bodySnp += '<td class="num">' + (totS2 ? rp(totS2) : 'Rp -') + '</td>';
+    bodySnp += '<td class="ctr">' + (tot > 0 ? '100,00%' : '0,00%') + '</td>';
+    bodySnp += '</tr>';
+
+    var theadSnp = '<thead>'
+      + '<tr><th rowspan="2">NO</th><th rowspan="2">STANDAR NASIONAL PENDIDIKAN (8 SNP)</th><th colspan="3">RINCIAN JENIS BELANJA</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th><th rowspan="2">PERSENTASE<br>(%)</th></tr>'
+      + '<tr><th>BELANJA PEGAWAI</th><th>BELANJA BARANG &amp; JASA</th><th>BELANJA MODAL</th><th>I</th><th>II</th></tr>'
+      + '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>'
+      + '</thead>';
+
+    var judulSnp = identitas.replace(judulDokRkas, 'REKAPITULASI ANGGARAN BERDASARKAN 8 STANDAR NASIONAL PENDIDIKAN (' + infoThp.nama + ')');
+    var tabelSnp = '<div style="overflow-x:auto;"><table>' + theadSnp + '<tbody>' + bodySnp + '</tbody></table></div>';
+    cetakRkas.innerHTML = judulSnp + tabelSnp + ttd3();
+    return;
+  }
 
    if (tabRkas === 'rkas2') {
     var grupList2 = new Array(
