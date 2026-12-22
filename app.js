@@ -905,94 +905,115 @@ function renderRkas() {
       sb.t1 += s1;
       sb.t2 += s2;
 
-      if (!infoKeg.ringkas) {
+          if (!infoKeg.ringkas) {
         var nmItem = (x.barang || x.uraian || '-').trim();
         var keyIt = nmItem.toLowerCase();
         if (!sb.itemMap[keyIt]) {
-          var objIt = { nama: nmItem, peg: 0, brg: 0, mod: 0, nil: 0, s1: 0, s2: 0 };
+          var objIt = {
+            nama: nmItem,
+            vol: Number(x.vol) || 1,
+            satuan: (x.satuan || 'Tahun').trim(),
+            harga: Number(x.harga) || nil,
+            nil: 0,
+            s1: 0,
+            s2: 0
+          };
           sb.itemMap[keyIt] = objIt;
           sb.itemList.push(objIt);
+        } else {
+          var exIt = sb.itemMap[keyIt];
+          exIt.vol += (Number(x.vol) || 0);
+          if (exIt.harga !== (Number(x.harga) || 0)) {
+            exIt.vol = 1;
+            exIt.satuan = 'Tahun';
+          }
         }
         var it = sb.itemMap[keyIt];
-        if (isPeg) it.peg += nil;
-        else if (isMod) it.mod += nil;
-        else it.brg += nil;
         it.nil += nil;
         it.s1 += s1;
         it.s2 += s2;
+        if (it.vol === 1 && it.satuan === 'Tahun') it.harga = it.nil;
       }
     });
 
-    var totPeg = 0, totBrg = 0, totMod = 0;
     var bodySnp = '';
-    snpList.forEach(function(st) {
-      totPeg += st.peg;
-      totBrg += st.brg;
-      totMod += st.mod;
-      var persenSt = tot > 0 ? ((st.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
+    // Baris Jumlah Total di Bagian Atas (Persis Gambar 1: 5.2 | NPH | Jumlah | Semester I | Semester II)
+    bodySnp += '<tr style="font-weight:700;background:#e2e8f0;color:#111;">';
+    bodySnp += '<td class="ctr"></td>';
+    bodySnp += '<td class="ctr">5.2</td>';
+    bodySnp += '<td></td>';
+    bodySnp += '<td style="font-weight:700;">NPH (JUMLAH TOTAL ANGGARAN)</td>';
+    bodySnp += '<td></td>';
+    bodySnp += '<td></td>';
+    bodySnp += '<td></td>';
+    bodySnp += '<td class="num" style="background:#fef3c7;">' + (tot ? rp(tot) : 'Rp -') + '</td>';
+    bodySnp += '<td class="num" style="background:#dbeafe;">' + (totS1 ? rp(totS1) : 'Rp -') + '</td>';
+    bodySnp += '<td class="num" style="background:#dcfce7;">' + (totS2 ? rp(totS2) : 'Rp -') + '</td>';
+    bodySnp += '</tr>';
 
+    snpList.forEach(function(st) {
+      // Baris Induk Standar (01 - 08)
       bodySnp += '<tr style="font-weight:700;background:#bfdbfe;color:#1e3a8a;">';
       bodySnp += '<td class="ctr">' + st.no + '</td>';
-      bodySnp += '<td style="min-width:260px;">' + st.nama + '</td>';
-      bodySnp += '<td class="num">' + (st.peg ? rp(st.peg) : 'Rp -') + '</td>';
-      bodySnp += '<td class="num">' + (st.brg ? rp(st.brg) : 'Rp -') + '</td>';
-      bodySnp += '<td class="num">' + (st.mod ? rp(st.mod) : 'Rp -') + '</td>';
+      bodySnp += '<td class="ctr"></td>';
+      bodySnp += '<td style="min-width:190px;">' + st.nama + '</td>';
+      bodySnp += '<td style="min-width:230px;"></td>';
+      bodySnp += '<td></td>';
+      bodySnp += '<td></td>';
+      bodySnp += '<td></td>';
       bodySnp += '<td class="num">' + (st.total ? rp(st.total) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.t1 ? rp(st.t1) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.t2 ? rp(st.t2) : 'Rp -') + '</td>';
-      bodySnp += '<td class="ctr">' + persenSt + '</td>';
       bodySnp += '</tr>';
 
+      // Sub-Kegiatan Berjenjang (1.1, 1.2, 5.1, 5.2, dst.)
       st.subUrut.forEach(function(sb, idxSub) {
         var kodeSub = Number(st.no) + '.' + (idxSub + 1);
-        var persenSb = tot > 0 ? ((sb.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
 
         bodySnp += '<tr style="font-weight:700;background:#eff6ff;color:#1e40af;">';
+        bodySnp += '<td></td>';
         bodySnp += '<td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
-        bodySnp += '<td style="padding-left:12px;min-width:260px;">' + sb.nama + '</td>';
-        bodySnp += '<td class="num">' + (sb.peg ? rp(sb.peg) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (sb.brg ? rp(sb.brg) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (sb.mod ? rp(sb.mod) : 'Rp -') + '</td>';
+        bodySnp += '<td style="font-size:.78rem;color:#334155;">' + st.nama + '</td>';
+        bodySnp += '<td style="min-width:230px;">' + sb.nama + '</td>';
+        bodySnp += '<td class="ctr">' + (sb.ringkas ? '1' : '') + '</td>';
+        bodySnp += '<td class="ctr">' + (sb.ringkas ? 'Tahun' : '') + '</td>';
+        bodySnp += '<td class="num">' + (sb.ringkas && sb.total ? rp(sb.total) : '') + '</td>';
         bodySnp += '<td class="num">' + (sb.total ? rp(sb.total) : 'Rp -') + '</td>';
         bodySnp += '<td class="num">' + (sb.t1 ? rp(sb.t1) : 'Rp -') + '</td>';
         bodySnp += '<td class="num">' + (sb.t2 ? rp(sb.t2) : 'Rp -') + '</td>';
-        bodySnp += '<td class="ctr">' + persenSb + '</td>';
         bodySnp += '</tr>';
 
         if (!sb.ringkas) {
           sb.itemList.forEach(function(it) {
-            var persenIt = tot > 0 ? ((it.nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
             bodySnp += '<tr>';
-            bodySnp += '<td class="ctr"></td>';
-            bodySnp += '<td style="padding-left:26px;min-width:260px;">&bull; ' + it.nama + '</td>';
-            bodySnp += '<td class="num">' + (it.peg ? rp(it.peg) : 'Rp -') + '</td>';
-            bodySnp += '<td class="num">' + (it.brg ? rp(it.brg) : 'Rp -') + '</td>';
-            bodySnp += '<td class="num">' + (it.mod ? rp(it.mod) : 'Rp -') + '</td>';
+            bodySnp += '<td></td>';
+            bodySnp += '<td></td>';
+            bodySnp += '<td></td>';
+            bodySnp += '<td style="padding-left:20px;min-width:230px;">&bull; ' + it.nama + '</td>';
+            bodySnp += '<td class="ctr">' + it.vol + '</td>';
+            bodySnp += '<td class="ctr">' + it.satuan + '</td>';
+            bodySnp += '<td class="num">' + (it.harga ? rp(it.harga) : 'Rp -') + '</td>';
             bodySnp += '<td class="num">' + (it.nil ? rp(it.nil) : 'Rp -') + '</td>';
             bodySnp += '<td class="num">' + (it.s1 ? rp(it.s1) : 'Rp -') + '</td>';
             bodySnp += '<td class="num">' + (it.s2 ? rp(it.s2) : 'Rp -') + '</td>';
-            bodySnp += '<td class="ctr" style="color:#64748b;">' + persenIt + '</td>';
             bodySnp += '</tr>';
           });
         }
       });
     });
 
+    // Baris Jumlah Total Bawah
     bodySnp += '<tr style="font-weight:700;background:#fef08a;color:#111;">';
-    bodySnp += '<td colspan="2" class="ctr">JUMLAH TOTAL ANGGARAN PER STANDAR</td>';
-    bodySnp += '<td class="num">' + (totPeg ? rp(totPeg) : 'Rp -') + '</td>';
-    bodySnp += '<td class="num">' + (totBrg ? rp(totBrg) : 'Rp -') + '</td>';
-    bodySnp += '<td class="num">' + (totMod ? rp(totMod) : 'Rp -') + '</td>';
+    bodySnp += '<td colspan="7" class="ctr">JUMLAH TOTAL ANGGARAN PER STANDAR</td>';
     bodySnp += '<td class="num">' + (tot ? rp(tot) : 'Rp -') + '</td>';
     bodySnp += '<td class="num">' + (totS1 ? rp(totS1) : 'Rp -') + '</td>';
     bodySnp += '<td class="num">' + (totS2 ? rp(totS2) : 'Rp -') + '</td>';
-    bodySnp += '<td class="ctr">' + (tot > 0 ? '100,00%' : '0,00%') + '</td>';
     bodySnp += '</tr>';
 
     var theadSnp = '<thead>'
-      + '<tr><th rowspan="2">KODE</th><th rowspan="2">STANDAR NASIONAL PENDIDIKAN (8 SNP) &amp; KEGIATAN</th><th colspan="3">RINCIAN JENIS BELANJA</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th><th rowspan="2">PERSENTASE<br>(%)</th></tr>'
-      + '<tr><th>BELANJA PEGAWAI</th><th>BELANJA BARANG &amp; JASA</th><th>BELANJA MODAL</th><th>I</th><th>II</th></tr>'
-      + '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>'
+      + '<tr><th rowspan="2">NO</th><th rowspan="2">KODE REKENING</th><th rowspan="2">PROGRAM KEGIATAN (SNP)</th><th rowspan="2">Uraian</th><th colspan="3">RINCIAN PERHITUNGAN</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">SEMESTER</th></tr>'
+      + '<tr><th>VOLUME</th><th>SATUAN</th><th>HARGA SATUAN</th><th>I</th><th>II</th></tr>'
+      + '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th></tr>'
       + '</thead>';
 
     var judulSnp = identitas.replace(judulDokRkas, 'REKAPITULASI ANGGARAN BERDASARKAN 8 STANDAR NASIONAL PENDIDIKAN (' + infoThp.nama + ')');
