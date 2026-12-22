@@ -766,7 +766,7 @@ function renderRkas() {
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Provinsi</td><td style="border:none;padding:2px;">: GORONTALO</td></tr>';
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Sumber Dana</td><td style="border:none;padding:2px;">: BOSP ' + tahunAnggaran + '</td></tr>';
   identitas += '</table>';
-    if (tabRkas === 'standar') {
+     if (tabRkas === 'standar') {
     var daftarSnp = new Array(
       { no: '01', nama: 'Pengembangan Standar Kompetensi Lulusan', kunci: 'lulusan' },
       { no: '02', nama: 'Pengembangan Standar Isi', kunci: 'standar isi' },
@@ -778,11 +778,49 @@ function renderRkas() {
       { no: '08', nama: 'Pengembangan Standar Penilaian Pendidikan', kunci: 'penilaian' }
     );
 
+    function deteksiJenisKegiatan(x) {
+      var kd = (x.kode || '').trim();
+      var ur = (x.uraian || '').trim();
+      var br = (x.barang || '').trim();
+      var gab = (ur + ' ' + br).toLowerCase();
+
+      if (kd.endsWith('.0012') || gab.indexOf('alat tulis') !== -1 || gab.indexOf('atk') !== -1) {
+        return { nama: 'Belanja Alat Tulis Kantor (ATK)', ringkas: true };
+      }
+      if (kd.endsWith('.0030') || gab.indexOf('kebersihan') !== -1 || gab.indexOf('pembersih') !== -1) {
+        return { nama: 'Belanja Kebersihan dan Alat Pembersih', ringkas: true };
+      }
+      if (kd.endsWith('.0031') || gab.indexOf('instalasi listrik') !== -1) {
+        return { nama: 'Belanja Pemeliharaan Instalasi Listrik', ringkas: true };
+      }
+      if (kd.endsWith('.0001') || kd.startsWith('5.1.02.03') || gab.indexOf('pemeliharaan sarana') !== -1 || gab.indexOf('sarpras') !== -1) {
+        return { nama: 'Belanja Pemeliharaan Sarana dan Prasarana', ringkas: true };
+      }
+      if (gab.indexOf('buku') !== -1 || gab.indexOf('perpustakaan') !== -1) {
+        return { nama: 'Pengadaan Buku Perpustakaan / Kurikulum Merdeka', ringkas: false };
+      }
+      if (gab.indexOf('laptop') !== -1 || gab.indexOf('leptop') !== -1 || gab.indexOf('komputer') !== -1 || gab.indexOf('print') !== -1 || gab.indexOf('proyektor') !== -1) {
+        return { nama: 'Pengadaan Peralatan Komputer & Multimedia', ringkas: false };
+      }
+      if (gab.indexOf('mic') !== -1 || gab.indexOf('speaker') !== -1 || gab.indexOf('sound') !== -1 || gab.indexOf('audio') !== -1) {
+        return { nama: 'Pengadaan Peralatan Audio & Sound System', ringkas: false };
+      }
+      if (gab.indexOf('lemari') !== -1 || gab.indexOf('meja') !== -1 || gab.indexOf('kursi') !== -1 || gab.indexOf('rak ') !== -1 || gab.indexOf('mebel') !== -1) {
+        return { nama: 'Pengadaan Mebelair Sekolah', ringkas: false };
+      }
+      if (gab.indexOf('peta') !== -1 || gab.indexOf('globe') !== -1 || gab.indexOf('ipas') !== -1 || gab.indexOf('ipa') !== -1 || gab.indexOf('ips') !== -1 || gab.indexOf('mikroskop') !== -1) {
+        return { nama: 'Pengadaan Alat Peraga IPAS', ringkas: false };
+      }
+      if (gab.indexOf('bola') !== -1 || gab.indexOf('raket') !== -1 || gab.indexOf('kasti') !== -1 || gab.indexOf('matras') !== -1 || gab.indexOf('net ') !== -1 || gab.indexOf('olahraga') !== -1 || gab.indexOf('pjok') !== -1) {
+        return { nama: 'Pengadaan Alat Peraga Olahraga', ringkas: false };
+      }
+      return { nama: ur || br || 'Kegiatan Lainnya', ringkas: false };
+    }
+
     var snpList = daftarSnp.map(function(d) {
-      return { no: d.no, nama: d.nama, kunci: d.kunci, peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, items: new Array() };
+      return { no: d.no, nama: d.nama, kunci: d.kunci, peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, subMap: {}, subUrut: new Array() };
     });
 
-    // Urutkan seluruh data inputan sesuai urutan masuk (id) agar tidak ada satu pun yang terlewati
     var rkasUrut = rkas.slice().sort(function(a, b) { return (Number(a.id) || 0) - (Number(b.id) || 0); });
 
     rkasUrut.forEach(function(x) {
@@ -791,23 +829,20 @@ function renderRkas() {
       var nmRaw = (x.standar || '').toLowerCase();
       var target = null;
 
-           // 1. Prioritaskan nama standar yang dipilih di Data Isian RKAS agar tidak kosong
       for (var i = 0; i < snpList.length; i++) {
         if (nmRaw.indexOf(snpList[i].kunci) !== -1) {
           target = snpList[i];
           break;
         }
       }
-      // 2. Cadangan jika standar belum diisi, baca 2 digit awal kode kegiatan (01 s.d. 08)
       if (!target && /^0[1-8]$/.test(prefix2)) {
         target = snpList.find(function(s) { return s.no === prefix2; });
       }
-
-     if (!target) {
+      if (!target) {
         var nmAsli = (x.standar || 'Standar Lainnya').trim();
         target = snpList.find(function(s) { return s.nama.toLowerCase() === nmAsli.toLowerCase(); });
         if (!target) {
-          target = { no: String(snpList.length + 1).padStart(2, '0'), nama: nmAsli, kunci: '', peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, items: new Array() };
+          target = { no: String(snpList.length + 1).padStart(2, '0'), nama: nmAsli, kunci: '', peg: 0, brg: 0, mod: 0, t1: 0, t2: 0, total: 0, subMap: {}, subUrut: new Array() };
           snpList.push(target);
         }
       }
@@ -825,7 +860,49 @@ function renderRkas() {
       target.t1 += s1;
       target.t2 += s2;
       target.total += nil;
-      target.items.push(x);
+
+      var infoKeg = deteksiJenisKegiatan(x);
+      var keySub = infoKeg.nama.toLowerCase();
+      if (!target.subMap[keySub]) {
+        var objSub = {
+          nama: infoKeg.nama,
+          ringkas: infoKeg.ringkas,
+          peg: 0,
+          brg: 0,
+          mod: 0,
+          total: 0,
+          t1: 0,
+          t2: 0,
+          itemMap: {},
+          itemList: new Array()
+        };
+        target.subMap[keySub] = objSub;
+        target.subUrut.push(objSub);
+      }
+      var sb = target.subMap[keySub];
+      if (isPeg) sb.peg += nil;
+      else if (isMod) sb.mod += nil;
+      else sb.brg += nil;
+      sb.total += nil;
+      sb.t1 += s1;
+      sb.t2 += s2;
+
+      if (!infoKeg.ringkas) {
+        var nmItem = (x.barang || x.uraian || '-').trim();
+        var keyIt = nmItem.toLowerCase();
+        if (!sb.itemMap[keyIt]) {
+          var objIt = { nama: nmItem, peg: 0, brg: 0, mod: 0, nil: 0, s1: 0, s2: 0 };
+          sb.itemMap[keyIt] = objIt;
+          sb.itemList.push(objIt);
+        }
+        var it = sb.itemMap[keyIt];
+        if (isPeg) it.peg += nil;
+        else if (isMod) it.mod += nil;
+        else it.brg += nil;
+        it.nil += nil;
+        it.s1 += s1;
+        it.s2 += s2;
+      }
     });
 
     var totPeg = 0, totBrg = 0, totMod = 0;
@@ -836,8 +913,7 @@ function renderRkas() {
       totMod += st.mod;
       var persenSt = tot > 0 ? ((st.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
 
-      // Baris Induk Standar: tampilkan kode standar 2 digit saja agar bersih
-      bodySnp += '<tr style="font-weight:700;background:#dbeafe;color:#1e3a8a;">';
+      bodySnp += '<tr style="font-weight:700;background:#bfdbfe;color:#1e3a8a;">';
       bodySnp += '<td class="ctr">' + st.no + '</td>';
       bodySnp += '<td style="min-width:260px;">' + st.nama + '</td>';
       bodySnp += '<td class="num">' + (st.peg ? rp(st.peg) : 'Rp -') + '</td>';
@@ -849,74 +925,38 @@ function renderRkas() {
       bodySnp += '<td class="ctr">' + persenSt + '</td>';
       bodySnp += '</tr>';
 
-      // Ringkas 4 kelompok belanja banyak (ATK, Kebersihan, Pemeliharaan Sarpras, Instalasi Listrik) dipisah per kode kegiatan
-      var daftarTampilSt = new Array();
-      var ringkasMap = {};
+      st.subUrut.forEach(function(sb, idxSub) {
+        var kodeSub = Number(st.no) + '.' + (idxSub + 1);
+        var persenSb = tot > 0 ? ((sb.total / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
 
-      st.items.forEach(function(x) {
-        var kd = (x.kode || '').trim();
-        var kdKegItem = (x.kodeKeg && x.kodeKeg.trim()) ? x.kodeKeg.trim() : '';
-        var nmGab = ((x.uraian || '') + ' ' + (x.barang || '')).toLowerCase();
-        var grupRingkas = null;
+        bodySnp += '<tr style="font-weight:700;background:#eff6ff;color:#1e40af;">';
+        bodySnp += '<td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
+        bodySnp += '<td style="padding-left:12px;min-width:260px;">' + sb.nama + '</td>';
+        bodySnp += '<td class="num">' + (sb.peg ? rp(sb.peg) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (sb.brg ? rp(sb.brg) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (sb.mod ? rp(sb.mod) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (sb.total ? rp(sb.total) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (sb.t1 ? rp(sb.t1) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (sb.t2 ? rp(sb.t2) : 'Rp -') + '</td>';
+        bodySnp += '<td class="ctr">' + persenSb + '</td>';
+        bodySnp += '</tr>';
 
-        if (kd.endsWith('.0012') || nmGab.indexOf('alat tulis') !== -1 || nmGab.indexOf('atk') !== -1) {
-          grupRingkas = { key: 'atk||' + kdKegItem, label: 'Belanja Alat Tulis Kantor (ATK)' };
-        } else if (kd.endsWith('.0030') || nmGab.indexOf('kebersihan') !== -1 || nmGab.indexOf('pembersih') !== -1) {
-          grupRingkas = { key: 'kebersihan||' + kdKegItem, label: 'Belanja Kebersihan dan Alat Pembersih' };
-        } else if (kd.endsWith('.0031') || nmGab.indexOf('instalasi listrik') !== -1) {
-          grupRingkas = { key: 'listrik||' + kdKegItem, label: 'Belanja Pemeliharaan Instalasi Listrik' };
-        } else if (kd.endsWith('.0001') || kd.startsWith('5.1.02.03') || nmGab.indexOf('pemeliharaan sarana') !== -1 || nmGab.indexOf('sarpras') !== -1) {
-          grupRingkas = { key: 'sarpras||' + kdKegItem, label: 'Belanja Pemeliharaan Sarana Prasarana' };
-        }
-
-        var nil = Number(x.total) || 0;
-        var s1 = Number(x.t1) || 0;
-        var s2 = Number(x.t2) || 0;
-        var klp = (x.kelompok || '');
-        var isPeg = klp.startsWith('5.2.1');
-        var isMod = klp.startsWith('5.2.3');
-
-        if (grupRingkas) {
-          if (!ringkasMap[grupRingkas.key]) {
-            ringkasMap[grupRingkas.key] = { kode: kdKegItem, label: grupRingkas.label, peg: 0, brg: 0, mod: 0, nil: 0, s1: 0, s2: 0 };
-            daftarTampilSt.push(ringkasMap[grupRingkas.key]);
-          }
-          var rg = ringkasMap[grupRingkas.key];
-          if (isPeg) rg.peg += nil;
-          else if (isMod) rg.mod += nil;
-          else rg.brg += nil;
-          rg.nil += nil;
-          rg.s1 += s1;
-          rg.s2 += s2;
-        } else {
-          var kegTeks = (x.uraian || '').trim();
-          var brgTeks = (x.barang || '').trim();
-          daftarTampilSt.push({
-            kode: kdKegItem,
-            label: brgTeks || kegTeks || '-',
-            peg: isPeg ? nil : 0,
-            brg: (!isPeg && !isMod) ? nil : 0,
-            mod: isMod ? nil : 0,
-            nil: nil,
-            s1: s1,
-            s2: s2
+        if (!sb.ringkas) {
+          sb.itemList.forEach(function(it) {
+            var persenIt = tot > 0 ? ((it.nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
+            bodySnp += '<tr>';
+            bodySnp += '<td class="ctr"></td>';
+            bodySnp += '<td style="padding-left:26px;min-width:260px;">&bull; ' + it.nama + '</td>';
+            bodySnp += '<td class="num">' + (it.peg ? rp(it.peg) : 'Rp -') + '</td>';
+            bodySnp += '<td class="num">' + (it.brg ? rp(it.brg) : 'Rp -') + '</td>';
+            bodySnp += '<td class="num">' + (it.mod ? rp(it.mod) : 'Rp -') + '</td>';
+            bodySnp += '<td class="num">' + (it.nil ? rp(it.nil) : 'Rp -') + '</td>';
+            bodySnp += '<td class="num">' + (it.s1 ? rp(it.s1) : 'Rp -') + '</td>';
+            bodySnp += '<td class="num">' + (it.s2 ? rp(it.s2) : 'Rp -') + '</td>';
+            bodySnp += '<td class="ctr" style="color:#64748b;">' + persenIt + '</td>';
+            bodySnp += '</tr>';
           });
         }
-      });
-
-      daftarTampilSt.forEach(function(rowIt) {
-        var persenIt = tot > 0 ? ((rowIt.nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
-        bodySnp += '<tr>';
-        bodySnp += '<td class="ctr" style="color:#475569;font-size:.75rem;">' + (rowIt.kode || '') + '</td>';
-        bodySnp += '<td style="padding-left:18px;min-width:260px;">&bull; ' + rowIt.label + '</td>';
-        bodySnp += '<td class="num">' + (rowIt.peg ? rp(rowIt.peg) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (rowIt.brg ? rp(rowIt.brg) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (rowIt.mod ? rp(rowIt.mod) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num" style="font-weight:600;">' + (rowIt.nil ? rp(rowIt.nil) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (rowIt.s1 ? rp(rowIt.s1) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (rowIt.s2 ? rp(rowIt.s2) : 'Rp -') + '</td>';
-        bodySnp += '<td class="ctr" style="color:#475569;">' + persenIt + '</td>';
-        bodySnp += '</tr>';
       });
     });
 
