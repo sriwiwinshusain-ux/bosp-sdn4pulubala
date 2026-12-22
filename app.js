@@ -267,7 +267,7 @@ function simpanRkas(event) {
     } else if (kodePilihan.length >= 2 && valKodeKeg.substring(0, 2) !== kodePilihan.substring(0, 2)) {
       valKodeKeg = kodePilihan.substring(0, 2) + valKodeKeg.substring(2);
     }
-    var data = {
+  }
 
     kelompok: rKelompok.value,
     kode: rKode.value.trim(),
