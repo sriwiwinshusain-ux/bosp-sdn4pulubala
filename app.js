@@ -1657,7 +1657,48 @@ function buatSpj(tp) {
 }
 
 function eksporCSV() {
-  var c = 'Tanggal;Bukti;Jenis;Metode;Standar;Uraian;Nominal\n';
-  buku.forEach(function(t) { c += t.tgl + ';"' + t.bukti + '";' + t.jenis + ';' + t.metode + ';"' + t.standar + '";"' + t.uraian + '";' + t.nominal + '\n'; });
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([c], { type: 'text/csv;charset=utf-8;' })); a.download = 'Laporan_BOSP_SDN4Pulubala.csv'; a.click();
+  var area = null;
+  var namaFile = 'Laporan_BOSP_SDN4Pulubala.xls';
+
+  if (document.getElementById('p2') && document.getElementById('p2').classList.contains('active')) {
+    area = document.getElementById('tblIsian') || document.getElementById('p2');
+    namaFile = 'Data_Isian_RKAS_SDN4Pulubala.xls';
+  } else if (document.getElementById('p3') && document.getElementById('p3').classList.contains('active')) {
+    area = document.getElementById('cetakRkas') || document.getElementById('p3');
+    namaFile = 'RKAS_' + (typeof tahapAktif !== 'undefined' ? tahapAktif : 'Awal') + '_' + (typeof tabRkas !== 'undefined' ? tabRkas : 'Lengkap') + '_SDN4Pulubala.xls';
+  } else if (document.getElementById('p7') && document.getElementById('p7').classList.contains('active')) {
+    area = document.getElementById('cetakBuku') || document.getElementById('p7');
+    namaFile = 'Pembukuan_BOSP_SDN4Pulubala.xls';
+  } else if (document.getElementById('p8') && document.getElementById('p8').classList.contains('active')) {
+    area = document.getElementById('cetakSpj') || document.getElementById('p8');
+    namaFile = 'Berkas_SPJ_SDN4Pulubala.xls';
+  } else {
+    area = document.getElementById('cetakRkas') || document.getElementById('tblIsian') || document.querySelector('.page.active');
+  }
+
+  if (!area || !area.innerHTML.trim()) {
+    alert('Tidak ada data tabel yang tampil di halaman ini untuk diunduh.');
+    return;
+  }
+
+  var klon = area.cloneNode(true);
+  klon.querySelectorAll('.no-print, button, select, input').forEach(function(el) { el.remove(); });
+
+  var htmlExcel = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">'
+    + '<head><meta charset="utf-8">'
+    + '<style>'
+    + 'table { border-collapse: collapse; width: 100%; font-family: Arial, sans-serif; font-size: 10pt; }'
+    + 'th, td { border: 1px solid #000000; padding: 5px 6px; vertical-align: middle; }'
+    + 'th { background-color: #1e3a8a; color: #ffffff; font-weight: bold; text-align: center; }'
+    + '.ctr { text-align: center; }'
+    + '.num { text-align: right; mso-number-format:"\\#\\,\\#\\#0"; }'
+    + '</style></head><body>' + klon.innerHTML + '</body></html>';
+
+  var blob = new Blob(['\ufeff', htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = namaFile;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
