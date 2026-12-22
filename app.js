@@ -951,11 +951,15 @@ function renderRkas() {
     bodySnp += '<td class="num" style="background:#dcfce7;">' + (totS2 ? rp(totS2) : 'Rp -') + '</td>';
     bodySnp += '</tr>';
 
-    snpList.forEach(function(st) {
-      // Baris Induk Standar (01 - 08)
+        var romawiSnp = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+    snpList.forEach(function(st, idxSt) {
+      var noRomawi = romawiSnp[idxSt] || String(idxSt + 1);
+      var kodeSt2 = String(st.no).padStart(2, '0');
+
+      // Baris Induk Standar (Kolom 1: Romawi I-VIII | Kolom 2: Kode Standar 01-08)
       bodySnp += '<tr style="font-weight:700;background:#bfdbfe;color:#1e3a8a;">';
-      bodySnp += '<td class="ctr">' + st.no + '</td>';
-      bodySnp += '<td class="ctr"></td>';
+      bodySnp += '<td class="ctr">' + noRomawi + '</td>';
+      bodySnp += '<td class="ctr">' + kodeSt2 + '</td>';
       bodySnp += '<td style="min-width:190px;">' + st.nama + '</td>';
       bodySnp += '<td style="min-width:230px;"></td>';
       bodySnp += '<td></td>';
@@ -966,9 +970,9 @@ function renderRkas() {
       bodySnp += '<td class="num">' + (st.t2 ? rp(st.t2) : 'Rp -') + '</td>';
       bodySnp += '</tr>';
 
-      // Sub-Kegiatan Berjenjang (1.1, 1.2, 5.1, 5.2, dst.)
+      // Sub-Kegiatan Berjenjang sesuai Standarnya (01.01, 01.02, ..., 05.01, 05.02, dst.)
       st.subUrut.forEach(function(sb, idxSub) {
-        var kodeSub = Number(st.no) + '.' + (idxSub + 1);
+        var kodeSub = kodeSt2 + '.' + String(idxSub + 1).padStart(2, '0');
 
         bodySnp += '<tr style="font-weight:700;background:#eff6ff;color:#1e40af;">';
         bodySnp += '<td></td>';
@@ -984,10 +988,11 @@ function renderRkas() {
         bodySnp += '</tr>';
 
         if (!sb.ringkas) {
-          sb.itemList.forEach(function(it) {
+          sb.itemList.forEach(function(it, idxIt) {
+            var kodeItemSub = kodeSub + '.' + String(idxIt + 1).padStart(2, '0');
             bodySnp += '<tr>';
             bodySnp += '<td></td>';
-            bodySnp += '<td></td>';
+            bodySnp += '<td class="ctr" style="font-size:.73rem;color:#64748b;">' + kodeItemSub + '</td>';
             bodySnp += '<td></td>';
             bodySnp += '<td style="padding-left:20px;min-width:230px;">&bull; ' + it.nama + '</td>';
             bodySnp += '<td class="ctr">' + it.vol + '</td>';
