@@ -18,8 +18,17 @@ h += '<section id="p2" class="page"><div id="bannerTahapRkas" class="box no-prin
 h += '<input type="hidden" id="rEditId" value="">';
 h += '<div class="sec">1. Kode Rekening &amp; Kelompok Belanja (Format ARKAS)</div>';
 h += '<div class="grid-4"><div class="fg"><label>Kelompok Belanja Utama</label><select id="rKelompok"><option value="5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS">I. 5.2.1 - BELANJA PEGAWAI</option><option value="5.2.2|BELANJA BARANG DAN JASA|5.2.2.1|Belanja Barang dan Jasa">II. 5.2.2 - BELANJA BARANG & JASA</option><option value="5.2.3|BELANJA MODAL|5.2.3.1|Belanja Modal Peralatan, Mesin & Buku">III. 5.2.3 - BELANJA MODAL</option></select></div>';
-h += '<div class="fg"><label>Kode Rekening 13 Angka (RKAS 2)</label><input type="text" id="rKode" placeholder="Contoh: 5.1.02.01.01.0012" required></div><div class="fg"><label>Kode Kegiatan 6 Angka (RKAS 1)</label><input type="text" id="rKodeKeg" placeholder="Contoh: 06.05.08 atau 12"></div>';
-h += '<div class="fg"><label>Program Kegiatan (8 SNP)</label><select id="rStandar"><option>Pengembangan Standar Kompetensi Lulusan</option><option>Pengembangan Standar Isi</option><option>Pengembangan Standar Proses</option><option>Pengembangan Standar Penilaian Pendidikan</option><option>Pengembangan Pendidik dan Tenaga Kependidikan</option><option>Pengembangan Standar Sarana dan Prasarana</option><option>Pengembangan Standar Pengelolaan</option><option>Pengembangan Standar Pembiayaan</option></select></div></div>';
+h += '<div class="fg"><label>Kode Rekening 13 Angka (RKAS 2)</label><input type="text" id="rKode" placeholder="Contoh: 5.1.02.01.01.0012" required></div>';
+h += '<div class="fg"><label>Program Kegiatan (8 SNP)</label><select id="rStandar">'
+  + '<option value="Pengembangan Standar Kompetensi Lulusan">01 - Pengembangan Standar Kompetensi Lulusan</option>'
+  + '<option value="Pengembangan Standar Isi">02 - Pengembangan Standar Isi</option>'
+  + '<option value="Pengembangan Standar Proses">03 - Pengembangan Standar Proses</option>'
+  + '<option value="Pengembangan Pendidik dan Tenaga Kependidikan">04 - Pengembangan Pendidik dan Tenaga Kependidikan</option>'
+  + '<option value="Pengembangan Sarana dan Prasarana">05 - Pengembangan Sarana dan Prasarana</option>'
+  + '<option value="Pengembangan Standar Pengelolaan">06 - Pengembangan Standar Pengelolaan</option>'
+  + '<option value="Pengembangan Standar Pembiayaan">07 - Pengembangan Standar Pembiayaan</option>'
+  + '<option value="Pengembangan Standar Penilaian Pendidikan">08 - Pengembangan Standar Penilaian Pendidikan</option>'
+  + '</select></div></div>';
 h += '<div class="sec">2. Uraian Kegiatan, Nama Barang &amp; Rincian Perhitungan</div>';
 h += '<div class="grid2"><div class="fg"><label>Uraian Kegiatan</label><input type="text" id="rUraian" placeholder="Contoh: Belanja Alat Tulis Kantor (ATK)" required></div>';
 h += '<div class="fg"><label>Nama Barang / Rincian Belanja</label><input type="text" id="rBarang" placeholder="Contoh: Kertas HVS A4 80gr" required></div></div>';
@@ -246,9 +255,10 @@ function simpanRkas(event) {
   var valKodeKeg = elKodeKeg ? elKodeKeg.value.trim() : '';
 
   var idUrut = Date.now();
-  if (editId) {
+    if (editId) {
     var lama = rkas.find(function(x) { return x.docId === editId; });
     if (lama && lama.id) idUrut = lama.id;
+    if (lama && lama.kodeKeg && !valKodeKeg) valKodeKeg = lama.kodeKeg;
   }
 
   var payload = {
@@ -295,7 +305,7 @@ function editRkas(docId) {
   rEditId.value = x.docId;
   rKelompok.value = (x.kelompok || '').startsWith('5.2.2') ? '5.2.2|BELANJA BARANG DAN JASA|5.2.2.1|Belanja Barang dan Jasa' : (x.kelompok || '5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS');
   rKode.value = x.kode || '';
-  rKodeKeg.value = x.kodeKeg || '';
+  if (document.getElementById('rKodeKeg')) document.getElementById('rKodeKeg').value = x.kodeKeg || '';
   rStandar.value = x.standar || '';
   rUraian.value = x.uraian || '';
   rBarang.value = x.barang || '';
@@ -321,7 +331,7 @@ function tambahSerupaRkas(docId) {
   batalEditRkas();
     rKelompok.value = (x.kelompok || '').startsWith('5.2.2') ? '5.2.2|BELANJA BARANG DAN JASA|5.2.2.1|Belanja Barang dan Jasa' : (x.kelompok || '5.2.1|BELANJA PEGAWAI|5.2.1.1|Belanja Pegawai Dana BOS');
   rKode.value = x.kode || '';
-  rKodeKeg.value = x.kodeKeg || '';
+  if (document.getElementById('rKodeKeg')) document.getElementById('rKodeKeg').value = x.kodeKeg || '';
   rStandar.value = x.standar || '';
   rUraian.value = x.uraian || '';
   rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0';
