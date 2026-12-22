@@ -738,7 +738,10 @@ function renderRkas() {
 
       // Baris Induk Standar + Jumlah Total di Bagian Atas Standar
       bodySnp += '<tr style="font-weight:700;background:#dbeafe;color:#1e3a8a;">';
-      bodySnp += '<td class="ctr">' + st.no + '</td>';
+           var daftarKodeSt = Array.from(new Set(st.items.map(function(it) {
+        return (it.kodeKeg && it.kodeKeg.trim()) ? it.kodeKeg.trim() : (it.kode || '').trim();
+      }).filter(Boolean))).join(', ');
+      bodySnp += '<td class="ctr">' + st.no + (daftarKodeSt ? '<div style="font-size:.7rem;font-weight:500;color:#1e40af;margin-top:2px;">' + daftarKodeSt + '</div>' : '') + '</td>';
       bodySnp += '<td style="min-width:260px;">' + st.nama + '</td>';
       bodySnp += '<td class="num">' + (st.peg ? rp(st.peg) : 'Rp -') + '</td>';
       bodySnp += '<td class="num">' + (st.brg ? rp(st.brg) : 'Rp -') + '</td>';
@@ -749,8 +752,25 @@ function renderRkas() {
       bodySnp += '<td class="ctr">' + persenSt + '</td>';
       bodySnp += '</tr>';
 
-      // Tampilkan setiap item inputan secara lengkap sesuai urutan input tanpa ada yang dilewati
+           // Ringkas 4 kelompok belanja banyak (ATK, Kebersihan, Pemeliharaan Sarpras, Instalasi Listrik) jadi 1 baris; lainnya tetap rinci per item
+      var daftarTampilSt = new Array();
+      var ringkasMap = {};
+
       st.items.forEach(function(x) {
+        var kd = (x.kode || '').trim();
+        var nmGab = ((x.uraian || '') + ' ' + (x.barang || '')).toLowerCase();
+        var grupRingkas = null;
+
+        if (kd.endsWith('.0012') || nmGab.indexOf('alat tulis') !== -1 || nmGab.indexOf('atk') !== -1) {
+          grupRingkas = { key: 'atk', label: 'Belanja Alat Tulis Kantor (ATK)' };
+        } else if (kd.endsWith('.0030') || nmGab.indexOf('kebersihan') !== -1 || nmGab.indexOf('pembersih') !== -1) {
+          grupRingkas = { key: 'kebersihan', label: 'Belanja Kebersihan dan Alat Pembersih' };
+        } else if (kd.endsWith('.0031') || nmGab.indexOf('instalasi listrik') !== -1) {
+          grupRingkas = { key: 'listrik', label: 'Belanja Pemeliharaan Instalasi Listrik' };
+        } else if (kd.endsWith('.0001') || kd.startsWith('5.1.02.03') || nmGab.indexOf('pemeliharaan sarana') !== -1 || nmGab.indexOf('sarpras') !== -1) {
+          grupRingkas = { key: 'sarpras', label: 'Belanja Pemeliharaan Sarana Prasarana' };
+        }
+
         var nil = Number(x.total) || 0;
         var s1 = Number(x.t1) || 0;
         var s2 = Number(x.t2) || 0;
@@ -758,21 +778,44 @@ function renderRkas() {
         var isPeg = klp.startsWith('5.2.1');
         var isMod = klp.startsWith('5.2.3');
 
-        var kodeTampil = (x.kodeKeg && x.kodeKeg.trim()) ? (x.kodeKeg.trim() + ' / ' + (x.kode || '-')) : (x.kode || '-').trim();
-        var kegTeks = (x.uraian || '').trim();
-        var brgTeks = (x.barang || '').trim();
-        var labelRinci = brgTeks || kegTeks || '-';
-        var persenIt = tot > 0 ? ((nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
+        if (grupRingkas) {
+          if (!ringkasMap[grupRingkas.key]) {
+            ringkasMap[grupRingkas.key] = { label: grupRingkas.label, peg: 0, brg: 0, mod: 0, nil: 0, s1: 0, s2: 0 };
+            daftarTampilSt.push(ringkasMap[grupRingkas.key]);
+          }
+          var rg = ringkasMap[grupRingkas.key];
+          if (isPeg) rg.peg += nil;
+          else if (isMod) rg.mod += nil;
+          else rg.brg += nil;
+          rg.nil += nil;
+          rg.s1 += s1;
+          rg.s2 += s2;
+        } else {
+          var kegTeks = (x.uraian || '').trim();
+          var brgTeks = (x.barang || '').trim();
+          daftarTampilSt.push({
+            label: brgTeks || kegTeks || '-',
+            peg: isPeg ? nil : 0,
+            brg: (!isPeg && !isMod) ? nil : 0,
+            mod: isMod ? nil : 0,
+            nil: nil,
+            s1: s1,
+            s2: s2
+          });
+        }
+      });
 
+      daftarTampilSt.forEach(function(rowIt) {
+        var persenIt = tot > 0 ? ((rowIt.nil / tot) * 100).toFixed(2).replace('.', ',') + '%' : '0,00%';
         bodySnp += '<tr>';
-        bodySnp += '<td class="ctr" style="color:#64748b;font-size:.73rem;">' + kodeTampil + '</td>';
-        bodySnp += '<td style="padding-left:18px;min-width:260px;">&bull; ' + labelRinci + '</td>';
-        bodySnp += '<td class="num">' + (isPeg && nil ? rp(nil) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (!isPeg && !isMod && nil ? rp(nil) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (isMod && nil ? rp(nil) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num" style="font-weight:600;">' + (nil ? rp(nil) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (s1 ? rp(s1) : 'Rp -') + '</td>';
-        bodySnp += '<td class="num">' + (s2 ? rp(s2) : 'Rp -') + '</td>';
+        bodySnp += '<td class="ctr"></td>';
+        bodySnp += '<td style="padding-left:18px;min-width:260px;">&bull; ' + rowIt.label + '</td>';
+        bodySnp += '<td class="num">' + (rowIt.peg ? rp(rowIt.peg) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (rowIt.brg ? rp(rowIt.brg) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (rowIt.mod ? rp(rowIt.mod) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num" style="font-weight:600;">' + (rowIt.nil ? rp(rowIt.nil) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (rowIt.s1 ? rp(rowIt.s1) : 'Rp -') + '</td>';
+        bodySnp += '<td class="num">' + (rowIt.s2 ? rp(rowIt.s2) : 'Rp -') + '</td>';
         bodySnp += '<td class="ctr" style="color:#475569;">' + persenIt + '</td>';
         bodySnp += '</tr>';
       });
