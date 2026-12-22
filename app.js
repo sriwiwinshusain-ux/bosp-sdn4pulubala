@@ -1362,7 +1362,7 @@ function renderRkas() {
   var tabelArkas = '<div style="overflow-x:auto;"><table>' + thead1 + '<tbody>' + body + '</tbody></table></div>';
   cetakRkas.innerHTML = identitas + tabelArkas + ttd3();
 }
-
+}
 function aturBuku() {
   var j = bJenis.value;
   gMetode.style.display = (j === 'keluar' || j === 'masuk') ? 'block' : 'none';
