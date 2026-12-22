@@ -48,6 +48,7 @@ h += '<div class="fg" id="gRkas"><label>Item RKAS (Realisasi &amp; ROB)</label><
 h += '<div class="fg" id="gPajak" style="display:none;"><label>Pajak &amp; NTPN</label><div style="display:flex;gap:5px;"><select id="bJp"><option value="PPN">PPN</option><option value="PPh21">PPh 21</option><option value="PPh23">PPh 23</option><option value="MBLB">MBLB (Galian C)</option><option value="SSPD">SSPD</option></select><input type="text" id="bNtpn" placeholder="NTPN"></div></div></div>';
 h += '<div class="grid2"><div class="fg"><label>Uraian</label><input type="text" id="bUraian" required></div><div class="fg"><label>Nominal (Rp)</label><input type="number" id="bNominal" min="1" required></div></div><button type="submit" class="btn btn-blue">Simpan Transaksi ke Firebase</button></form></div>';
 h += '<div class="tabs no-print"><button type="button" class="t-btn active" onclick="gantiBuku(\'bku\',this)">Kas Umum</button><button type="button" class="t-btn" onclick="gantiBuku(\'pajak\',this)">Buku Pajak</button><button type="button" class="t-btn" onclick="gantiBuku(\'bank\',this)">Buku Bank</button><button type="button" class="t-btn" onclick="gantiBuku(\'realisasi\',this)">Realisasi</button><button type="button" class="t-btn" onclick="gantiBuku(\'rob\',this)">ROB</button></div><div class="box" id="cetakBuku"></div></section>';
+
 h += '<section id="p5" class="page"><div class="tabs no-print"><button type="button" class="t-btn active" onclick="gantiSpjTab(\'spj1\',this)">A. Barang &amp; Foto</button><button type="button" class="t-btn" onclick="gantiSpjTab(\'spj2\',this)">B. Upah &amp; Daftar Hadir</button><button type="button" class="t-btn" onclick="gantiSpjTab(\'spj3\',this)">C. Perjalanan Dinas</button></div>';
 h += '<div id="spj1" class="box no-print"><div class="grid3"><div class="fg"><label>No. Bukti</label><input type="text" id="sNo" value="BPU-01"></div><div class="fg"><label>Tanggal</label><input type="date" id="sTgl"></div><div class="fg"><label>Nama Toko</label><input type="text" id="sToko"></div><div class="fg"><label>Pemilik/Kurir</label><input type="text" id="sPemilik"></div><div class="fg"><label>Keperluan</label><input type="text" id="sPerlu"></div><div class="fg"><label>Foto (Maks 3)</label><input type="file" accept="image/*" multiple onchange="muatFoto(event)"></div></div>';
 h += '<div class="fg"><label>Rincian Barang (Nama | Vol | Satuan | Harga)</label><textarea id="sBarang" placeholder="Kertas HVS | 5 | Rim | 55000"></textarea></div>';
@@ -266,7 +267,8 @@ function simpanRkas(event) {
     } else if (kodePilihan.length >= 2 && valKodeKeg.substring(0, 2) !== kodePilihan.substring(0, 2)) {
       valKodeKeg = kodePilihan.substring(0, 2) + valKodeKeg.substring(2);
     }
-   var payload = {
+    var data = {
+
     kelompok: rKelompok.value,
     kode: rKode.value.trim(),
     kodeKeg: valKodeKeg,
@@ -1040,8 +1042,9 @@ function renderRkas() {
     cetakRkas.innerHTML = judulSnp + tabelSnp + ttd3();
     return;
   }
-  if (tabRkas === 'rkas2') {
-      var grupList2 = new Array(
+
+   if (tabRkas === 'rkas2') {
+    var grupList2 = new Array(
       { no: '1', kode: '5.2.1', judul: 'Belanja Pegawai', subKode: '5.2.1.1', subJudul: 'Belanja Pegawai Dana Bos' },
       { no: '2', kode: '5.2.2', judul: 'Belanja Barang dan Jasa Dana Bos', subKode: '5.2.2.1', subJudul: 'Belanja Barang dan Jasa' },
       { no: '3', kode: '5.2.3', judul: 'Belanja Modal Dana Bos', subKode: '5.2.3.1', subJudul: 'Belanja Modal Peralatan, Mesin & Buku' }
