@@ -275,7 +275,7 @@ function simpanRkas(event) {
     kodeKeg: valKodeKeg,
     standar: rStandar.value,
     kegiatan: (document.getElementById('rKegiatan') ? document.getElementById('rKegiatan').value.trim() : ''),
-    jenis: rKelompok.value.split('|')[1] || '',
+   jenis: rKelompok.value.split('|')[1] || '',
     uraian: rUraian.value,
     barang: rBarang.value,
     vol: v,
@@ -342,6 +342,8 @@ function tambahSerupaRkas(docId) {
   if (document.getElementById('rKodeKeg')) document.getElementById('rKodeKeg').value = x.kodeKeg || '';
   rStandar.value = x.standar || '';
   rUraian.value = x.uraian || '';
+    if (document.getElementById('rKegiatan')) document.getElementById('rKegiatan').value = x.kegiatan || '';
+  window._kodeKegTemp = x.kodeKeg || '';
   rBarang.value = ''; rHarga.value = ''; rPrev.value = 'Rp 0';
   rBarang.focus();
   window.scrollTo({ top: 0, behavior: 'smooth' });
