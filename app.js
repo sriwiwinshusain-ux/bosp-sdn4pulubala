@@ -555,7 +555,22 @@ function renderIsianRkas() {
   var grandBln = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   var grandT1 = 0, grandT2 = 0, grandTot = 0;
 
-  Object.values(grupKeg).forEach(function(g) {
+    var urutStd = { 'lulusan': 1, 'isi': 2, 'proses': 3, 'pendidik': 4, 'sarana': 5, 'pengelolaan': 6, 'pembiayaan': 7, 'penilaian': 8 };
+  function getNoStdItem(it) {
+    var kd = (it.kodeKeg || '').trim();
+    if (/^0[1-8]/.test(kd)) return parseInt(kd.substring(0, 2), 10);
+    var st = (it.standar || '').toLowerCase();
+    for (var k in urutStd) { if (st.indexOf(k) !== -1) return urutStd[k]; }
+    return 99;
+  }
+  Object.values(grupKeg).sort(function(a, b) {
+    var sa = getNoStdItem(a.list[0]), sb = getNoStdItem(b.list[0]);
+    if (sa !== sb) return sa - sb;
+    var ka = (a.list[0].kodeKeg || '') + '|' + (a.kode || '') + '|' + (a.uraian || '');
+    var kb = (b.list[0].kodeKeg || '') + '|' + (b.kode || '') + '|' + (b.uraian || '');
+    return ka.localeCompare(kb);
+  }).forEach(function(g) {
+
     var subT1 = g.list.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
     var subT2 = g.list.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
     var subTot = g.list.reduce(function(a, b) { return a + (b.total || 0); }, 0);
