@@ -606,30 +606,67 @@ function renderIsianRkas() {
       ? '<span style="background:#fef08a;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:.72rem;margin-left:6px;">&#9888; Standar salah (' + stdTeks + ') &rarr; Seharusnya Kode ' + p2Cek + ' <button type="button" style="background:#d97706;color:#fff;border:none;border-radius:3px;padding:1px 5px;font-size:.7rem;cursor:pointer;margin-left:4px;" onclick="sesuaikanStandarDariKode()">Perbaiki Semua</button></span>'
       : '<span style="color:#475569;font-size:.74rem;margin-left:6px;">[' + stdTeks + ']</span>';
     rows += '<tr style="background:#e2e8f0;font-weight:700;">'
-                + '<td>' + (g.isKegInduk ? '' : g.kode + ' ') + '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
-      + '<td style="font-size:.78rem;">' + stdTeks + '</td>'
-      + '<td colspan="4">' + (g.isKegInduk ? '<span style="color:#15803d;font-size:.86rem;">&#128193; Kegiatan: <b>' + g.list[0].kegiatan + '</b></span> (Total Kegiatan: ' + rp(subTot) + ')' + badgeStd : g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd) + ' <button type="button" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahNamaKeg(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + (g.list[0].kegiatan ? 'Ubah Kegiatan' : '+ Nama Kegiatan') + '</button></td>'
-            + subTdBln1
-      + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
-      + subTdBln2
-      + '<td class="num" style="background:#dcfce7;">' + (subT2 ? rp(subT2) : '-') + '</td>'
-      + '<td class="num" style="background:#fef3c7;">' + rp(subTot) + '</td>'
-      + '<td></td></tr>';
+                var badgeStd = salahStd
+    ? '<span style="background:#fef08a;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:.72rem;margin-left:6px;">&#9888; Standar salah (' + p2Cek + ')</span>'
+    : '';
+  rows += '<tr style="background:#e2e8f0;font-weight:700;">'
+        + '<td>' + (g.isKegInduk ? '' : g.kode + ' ') + '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
+        + '<td style="font-size:.78rem;">' + stdTeks + '</td>'
+        + '<td colspan="4">' + (g.isKegInduk ? '<span style="color:#15803d;font-size:.86rem;">&#128193; Kegiatan: <b>' + g.list[0].kegiatan + '</b></span> (Total Kegiatan: ' + rp(subTot) + ')' + badgeStd : g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd) + ' <button type="button" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahNamaKeg(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + (g.list[0].kegiatan ? 'Ubah Kegiatan' : '+ Nama Kegiatan') + '</button></td>'
+        + subTdBln1
+        + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
+        + subTdBln2
+        + '<td class="num" style="background:#dcfce7;">' + (subT2 ? rp(subT2) : '-') + '</td>'
+        + '<td class="num" style="background:#fef3c7;">' + rp(subTot) + '</td>'
+        + '<td></td></tr>';
 
-    g.list.forEach(function(x) {
+  var subRekMap = {};
+  g.list.forEach(function(x) {
+    var rkKey = (x.kode || '-') + '|' + (x.uraian || 'Belanja');
+    if (!subRekMap[rkKey]) subRekMap[rkKey] = { kode: x.kode || '-', uraian: x.uraian || 'Belanja', items: new Array() };
+    subRekMap[rkKey].items.push(x);
+  });
+
+  Object.values(subRekMap).sort(function(a, b) {
+    return (a.kode + '|' + a.uraian).localeCompare(b.kode + '|' + b.uraian);
+  }).forEach(function(sr) {
+    if (g.isKegInduk) {
+      var srBln = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      var srT1 = 0, srT2 = 0, srTot = 0;
+      sr.items.forEach(function(it) {
+        var bArr = it.bulanArr || new Array(it.t1 || 0, 0, 0, 0, 0, 0, it.t2 || 0, 0, 0, 0, 0, 0);
+        for (var k = 0; k < 12; k++) srBln[k] += (bArr[k] || 0);
+        srT1 += (it.t1 || 0); srT2 += (it.t2 || 0); srTot += (it.total || 0);
+      });
+      var srTd1 = '', srTd2 = '';
+      for (var m1 = 0; m1 < 6; m1++) srTd1 += '<td class="num">' + (srBln[m1] ? rp(srBln[m1]) : '-') + '</td>';
+      for (var m2 = 6; m2 < 12; m2++) srTd2 += '<td class="num">' + (srBln[m2] ? rp(srBln[m2]) : '-') + '</td>';
+      rows += '<tr style="background:#eff6ff;font-weight:700;color:#1e3a8a;">'
+            + '<td class="ctr" style="font-size:.78rem;">' + sr.kode + '</td>'
+            + '<td></td>'
+            + '<td colspan="4" style="padding-left:12px;">&#9656; ' + sr.uraian + ' <span style="font-weight:400;color:#475569;">(Sub-Total: ' + rp(srTot) + ')</span></td>'
+            + srTd1
+            + '<td class="num" style="background:#e0f2fe;">' + (srT1 ? rp(srT1) : '-') + '</td>'
+            + srTd2
+            + '<td class="num" style="background:#dcfce7;">' + (srT2 ? rp(srT2) : '-') + '</td>'
+            + '<td class="num" style="background:#fef9c3;">' + rp(srTot) + '</td>'
+            + '<td></td></tr>';
+    }
+
+    sr.items.forEach(function(x) {
       var b = x.bulanArr || new Array(x.t1 || 0, 0, 0, 0, 0, 0, x.t2 || 0, 0, 0, 0, 0, 0);
       var tdBln1 = '';
       for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b[i] ? rp(b[i]) : '-') + '</td>';
       var tdBln2 = '';
       for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b[j] ? rp(b[j]) : '-') + '</td>';
-            var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
-        + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan Ini">+ Item</button>'
+      var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
+        + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan ini">+ Item</button>'
         + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
         + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
-            var kdItem6 = x.kodeKeg || '';
+      var kdItem6 = x.kodeKeg || '';
       var lblItem6 = kdItem6 ? ('Kode: <b>' + kdItem6 + '</b>') : '+ Kode RKAS 1';
-      var btnItem6 = '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.7rem;cursor:pointer;" onclick="ubahKodeItem6(\'' + x.docId + '\')" title="Ubah Kode RKAS 1 &amp; Standar khusus item ini">' + lblItem6 + '</button>';
-           rows += '<tr><td class="ctr">' + btnItem6 + '</td><td style="font-size:.76rem;color:#334155;">' + (x.standar || '-') + '</td><td style="padding-left:18px;min-width:240px;">&bull; ' + (x.barang || x.uraian) + '</td><td class="ctr">' + x.vol + '</td><td class="ctr">' + x.satuan + '</td><td class="num">' + rp(x.harga) + '</td>'
+      var btnItem6 = '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.7rem;cursor:pointer;" onclick="ubahKodeItem6(\'' + x.docId + '\')">' + lblItem6 + '</button>';
+      rows += '<tr><td class="ctr">' + btnItem6 + '</td><td style="font-size:.76rem;color:#334155;">' + (g.isKegInduk ? '' : (x.standar || '-')) + '</td><td style="padding-left:24px;min-width:220px;">&bull; ' + (x.namaBarang || '-') + '</td><td class="ctr">' + (x.vol || 0) + '</td><td class="ctr">' + (x.satuan || '-') + '</td><td class="num">' + rp(x.harga || 0) + '</td>'
         + tdBln1
         + '<td class="num" style="font-weight:600;background:#eff6ff;">' + (x.t1 ? rp(x.t1) : '-') + '</td>'
         + tdBln2
@@ -637,6 +674,7 @@ function renderIsianRkas() {
         + '<td class="num" style="font-weight:700;">' + rp(x.total) + '</td>'
         + '<td>' + aksi + '</td></tr>';
     });
+  });
   });
 
   if (rkas.length > 0) {
