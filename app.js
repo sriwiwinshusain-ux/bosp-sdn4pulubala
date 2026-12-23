@@ -666,7 +666,7 @@ function renderIsianRkas() {
       var kdItem6 = x.kodeKeg || '';
       var lblItem6 = kdItem6 ? ('Kode: <b>' + kdItem6 + '</b>') : '+ Kode RKAS 1';
       var btnItem6 = '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.7rem;cursor:pointer;" onclick="ubahKodeItem6(\'' + x.docId + '\')">' + lblItem6 + '</button>';
-      rows += '<tr><td class="ctr">' + btnItem6 + '</td><td style="font-size:.76rem;color:#334155;">' + (g.isKegInduk ? '' : (x.standar || '-')) + '</td><td style="padding-left:24px;min-width:220px;">&bull; ' + (x.namaBarang || '-') + '</td><td class="ctr">' + (x.vol || 0) + '</td><td class="ctr">' + (x.satuan || '-') + '</td><td class="num">' + rp(x.harga || 0) + '</td>'
+      rows += '<tr><td class="ctr">' + btnItem6 + '</td><td style="font-size:.76rem;color:#334155;">' + (g.isKegInduk ? '' : (x.standar || '-')) + '</td><td style="padding-left:24px;min-width:220px;">&bull; ' + (x.barang || x.nama || '-') + '</td><td class="ctr">' + (x.vol || 0) + '</td><td class="ctr">' + (x.satuan || '-') + '</td><td class="num">' + rp(x.harga || 0) + '</td>'
         + tdBln1
         + '<td class="num" style="font-weight:600;background:#eff6ff;">' + (x.t1 ? rp(x.t1) : '-') + '</td>'
         + tdBln2
