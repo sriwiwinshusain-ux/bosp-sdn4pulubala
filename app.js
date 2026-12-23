@@ -546,7 +546,9 @@ function renderIsianRkas() {
   var cols = new Array('Kode Rek', '<div style="min-width:190px;">SNP</div>', '<div style="min-width:240px;">Uraian Belanja</div>', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
   var grupKeg = {};
   rkas.forEach(function(x) {
-    var key = (x.kode || '-') + '||' + (x.uraian || 'Kegiatan');
+        var stdKey = (x.standar || '').trim() || ((x.kodeKeg || '').substring(0, 2));
+    var kegKey = (x.kegiatan || '').trim();
+    var key = stdKey + '|' + kegKey + '|' + (x.kode || '-') + '|' + (x.uraian || 'Kegiatan');
     if (!grupKeg[key]) grupKeg[key] = { kode: x.kode || '-', uraian: x.uraian || 'Kegiatan', list: new Array() };
     grupKeg[key].list.push(x);
   });
