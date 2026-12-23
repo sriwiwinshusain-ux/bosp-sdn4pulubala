@@ -699,7 +699,7 @@ function renderIsianRkas() {
 
   var tblHtml = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
   wadah.innerHTML = navTab
-    + '<style>#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#ffffff;box-shadow:0 2px 3px rgba(0,0,0,.15);}</style>'
++ '<style>#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#fff;}#tabelIsianRkas th:nth-child(2),#tabelIsianRkas td:nth-child(2){width:115px!important;max-width:115px!important;min-width:115px!important;white-space:normal!important;word-wrap:break-word!important;font-size:.72rem!important;line-height:1.25!important;}</style>'
     + '<div class="tbl-scroll">' + tblHtml + '</div>';
 }
 function sesuaikanStandarDariKode() {
