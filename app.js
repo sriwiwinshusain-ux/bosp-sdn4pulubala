@@ -28,7 +28,8 @@ h += '<div class="fg"><label>Program Kegiatan (8 SNP)</label><select id="rStanda
   + '<option value="Pengembangan Standar Pengelolaan">06.05.01 - Pengembangan Standar Pengelolaan</option>'
   + '<option value="Pengembangan Standar Pembiayaan">07.12.01 - Pengembangan Standar Pembiayaan</option>'
   + '<option value="Pengembangan Standar Penilaian Pendidikan">08.04.01 - Pengembangan Standar Penilaian Pendidikan</option>'
-  + '</select></div></div>';
+ + '</select></div></div>';
+  h += '<div class="fg" style="margin-top:8px;"><label>Nama Kegiatan ARKAS (Judul Induk Kegiatan di atas ATK / Cetak)</label><input type="text" id="rKegiatan" placeholder="Contoh: Workshop/IHT Penyusunan KOSP & Modul Ajar"></div>';
 h += '<div class="sec">2. Uraian Kegiatan, Nama Barang &amp; Rincian Perhitungan</div>';
 h += '<div class="grid2"><div class="fg"><label>Uraian Kegiatan</label><input type="text" id="rUraian" placeholder="Contoh: Belanja Alat Tulis Kantor (ATK)" required></div>';
 h += '<div class="fg"><label>Nama Barang / Rincian Belanja</label><input type="text" id="rBarang" placeholder="Contoh: Kertas HVS A4 80gr" required></div></div>';
@@ -273,6 +274,7 @@ function simpanRkas(event) {
     kode: rKode.value.trim(),
     kodeKeg: valKodeKeg,
     standar: rStandar.value,
+    kegiatan: (document.getElementById('rKegiatan') ? document.getElementById('rKegiatan').value.trim() : ''),
     jenis: rKelompok.value.split('|')[1] || '',
     uraian: rUraian.value,
     barang: rBarang.value,
@@ -589,7 +591,7 @@ function renderIsianRkas() {
     rows += '<tr style="background:#e2e8f0;font-weight:700;">'
            + '<td>' + g.kode + ' <button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
       + '<td style="font-size:.78rem;">' + stdTeks + '</td>'
-      + '<td colspan="4">' + g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd + '</td>'
+            + '<td colspan="4">' + (g.list[0].kegiatan ? '<div style="color:#15803d;font-size:.78rem;margin-bottom:2px;">&#128193; Kegiatan: <b>' + g.list[0].kegiatan + '</b></div>' : '') + g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd + ' <button type="button" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahNamaKeg(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + (g.list[0].kegiatan ? 'Ubah Kegiatan' : '+ Nama Kegiatan') + '</button></td>'
             + subTdBln1
       + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
       + subTdBln2
@@ -727,6 +729,23 @@ function ubahKodeKeg6(encKode, encUraian) {
   });
   batch.commit().then(function() {
     notif('Kode 6 Angka RKAS 1 berhasil disimpan (' + baru + ')!');
+  });
+}
+function ubahNamaKeg(encKode, encUraian) {
+  var kd = decodeURIComponent(encKode);
+  var ur = decodeURIComponent(encUraian);
+  var daftar = rkas.filter(function(x) { return (x.kode || '') === kd && (x.uraian || '') === ur; });
+  if (!daftar.length) return;
+  var lama = daftar[0].kegiatan || '';
+  var baru = prompt('Masukkan Nama Kegiatan ARKAS (Judul Induk di atas ' + ur + '):\nContoh: Workshop/IHT Penyusunan KOSP & Modul Ajar', lama);
+  if (baru === null) return;
+  baru = baru.trim();
+  var batch = db.batch();
+  daftar.forEach(function(item) {
+    batch.update(db.collection(getKolRkas()).doc(item.docId), { kegiatan: baru });
+  });
+  batch.commit().then(function() {
+    notif('Nama Kegiatan ARKAS berhasil disimpan untuk ' + daftar.length + ' item!');
   });
 }
 
@@ -895,13 +914,14 @@ function renderRkas() {
       target.t2 += s2;
       target.total += nil;
 
-      var infoKeg = deteksiJenisKegiatan(x);
-      var keySub = infoKeg.nama.toLowerCase();
+           var infoKeg = deteksiJenisKegiatan(x);
+      var nmKegInduk = (x.kegiatan || '').trim();
+      var keySub = (nmKegInduk ? nmKegInduk + '|' : '') + infoKeg.nama.toLowerCase();
       if (!target.subMap[keySub]) {
         var objSub = {
+          kegiatan: nmKegInduk,
           nama: infoKeg.nama,
           ringkas: infoKeg.ringkas,
-          peg: 0,
           brg: 0,
           mod: 0,
           total: 0,
@@ -989,7 +1009,13 @@ function renderRkas() {
       // Sub-Kegiatan Berjenjang sesuai Standarnya (01.01, 01.02, ..., 05.01, 05.02, dst.)
       st.subUrut.forEach(function(sb, idxSub) {
         var kodeSub = kodeSt2 + '.' + String(idxSub + 1).padStart(2, '0');
-
+        if (sb.kegiatan) {
+          bodySnp += '<tr style="font-weight:700;background:#dbeafe;color:#1e3a8a;">';
+          bodySnp += '<td></td><td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
+          bodySnp += '<td style="font-size:.78rem;color:#334155;">' + st.nama + '</td>';
+          bodySnp += '<td colspan="7" style="min-width:230px;">KEGIATAN: ' + sb.kegiatan.toUpperCase() + '</td>';
+          bodySnp += '</tr>';
+        }
         bodySnp += '<tr style="font-weight:700;background:#eff6ff;color:#1e40af;">';
         bodySnp += '<td></td>';
         bodySnp += '<td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
