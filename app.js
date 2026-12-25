@@ -2251,6 +2251,18 @@ function cekPinAwalApp() {
   }
 }
 
+function tutupRekapStdBlnJikaAda() {
+  var rsb = document.getElementById('pRekapStdBln');
+  if (rsb) {
+    rsb.classList.remove('active');
+    rsb.style.display = 'none';
+  }
+  var mainArea = document.getElementById('mainArea') || document.querySelector('.main') || document.body;
+  mainArea.querySelectorAll('.page, .pg, section[id^="p"]').forEach(function(p) {
+    if (p.id !== 'pRekapStdBln') p.style.display = '';
+  });
+}
+
 if (typeof bukaPage === 'function') {
   var _bukaPageAsli = bukaPage;
   bukaPage = function(id, btn) {
@@ -2264,9 +2276,19 @@ if (typeof bukaPage === 'function') {
       _bendaharaTerbuka = true;
       if (typeof notif === 'function') notif('Akses Bendahara dibuka!');
     }
+    tutupRekapStdBlnJikaAda();
     return _bukaPageAsli(id, btn);
   };
 }
+
+if (typeof pilihTahapRkas === 'function') {
+  var _pilihTahapAsli = pilihTahapRkas;
+  pilihTahapRkas = function(thp, btn) {
+    tutupRekapStdBlnJikaAda();
+    return _pilihTahapAsli(thp, btn);
+  };
+}
+
 // === HALAMAN 3B: REKAPITULASI RKAS PER STANDAR & PER BULAN ===
 var _thpRekapBln = 'awal';
 var _idxBlnFilter = -1; // -1 = Semua Bulan (Jan-Des), 0..11 = Januari..Desember
