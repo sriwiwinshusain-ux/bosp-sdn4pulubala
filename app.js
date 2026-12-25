@@ -1285,10 +1285,13 @@ function renderRkas() {
           var tampilSat = satSama ? s0.satuan : 'Tahun';
           var tampilHrg = satSama ? rp(s0.harga) : rp(rk.total);
 
-          html += '<tr style="font-weight:600;background:#ffffff;">';
-          html += '<td></td><td class="ctr">' + rk.kode + '</td>';
-          html += '<td style="min-width:240px;">' + rk.namaUtama + '</td>';
-          html += '<td class="ctr">' + tampilVol + '</td>';
+                var infoSalahRek = rk.salahRekInfo
+        ? '<div style="color:#dc2626;font-size:.74rem;font-weight:700;margin-top:3px;cursor:pointer;text-decoration:underline;" onclick="perbaikiKodeRekRekap(\'' + encodeURIComponent(rk.namaUtama) + '\',\'' + rk.salahRekInfo.kodeBenar + '\')" title="Klik untuk menyeragamkan kode rekening semua item ini di Firebase">&#9888; Salah Kode Rek (' + rk.salahRekInfo.daftarSalah + ') &rarr; Seharusnya ' + rk.salahRekInfo.kodeBenar + ' (Klik untuk Perbaiki Semua)</div>'
+        : '';
+      html += '<tr style="font-weight:600;background:' + (rk.salahRekInfo ? '#fef2f2' : '#ffffff') + ';">';
+      html += '<td></td><td class="ctr" style="color:' + (rk.salahRekInfo ? '#dc2626' : '#111') + ';">' + rk.kode + '</td>';
+      html += '<td style="min-width:240px;">' + rk.namaUtama + infoSalahRek + '</td>';
+html += '<td class="ctr">' + tampilVol + '</td>';
           html += '<td class="ctr">' + tampilSat + '</td>';
           html += '<td class="num">' + tampilHrg + '</td>';
           html += '<td class="num">' + (rk.total ? rp(rk.total) : 'Rp -') + '</td>';
@@ -1338,19 +1341,35 @@ function renderRkas() {
           // Pisahkan setiap KEGIATAN yang berbeda meski KODE REKENING sama (kecuali Pegawai, Perjalanan Dinas, Ekstrakurikuler)
       var rekMap = {};
       items.forEach(function(x, idx) {
-        var kodeKey = (x.kode || '-').trim();
-        var urutItem = Number(x.id) || idx;
-        var gabungSatuRek = (g.kode === '5.2.1') || kodeKey.endsWith('.0123') || kodeKey.endsWith('.0003');
-        var namaKeg = (x.uraian || x.barang || '-').trim();
-        var kunciGrup = gabungSatuRek ? kodeKey : (kodeKey + '||' + namaKeg.toLowerCase());
+             var kodeKey = (x.kode || '-').trim();
+      var urutItem = Number(x.id) || idx;
+      var gabungSatuRek = (g.kode === '5.2.1') || kodeKey.endsWith('.0123') || kodeKey.endsWith('.0003');
+      var namaKeg = (x.uraian || x.barang || '-').trim();
+      var nmLow = namaKeg.toLowerCase();
+      var normaKeg = nmLow;
+      if (nmLow.indexOf('alat tulis kantor') !== -1 || nmLow.indexOf('atk') !== -1) normaKeg = 'belanja alat tulis kantor (atk)';
+      else if (nmLow.indexOf('internet') !== -1 || nmLow.indexOf('pulsa') !== -1 || nmLow.indexOf('kuota') !== -1) normaKeg = 'belanja jasa internet / pulsa data';
+      else if (nmLow.indexOf('cetak') !== -1 || nmLow.indexOf('penggandaan') !== -1 || nmLow.indexOf('fotokopi') !== -1 || nmLow.indexOf('spanduk') !== -1) normaKeg = 'belanja cetak dan penggandaan';
+      else if (nmLow.indexOf('perjalanan dinas') !== -1 || nmLow.indexOf('transport') !== -1) normaKeg = 'belanja perjalanan dinas dalam daerah';
+      else if (nmLow.indexOf('kebersihan') !== -1) normaKeg = 'belanja alat/bahan untuk kegiatan kantor-bahan kebersihan';
+      else if (nmLow.indexOf('obat') !== -1 || nmLow.indexOf('uks') !== -1) normaKeg = 'belanja obat-obatan';
+      else if (nmLow.indexOf('listrik') !== -1) normaKeg = 'belanja tagihan listrik';
 
-        var namaInduk = (kodeKey === '5.1.02.02.01.0003' || kodeKey.endsWith('.0003')) ? 'Belanja Perjalanan Dinas' : namaKeg;
+      var kunciGrup = gabungSatuRek ? (kodeKey.endsWith('.0003') ? 'REK_PERJADIN' : kodeKey) : ('JENIS||' + normaKeg);
+      var namaInduk = (kodeKey === '5.1.02.02.01.0003' || kodeKey.endsWith('.0003') || normaKeg === 'belanja perjalanan dinas dalam daerah') ? 'Belanja Perjalanan Dinas Dalam Daerah' : namaKeg;
 
-        if (!rekMap[kunciGrup]) {
-          rekMap[kunciGrup] = {
-            kode: kodeKey,
-            namaUtama: namaInduk,
-            urutInput: urutItem,
+      var kodeSeharusnya = '';
+      if (normaKeg === 'belanja jasa internet / pulsa data') kodeSeharusnya = '5.1.02.02.01.0059';
+      else if (normaKeg === 'belanja cetak dan penggandaan') kodeSeharusnya = '5.1.02.01.01.0026';
+      else if (normaKeg === 'belanja alat tulis kantor (atk)') kodeSeharusnya = '5.1.02.01.01.0024';
+      else if (normaKeg === 'belanja perjalanan dinas dalam daerah') kodeSeharusnya = '5.1.02.04.01.0003';
+
+      if (!rekMap[kunciGrup]) {
+        rekMap[kunciGrup] = {
+          kode: kodeSeharusnya || kodeKey,
+          namaUtama: namaInduk,
+          urutInput: urutItem,
+          salahRekInfo: null,
             total: 0,
             t1: 0,
             t2: 0,
@@ -1364,7 +1383,10 @@ function renderRkas() {
         rk.total += (Number(x.total) || 0);
         rk.t1 += (Number(x.t1) || 0);
         rk.t2 += (Number(x.t2) || 0);
-
+   if (kodeSeharusnya && kodeKey !== kodeSeharusnya) {
+     if (!rk.salahRekInfo) rk.salahRekInfo = { kodeBenar: kodeSeharusnya, daftarSalah: kodeKey };
+     else if (rk.salahRekInfo.daftarSalah.indexOf(kodeKey) === -1) rk.salahRekInfo.daftarSalah += ', ' + kodeKey;
+   }
         var labelSub = gabungSatuRek ? (x.barang || x.uraian || '-').trim() : namaKeg;
         var satItem = (x.satuan || 'Paket').trim();
         var hrgItem = Number(x.harga) || 0;
