@@ -682,7 +682,7 @@ function renderIsianRkas() {
   rows += '<tr style="background:#e2e8f0;font-weight:700;">'
         + '<td>' + (g.isKegInduk ? '' : g.kode + ' ') + '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
         + '<td style="font-size:.78rem;">' + stdTeks + '</td>'
-        + '<td colspan="4">' + (g.isKegInduk ? '<span style="color:#15803d;font-size:.86rem;">&#128193; Kegiatan: <b>' + g.list[0].kegiatan + '</b></span> (Total Kegiatan: ' + rp(subTot) + ')' + badgeStd : g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd) + ' <button type="button" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahNamaKeg(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + (g.list[0].kegiatan ? 'Ubah Kegiatan' : '+ Nama Kegiatan') + '</button></td>'
+         + '<td colspan="4">' + (g.isKegInduk ? '<span style="color:#15803d;font-size:.86rem;">&#128193; Kegiatan: <b>' + g.list[0].kegiatan + '</b></span> (Total Kegiatan: ' + rp(subTot) + ')' + badgeStd : g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd) + ' <button type="button" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahNamaKeg(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + (g.list[0].kegiatan ? 'Ubah Kegiatan' : '+ Nama Kegiatan') + '</button>' + (g.isKegInduk ? ' <button type="button" style="border:1px solid #ea580c;background:#ffedd5;color:#c2410c;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:3px;" onclick="hapusNamaKegOnly(\'' + daftarIdGrup + '\',\'' + encodeURIComponent(g.list[0].kegiatan) + '\')" title="Hapus judul kegiatan ini saja tanpa menghapus rincian item">Hapus Judul</button>' : '') + '</td>'
         + subTdBln1
         + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
         + subTdBln2
@@ -801,6 +801,20 @@ function sesuaikanStandarDariKode() {
     notif('Berhasil menyesuaikan ' + daftarSalah.length + ' item ke Standar yang benar!');
   });
 }
+function hapusNamaKegOnly(strIds, encJudul) {
+  var ids = strIds.split(',').filter(Boolean);
+  var judul = decodeURIComponent(encJudul || '');
+  if (!ids.length) return;
+  if (!confirm('Hapus judul kegiatan:\n"' + judul + '"?\n\n(Tenang: rincian item barang/jasa di dalamnya TIDAK ikut terhapus, hanya label judul kegiatannya yang dihilangkan)')) return;
+  var batch = db.batch();
+  ids.forEach(function(id) {
+    batch.update(db.collection(getKolRkas()).doc(id), { kegiatan: '' });
+  });
+  batch.commit().then(function() {
+    notif('Judul kegiatan dihapus! Rincian item tetap utuh.');
+  });
+}
+
 function ubahKodeItem6(docId) {
   var item = rkas.find(function(x) { return x.docId === docId; });
   if (!item) return;
