@@ -37,7 +37,7 @@ h += '<div class="grid3"><div class="fg"><label>Volume</label><input type="numbe
 h += '<div class="fg"><label>Satuan</label><input type="text" id="rSatuan" placeholder="Rim / Paket / Unit" required></div>';
 h += '<div class="fg"><label>Harga Satuan (Rp)</label><input type="number" id="rHarga" placeholder="0" oninput="hitungRkas()" required></div>';
 h += '<div class="fg"><label>Total Jumlah (Rp)</label><input type="text" id="rPrev" value="Rp 0" readonly style="background:#f1f5f9;font-weight:700;color:var(--p);"></div></div>';
-h += '<div class="fg" style="margin:10px 0;"><label>Centang Bulan Pelaksanaan &amp; Isi Volume Per Bulan (Otomatis menjumlahkan Total Volume)</label><div id="rBulanGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f8fafc;padding:8px;border:1px solid #cbd5e1;border-radius:6px;">' + ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'].map(function(nm, idx){ return '<div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #cbd5e1;padding:4px 8px;border-radius:4px;font-size:.8rem;"><label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="rChk' + idx + '" onchange="toggleBlnRkas(' + idx + ')"> ' + nm.substring(0,3) + '</label><input type="number" id="rVolBln' + idx + '" min="0" value="0" disabled oninput="hitungRkas()" style="width:56px;padding:2px 4px;text-align:center;font-size:.8rem;"></div>'; }).join('') + '</div></div>';
+h += '<div class="fg" style="margin:10px 0;"><label>Centang Bulan Pelaksanaan, Isi Volume &amp; Harga/Nominal Per Bulan (Bisa beda nominal tiap bulan, misal Listrik)</label><div id="rBulanGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f8fafc;padding:8px;border:1px solid #cbd5e1;border-radius:6px;">' + ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'].map(function(nm, idx){ return '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#fff;border:1px solid #cbd5e1;padding:4px 6px;border-radius:4px;font-size:.78rem;"><label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;min-width:48px;"><input type="checkbox" id="rChk' + idx + '" onchange="toggleBlnRkas(' + idx + ')"> <b>' + nm.substring(0,3) + '</b></label><input type="number" id="rVolBln' + idx + '" min="0" value="0" disabled oninput="hitungRkas()" title="Volume bulan ' + nm + '" style="width:44px;padding:2px 3px;text-align:center;font-size:.76rem;"><input type="number" id="rHrgBln' + idx + '" min="0" value="0" disabled oninput="hitungRkas(true)" title="Harga satuan / Nominal bulan ' + nm + '" placeholder="Rp" style="width:88px;padding:2px 4px;text-align:right;font-size:.76rem;"></div>'; }).join('') + '</div></div>';
 h += '<div style="display:flex;gap:8px;"><button type="submit" id="btnSimpanRkas" class="btn btn-blue">+ Simpan ke ARKAS Cloud</button><button type="button" id="btnBatalEdit" class="btn btn-dark" style="display:none;" onclick="batalEditRkas()">Batal Edit</button></div></form></div>';
 h += '<div class="box" style="overflow-x:auto;"><div class="sec">Daftar Rincian Isian RKAS (Januari - Desember)</div><div id="tabelIsianRkas"></div></div></section>';
 h += '<section id="p3" class="page"><div class="cards no-print"><div class="card"><small>TOTAL PAGU</small><h3 id="rkPagu">Rp 0</h3></div><div class="card" style="border-left-color:var(--s)"><small>TOTAL ANGGARAN RKAS</small><h3 id="rkTotal">Rp 0</h3></div><div class="card" style="border-left-color:#f59e0b"><small>SISA PAGU</small><h3 id="rkSisa">Rp 0</h3></div></div><div class="tabs no-print"><button type="button" class="t-btn active" onclick="gantiRkas(\'rkas1\',this)">RKAS 1 (Per Kegiatan)</button><button type="button" class="t-btn" onclick="gantiRkas(\'rkas2\',this)">RKAS 2 (Rekap Jenis Belanja)</button><button type="button" class="t-btn" onclick="gantiRkas(\'standar\',this)">Rekap Per Standar (8 SNP)</button></div><div class="box" id="cetakRkas"></div></section>';
@@ -239,35 +239,56 @@ function muatSekolah() {
 function toggleBlnRkas(idx) {
   var chk = document.getElementById('rChk' + idx);
   var inp = document.getElementById('rVolBln' + idx);
+  var hrg = document.getElementById('rHrgBln' + idx);
   if (!chk || !inp) return;
   inp.disabled = !chk.checked;
-  if (chk.checked && (!Number(inp.value) || Number(inp.value) <= 0)) inp.value = 1;
-  if (!chk.checked) inp.value = 0;
+  if (hrg) hrg.disabled = !chk.checked;
+  if (chk.checked) {
+    if (!Number(inp.value) || Number(inp.value) <= 0) inp.value = 1;
+    if (hrg && (!Number(hrg.value) || Number(hrg.value) <= 0) && Number(rHarga.value) > 0) {
+      hrg.value = Number(rHarga.value);
+    }
+  } else {
+    inp.value = 0;
+    if (hrg) hrg.value = 0;
+  }
   hitungRkas();
 }
 
-function hitungRkas() {
+function hitungRkas(dariBln) {
   var h = Number(rHarga.value) || 0;
-  var totVol = 0, adaCentang = false;
+  var totVol = 0, totNom = 0, adaCentang = false, hrgPertama = 0;
   for (var i = 0; i < 12; i++) {
     var chk = document.getElementById('rChk' + i);
     var inp = document.getElementById('rVolBln' + i);
+    var hrg = document.getElementById('rHrgBln' + i);
     if (chk && chk.checked) {
       adaCentang = true;
-      totVol += (Number(inp.value) || 0);
+      var vb = Number(inp.value) || 0;
+      if (!dariBln && hrg && h > 0 && (!Number(hrg.value) || Number(hrg.value) <= 0)) hrg.value = h;
+      var hb = hrg ? (Number(hrg.value) || 0) : h;
+      if (!hrgPertama && hb > 0) hrgPertama = hb;
+      totVol += vb;
+      totNom += (vb * hb);
     }
   }
-  if (adaCentang) rVol.value = totVol;
-  var t = (Number(rVol.value) || 0) * h;
-  rPrev.value = rp(t);
+  if (adaCentang) {
+    rVol.value = totVol;
+    if (dariBln && !h && hrgPertama > 0) rHarga.value = hrgPertama;
+    rPrev.value = rp(totNom);
+  } else {
+    rPrev.value = rp((Number(rVol.value) || 0) * h);
+  }
 }
 
 function resetBlnRkas() {
   for (var i = 0; i < 12; i++) {
     var chk = document.getElementById('rChk' + i);
     var inp = document.getElementById('rVolBln' + i);
+    var hrg = document.getElementById('rHrgBln' + i);
     if (chk) chk.checked = false;
     if (inp) { inp.value = 0; inp.disabled = true; }
+    if (hrg) { hrg.value = 0; hrg.disabled = true; }
   }
 }
 
@@ -275,22 +296,25 @@ function simpanRkas(event) {
   if (event) event.preventDefault();
   var h = Number(rHarga.value) || 0;
   var blnArr = new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-  var s1 = 0, s2 = 0, totVol = 0, idxBln = 0, adaCentang = false;
+  var s1 = 0, s2 = 0, totVol = 0, idxBln = 0, adaCentang = false, hrgPertama = 0;
   for (var i = 0; i < 12; i++) {
     var chk = document.getElementById('rChk' + i);
     var inp = document.getElementById('rVolBln' + i);
+    var hrg = document.getElementById('rHrgBln' + i);
     if (chk && chk.checked) {
       var vb = Number(inp.value) || 0;
-      if (vb > 0) {
-        if (!adaCentang) idxBln = i;
+      var hb = hrg && Number(hrg.value) > 0 ? Number(hrg.value) : h;
+      if (vb > 0 && hb > 0) {
+        if (!adaCentang) { idxBln = i; hrgPertama = hb; }
         adaCentang = true;
         totVol += vb;
-        var nom = vb * h;
+        var nom = vb * hb;
         blnArr[i] = nom;
         if (i < 6) s1 += nom; else s2 += nom;
       }
     }
   }
+
   if (!adaCentang) {
     alert('Centang minimal 1 bulan pelaksanaan dan isi volumenya!');
     return;
@@ -369,17 +393,23 @@ function editRkas(docId) {
   rHarga.value = x.harga || 0;
     if (document.getElementById('rKegiatan')) document.getElementById('rKegiatan').value = x.kegiatan || '';
   resetBlnRkas();
-  var bArrEdit = x.bulanArr || new Array(0,0,0,0,0,0,0,0,0,0,0,0);
+   var bArrEdit = x.bulanArr || new Array(0,0,0,0,0,0,0,0,0,0,0,0);
   var hEdit = Number(x.harga) || 0;
   var terisiEdit = false;
   for (var bi = 0; bi < 12; bi++) {
     if ((bArrEdit[bi] || 0) > 0) {
       var chkE = document.getElementById('rChk' + bi);
       var inpE = document.getElementById('rVolBln' + bi);
+      var hrgE = document.getElementById('rHrgBln' + bi);
       if (chkE && inpE) {
         chkE.checked = true;
         inpE.disabled = false;
-        inpE.value = hEdit > 0 ? Math.round(bArrEdit[bi] / hEdit) : (x.vol || 1);
+        var pasBagi = hEdit > 0 && (bArrEdit[bi] % hEdit === 0);
+        inpE.value = pasBagi ? (bArrEdit[bi] / hEdit) : 1;
+        if (hrgE) {
+          hrgE.disabled = false;
+          hrgE.value = pasBagi ? hEdit : bArrEdit[bi];
+        }
         terisiEdit = true;
       }
     }
@@ -388,7 +418,13 @@ function editRkas(docId) {
     var idxDef = (x.bulanIdx !== undefined) ? x.bulanIdx : (x.t2 > 0 ? 6 : 0);
     var chkD = document.getElementById('rChk' + idxDef);
     var inpD = document.getElementById('rVolBln' + idxDef);
-    if (chkD && inpD) { chkD.checked = true; inpD.disabled = false; inpD.value = x.vol || 1; }
+    var hrgD = document.getElementById('rHrgBln' + idxDef);
+    if (chkD && inpD) {
+      chkD.checked = true;
+      inpD.disabled = false;
+      inpD.value = x.vol || 1;
+      if (hrgD) { hrgD.disabled = false; hrgD.value = hEdit; }
+    }
   }
 
   hitungRkas();
