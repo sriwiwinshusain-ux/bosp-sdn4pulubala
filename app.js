@@ -674,13 +674,11 @@ function renderIsianRkas() {
     var stdTeks = g.list[0].standar || '-';
     var petaCek = { '01': 'lulusan', '02': 'isi', '03': 'proses', '04': 'pendidik', '05': 'sarana', '06': 'pengelolaan', '07': 'pembiayaan', '08': 'penilaian' };
     var salahStd = petaCek[p2Cek] && stdTeks.toLowerCase().indexOf(petaCek[p2Cek]) === -1;
-    var badgeStd = salahStd
-      ? '<span style="background:#fef08a;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:.72rem;margin-left:6px;">&#9888; Standar salah (' + stdTeks + ') &rarr; Seharusnya Kode ' + p2Cek + ' <button type="button" style="background:#d97706;color:#fff;border:none;border-radius:3px;padding:1px 5px;font-size:.7rem;cursor:pointer;margin-left:4px;" onclick="sesuaikanStandarDariKode()">Perbaiki Semua</button></span>'
-      : '<span style="color:#475569;font-size:.74rem;margin-left:6px;">[' + stdTeks + ']</span>';
-    rows += '<tr style="background:#e2e8f0;font-weight:700;">'
-                var badgeStd = salahStd
+     var badgeStd = salahStd
     ? '<span style="background:#fef08a;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:.72rem;margin-left:6px;">&#9888; Standar salah (' + p2Cek + ')</span>'
     : '';
+  var daftarIdGrup = g.list.map(function(it) { return it.docId; }).join(',');
+  var judulGrupHapus = g.isKegInduk ? g.list[0].kegiatan : g.uraian;
   rows += '<tr style="background:#e2e8f0;font-weight:700;">'
         + '<td>' + (g.isKegInduk ? '' : g.kode + ' ') + '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
         + '<td style="font-size:.78rem;">' + stdTeks + '</td>'
@@ -690,8 +688,7 @@ function renderIsianRkas() {
         + subTdBln2
         + '<td class="num" style="background:#dcfce7;">' + (subT2 ? rp(subT2) : '-') + '</td>'
         + '<td class="num" style="background:#fef3c7;">' + rp(subTot) + '</td>'
-        + '<td></td></tr>';
-
+        + '<td><button type="button" class="btn-del" style="font-size:.7rem;padding:2px 6px;white-space:nowrap;" onclick="hapusGrupRkas(\'' + daftarIdGrup + '\',\'' + encodeURIComponent(judulGrupHapus) + '\')" title="Hapus seluruh item dalam kegiatan ini">Hapus Grup (' + g.list.length + ')</button></td></tr>';
   var subRekMap = {};
   g.list.forEach(function(x) {
     var rkKey = (x.kode || '-') + '|' + (x.uraian || 'Belanja');
@@ -731,7 +728,7 @@ function renderIsianRkas() {
       for (var i = 0; i < 6; i++) tdBln1 += '<td class="num">' + (b[i] ? rp(b[i]) : '-') + '</td>';
       var tdBln2 = '';
       for (var j = 6; j < 12; j++) tdBln2 += '<td class="num">' + (b[j] ? rp(b[j]) : '-') + '</td>';
-      var aksi = '<div style="display:flex;gap:3px;flex-wrap:nowrap;">'
+           var aksi = '<div style="display:flex;gap:4px;align-items:center;flex-wrap:nowrap;"><input type="checkbox" class="chk-hapus-rkas" value="' + x.docId + '" onchange="updateBtnHapusMassal()" style="width:16px;height:16px;cursor:pointer;" title="Centang untuk hapus massal">'
         + '<button type="button" class="btn btn-teal" style="padding:2px 6px;font-size:.7rem;" onclick="tambahSerupaRkas(\'' + x.docId + '\')" title="Tambah Barang di Kegiatan ini">+ Item</button>'
         + '<button type="button" class="btn btn-amber" style="padding:2px 6px;font-size:.7rem;" onclick="editRkas(\'' + x.docId + '\')">Ubah</button>'
         + '<button type="button" class="btn-del" onclick="hapusRkas(\'' + x.docId + '\')">Hapus</button></div>';
@@ -768,7 +765,8 @@ function renderIsianRkas() {
   }
 
   var tblHtml = buatTabel(cols, rows || '<tr><td colspan="21" class="ctr">Belum ada rincian barang diinput. Silakan isi form di atas.</td></tr>');
-  wadah.innerHTML = navTab
+    var barMassal = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:6px 10px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;"><button type="button" id="btnHapusMassal" class="btn-del" style="padding:4px 10px;font-size:.78rem;" onclick="hapusTerpilihRkas()">&#128465; Hapus Item Tercentang (0)</button><button type="button" id="btnUndoRkas" style="display:' + (window._cadanganHapusRkas && window._cadanganHapusRkas.length ? 'inline-block' : 'none') + ';border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:5px;font-size:.78rem;font-weight:700;cursor:pointer;" onclick="pulihkanHapusRkas()">&#8617; Pulihkan Data Terhapus (' + (window._cadanganHapusRkas ? window._cadanganHapusRkas.length : 0) + ' item)</button><span style="font-size:.76rem;color:#64748b;">Centang beberapa item pada kolom paling kanan untuk menghapus sekaligus, atau klik <b>Hapus Grup</b> di baris kegiatan.</span></div>';
+  wadah.innerHTML = navTab + barMassal
 + '<style>#tabelIsianRkas .tbl-scroll{max-height:70vh;overflow:auto;position:relative;border:1px solid #cbd5e1;}#tabelIsianRkas thead th{position:sticky;top:0;z-index:10;background:#1e293b;color:#fff;}#tabelIsianRkas th:nth-child(2),#tabelIsianRkas td:nth-child(2){width:115px!important;max-width:115px!important;min-width:115px!important;white-space:normal!important;word-wrap:break-word!important;font-size:.72rem!important;line-height:1.25!important;}</style>'
     + '<div class="tbl-scroll">' + tblHtml + '</div>';
 }
@@ -876,7 +874,59 @@ function ubahNamaKeg(encKode, encUraian) {
   });
 }
 
-function hapusRkas(id) { if (confirm('Hapus item ARKAS ini?')) db.collection(getKolRkas()).doc(id).delete().then(function() { notif('Item dihapus!'); }); }
+window._cadanganHapusRkas = window._cadanganHapusRkas || [];
+function simpanCadanganDanHapus(daftarIds, pesanKonfirmasi) {
+  var listHapus = rkas.filter(function(x) { return daftarIds.indexOf(x.docId) !== -1; });
+  if (!listHapus.length) return;
+  var totHapus = listHapus.reduce(function(a, b) { return a + (b.total || 0); }, 0);
+  if (!confirm(pesanKonfirmasi + '\n\nJumlah: ' + listHapus.length + ' item (' + rp(totHapus) + ').\n(Jika salah hapus, Anda bisa klik tombol "Pulihkan Data Terhapus" setelahnya)')) return;
+  window._cadanganHapusRkas = listHapus.map(function(item) {
+    var salinan = Object.assign({}, item);
+    delete salinan.docId;
+    return salinan;
+  });
+  var batch = db.batch();
+  listHapus.forEach(function(item) {
+    batch.delete(db.collection(getKolRkas()).doc(item.docId));
+  });
+  batch.commit().then(function() {
+    notif(listHapus.length + ' item dihapus! Klik tombol hijau "Pulihkan Data Terhapus" jika ingin membatalkan.');
+  });
+}
+function hapusRkas(id) {
+  simpanCadanganDanHapus([id], 'Hapus item ARKAS ini?');
+}
+function hapusGrupRkas(strIds, encJudul) {
+  var ids = strIds.split(',').filter(Boolean);
+  var judul = decodeURIComponent(encJudul || 'Kegiatan ini');
+  simpanCadanganDanHapus(ids, 'Hapus SELURUH item dalam kegiatan:\n"' + judul + '"?');
+}
+function updateBtnHapusMassal() {
+  var jml = document.querySelectorAll('.chk-hapus-rkas:checked').length;
+  var btn = document.getElementById('btnHapusMassal');
+  if (btn) btn.innerHTML = '&#128465; Hapus Item Tercentang (' + jml + ')';
+}
+function hapusTerpilihRkas() {
+  var cbs = document.querySelectorAll('.chk-hapus-rkas:checked');
+  var ids = [];
+  cbs.forEach(function(cb) { ids.push(cb.value); });
+  if (!ids.length) { alert('Centang dulu minimal 1 item pada kolom paling kanan!'); return; }
+  simpanCadanganDanHapus(ids, 'Hapus ' + ids.length + ' item yang dicentang?');
+}
+function pulihkanHapusRkas() {
+  if (!window._cadanganHapusRkas || !window._cadanganHapusRkas.length) return;
+  var dataPulih = window._cadanganHapusRkas.slice();
+  window._cadanganHapusRkas = [];
+  var batch = db.batch();
+  dataPulih.forEach(function(salinan) {
+    var refBaru = db.collection(getKolRkas()).doc();
+    batch.set(refBaru, salinan);
+  });
+  batch.commit().then(function() {
+    notif(dataPulih.length + ' item berhasil dipulihkan kembali ke RKAS!');
+  });
+}
+
 function kop() { return '<div class="kop"><h3>' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</h3><p style="font-size:.76rem;">NPSN: ' + (sek.npsn || '-') + ' | Alamat: ' + (sek.alamat || 'Toyidito / Pulubala') + ' | TA ' + (sek.tahun || '2027') + '</p></div>'; }
 function ttd3() { return '<div class="ttd3"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>' + (sek.kepsek || '................') + '</strong><br>NIP. ' + (sek.nipKepsek || '-') + '</div><div>Menyetujui,<br>Ketua Komite<br><br><br><br><strong>' + (sek.komite || '................') + '</strong></div><div>Bendahara BOSP<br><br><br><br><br><strong>' + (sek.bendahara || '................') + '</strong><br>NIP. ' + (sek.nipBendahara || '-') + '</div></div>'; }
 
