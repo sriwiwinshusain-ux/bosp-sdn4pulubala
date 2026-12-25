@@ -1256,7 +1256,7 @@ function renderRkas() {
       // Fungsi penentu Sub-Kelompok Belanja Barang & Jasa sesuai format ARKAS sekolah
     function getSubGrup522(kodeRek) {
           var k = (kodeRek || '').trim();
-      if (k === '5.1.02.01.01.0012' || k === '5.1.02.01.01.0030' || k === '5.1.02.01.01.0037' || k.endsWith('.0012') || k.endsWith('.0030') || k.endsWith('.0037')) {
+       if (k === '5.1.02.01.01.0012' || k === '5.1.02.01.01.0024' || k === '5.1.02.01.01.0030' || k === '5.1.02.01.01.0037' || k.endsWith('.0012') || k.endsWith('.0024') || k.endsWith('.0030') || k.endsWith('.0037')) {
         return { urut: 1, kode: '5.1.2.01', judul: 'Belanja Bahan Habis Pakai' };
       }
       if (k === '5.1.02.02.01.0059' || k === '5.1.02.02.01.0061' || k === '5.1.02.02.01.0060' || k === '5.1.02.02.01.0063') {
@@ -1275,15 +1275,15 @@ function renderRkas() {
       var html = '';
       daftarRek.forEach(function(rk) {
         var subList = Object.values(rk.subMap);
-              var wajibJabarkan = isPegawai || rk.kode.startsWith('5.2.') || rk.kode === '5.1.02.02.04.0123' || rk.kode.endsWith('.0123') || rk.kode === '5.1.02.02.01.0003' || rk.kode.endsWith('.0003');
-        if (!wajibJabarkan) {
-          var s0 = subList[0];
-          var satSama = subList.every(function(it) { return it.satuan.toLowerCase() === s0.satuan.toLowerCase() && it.harga === s0.harga; });
-          var totVol = subList.reduce(function(a, b) { return a + b.vol; }, 0);
+                    var wajibJabarkan = isPegawai || rk.kode.startsWith('5.2.') || rk.kode === '5.1.02.02.04.0123' || rk.kode.endsWith('.0123') || rk.kode.endsWith('.0003') || rk.kode === '5.1.02.01.01.0026';
+    if (!wajibJabarkan) {
+      var s0 = subList[0];
+      var totVol = subList.reduce(function(a, b) { return a + (Number(b.vol) || 0); }, 0);
+      var satSama = subList.length === 1 && s0 && s0.hrgSama && Math.round(totVol * s0.harga) === Math.round(rk.total);
 
-          var tampilVol = satSama ? totVol : 1;
-          var tampilSat = satSama ? s0.satuan : 'Tahun';
-          var tampilHrg = satSama ? rp(s0.harga) : rp(rk.total);
+      var tampilVol = satSama ? totVol : 1;
+      var tampilSat = satSama ? s0.satuan : 'Tahun';
+      var tampilHrg = satSama ? rp(s0.harga) : rp(rk.total);
 
                 var infoSalahRek = rk.salahRekInfo
         ? '<div style="color:#dc2626;font-size:.74rem;font-weight:700;margin-top:3px;cursor:pointer;text-decoration:underline;" onclick="perbaikiKodeRekRekap(\'' + encodeURIComponent(rk.namaUtama) + '\',\'' + rk.salahRekInfo.kodeBenar + '\')" title="Klik untuk menyeragamkan kode rekening semua item ini di Firebase">&#9888; Salah Kode Rek (' + rk.salahRekInfo.daftarSalah + ') &rarr; Seharusnya ' + rk.salahRekInfo.kodeBenar + ' (Klik untuk Perbaiki Semua)</div>'
@@ -1387,10 +1387,16 @@ html += '<td class="ctr">' + tampilVol + '</td>';
      if (!rk.salahRekInfo) rk.salahRekInfo = { kodeBenar: kodeSeharusnya, daftarSalah: kodeKey };
      else if (rk.salahRekInfo.daftarSalah.indexOf(kodeKey) === -1) rk.salahRekInfo.daftarSalah += ', ' + kodeKey;
    }
-        var labelSub = gabungSatuRek ? (x.barang || x.uraian || '-').trim() : namaKeg;
-        var satItem = (x.satuan || 'Paket').trim();
-        var hrgItem = Number(x.harga) || 0;
-        var subKunci = labelSub.toLowerCase();
+              var isCetakPenggandaan = (kodeSeharusnya === '5.1.02.01.01.0026' || kodeKey.endsWith('.0026'));
+      var brgRaw = (x.barang || x.uraian || '-').trim();
+      var labelSub = gabungSatuRek ? brgRaw : namaKeg;
+      if (isCetakPenggandaan) {
+        var bLow = (brgRaw + ' ' + namaKeg).toLowerCase();
+        labelSub = (bLow.indexOf('spanduk') !== -1 || bLow.indexOf('baliho') !== -1) ? 'Cetak Spanduk' : ((bLow.indexOf('penggandaan') !== -1 || bLow.indexOf('fotokopi') !== -1 || bLow.indexOf('soal') !== -1) ? 'Penggandaan Soal / Fotokopi' : brgRaw);
+      }
+      var satItem = (x.satuan || 'Paket').trim();
+      var hrgItem = Number(x.harga) || 0;
+      var subKunci = labelSub.toLowerCase();
 
         if (!rk.subMap[subKunci]) {
           rk.subMap[subKunci] = {
