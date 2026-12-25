@@ -1234,7 +1234,19 @@ function renderRkas() {
       bodySnp += '<td class="num">' + (st.t2 ? rp(st.t2) : 'Rp -') + '</td>';
       bodySnp += '</tr>';
 
-             // Sub-Kegiatan Berjenjang sesuai Standarnya (01.01, 01.02, ..., 05.01, 05.02, dst.)
+                    // Sub-Kegiatan Berjenjang sesuai Standarnya (01.01, 01.02, ..., 05.01, 05.02, dst.)
+        var urutanKegSnp = {};
+        st.subUrut.forEach(function(s, i) {
+          var kn = (s.kegiatan || '').trim().toLowerCase();
+          if (kn && urutanKegSnp[kn] === undefined) urutanKegSnp[kn] = i;
+        });
+        st.subUrut.sort(function(a, b) {
+          var ka = (a.kegiatan || '').trim().toLowerCase();
+          var kb = (b.kegiatan || '').trim().toLowerCase();
+          var posA = ka ? urutanKegSnp[ka] : 9999;
+          var posB = kb ? urutanKegSnp[kb] : 9999;
+          return posA - posB;
+        });
         var lastKegSnp = '';
         st.subUrut.forEach(function(sb, idxSub) {
           var kodeSub = kodeSt2 + '.' + String(idxSub + 1).padStart(2, '0');
