@@ -618,10 +618,11 @@ function renderIsianRkas() {
   var cols = new Array('Kode Rek', '<div style="min-width:190px;">SNP</div>', '<div style="min-width:240px;">Uraian Belanja</div>', 'Vol', 'Sat', 'Harga Satuan', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Total Tahap 1', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des', 'Total Tahap 2', 'Jumlah T1 & T2', 'Ket (Aksi)');
   var grupKeg = {};
   rkas.forEach(function(x) {
-          var stdKey = (x.standar || '').trim() || ((x.kodeKeg || '').substring(0, 2));
+     var stdKey = (x.standar || '').trim() || ((x.kodeKeg || '').substring(0, 2));
     var kegKey = (x.kegiatan || '').trim();
-    var key = kegKey ? (stdKey + '|KEG|' + kegKey.toLowerCase()) : (stdKey + '|REK|' + (x.kode || '-') + '|' + (x.uraian || 'Kegiatan'));
-    if (!grupKeg[key]) grupKeg[key] = { kode: x.kode || '-', uraian: x.uraian || 'Kegiatan', isKegInduk: !!kegKey, list: new Array() };
+    var kd6Key = (x.kodeKeg || '').trim();
+    var key = kegKey ? (stdKey + '|KEG|' + kegKey.toLowerCase()) : (kd6Key ? (stdKey + '|PROG|' + kd6Key) : (stdKey + '|REK|' + (x.kode || '-') + '|' + (x.uraian || 'Kegiatan')));
+    if (!grupKeg[key]) grupKeg[key] = { kode: x.kode || '-', uraian: x.uraian || 'Kegiatan', isKegInduk: !!(kegKey || kd6Key), list: new Array() };
     grupKeg[key].list.push(x);
   });
 
@@ -678,11 +679,11 @@ function renderIsianRkas() {
     ? '<span style="background:#fef08a;color:#92400e;border:1px solid #f59e0b;padding:1px 6px;border-radius:4px;font-size:.72rem;margin-left:6px;">&#9888; Standar salah (' + p2Cek + ')</span>'
     : '';
   var daftarIdGrup = g.list.map(function(it) { return it.docId; }).join(',');
-  var judulGrupHapus = g.isKegInduk ? g.list[0].kegiatan : g.uraian;
+    var judulGrupHapus = g.list[0].kegiatan || (contohKode6 ? 'Program ' + contohKode6 : g.uraian);
   rows += '<tr style="background:#e2e8f0;font-weight:700;">'
         + '<td>' + (g.isKegInduk ? '' : g.kode + ' ') + '<button type="button" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;" onclick="ubahKodeKeg6(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + lblKode6 + '</button></td>'
         + '<td style="font-size:.78rem;">' + stdTeks + '</td>'
-         + '<td colspan="4">' + (g.isKegInduk ? '<span style="color:#15803d;font-size:.86rem;">&#128193; Kegiatan: <b>' + g.list[0].kegiatan + '</b></span> (Total Kegiatan: ' + rp(subTot) + ')' + badgeStd : g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd) + ' <button type="button" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahNamaKeg(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + (g.list[0].kegiatan ? 'Ubah Kegiatan' : '+ Nama Kegiatan') + '</button>' + (g.isKegInduk ? ' <button type="button" style="border:1px solid #ea580c;background:#ffedd5;color:#c2410c;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:3px;" onclick="hapusNamaKegOnly(\'' + daftarIdGrup + '\',\'' + encodeURIComponent(g.list[0].kegiatan) + '\')" title="Hapus judul kegiatan ini saja tanpa menghapus rincian item">Hapus Judul</button>' : '') + '</td>'
+        + '<td colspan="4">' + (g.isKegInduk ? (g.list[0].kegiatan ? '<span style="color:#15803d;font-size:.86rem;">&#128193; Kegiatan: <b>' + g.list[0].kegiatan + '</b></span> (Total Kegiatan: ' + rp(subTot) + ')' : '<span style="color:#1e3a8a;font-size:.84rem;">&#128194; Program Kegiatan: <b>' + (contohKode6 || g.uraian) + '</b></span> (Total: ' + rp(subTot) + ')') + badgeStd : g.uraian + ' (Sub-Total: ' + rp(subTot) + ')' + badgeStd) + ' <button type="button" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:4px;" onclick="ubahNamaKeg(\'' + encodeURIComponent(g.kode) + '\',\'' + encodeURIComponent(g.uraian) + '\')">' + (g.list[0].kegiatan ? 'Ubah Kegiatan' : '+ Nama Kegiatan') + '</button>' + (g.list[0].kegiatan ? ' <button type="button" style="border:1px solid #ea580c;background:#ffedd5;color:#c2410c;padding:1px 6px;border-radius:4px;font-size:.72rem;cursor:pointer;margin-left:3px;" onclick="hapusNamaKegOnly(\'' + daftarIdGrup + '\',\'' + encodeURIComponent(g.list[0].kegiatan) + '\')" title="Hapus judul kegiatan ini saja tanpa menghapus rincian item">Hapus Judul</button>' : '') + '</td>'
         + subTdBln1
         + '<td class="num" style="background:#dbeafe;">' + (subT1 ? rp(subT1) : '-') + '</td>'
         + subTdBln2
