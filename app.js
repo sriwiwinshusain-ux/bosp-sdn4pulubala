@@ -2274,16 +2274,20 @@ var _idxBlnFilter = -1; // -1 = Semua Bulan (Jan-Des), 0..11 = Januari..Desember
 function bukaRekapStandarBulan(btn) {
   document.querySelectorAll('.m-btn').forEach(function(b) { b.classList.remove('active'); });
   if (btn) btn.classList.add('active');
-  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  var mainArea = document.getElementById('mainArea') || document.querySelector('.main') || document.body;
+  mainArea.querySelectorAll('.page, .pg, section[id^="p"]').forEach(function(p) {
+    p.classList.remove('active');
+    p.style.display = 'none';
+  });
   var pg = document.getElementById('pRekapStdBln');
   if (!pg) {
     pg = document.createElement('section');
     pg.id = 'pRekapStdBln';
-    pg.className = 'page';
-    var mainArea = document.getElementById('mainArea');
-    if (mainArea) mainArea.appendChild(pg);
+    pg.className = 'page active';
+    mainArea.appendChild(pg);
   }
   pg.classList.add('active');
+  pg.style.display = 'block';
   renderRekapStandarBulan();
 }
 
