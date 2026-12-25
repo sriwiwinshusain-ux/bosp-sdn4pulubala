@@ -2267,3 +2267,149 @@ if (typeof bukaPage === 'function') {
     return _bukaPageAsli(id, btn);
   };
 }
+// === HALAMAN 3B: REKAPITULASI RKAS PER STANDAR & PER BULAN ===
+var _thpRekapBln = 'awal';
+var _idxBlnFilter = -1; // -1 = Semua Bulan (Jan-Des), 0..11 = Januari..Desember
+
+function bukaRekapStandarBulan(btn) {
+  document.querySelectorAll('.m-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  var pg = document.getElementById('pRekapStdBln');
+  if (!pg) {
+    pg = document.createElement('section');
+    pg.id = 'pRekapStdBln';
+    pg.className = 'page';
+    var mainArea = document.getElementById('mainArea');
+    if (mainArea) mainArea.appendChild(pg);
+  }
+  pg.classList.add('active');
+  renderRekapStandarBulan();
+}
+
+function setFilterRekapBln(thp, blnIdx) {
+  if (thp !== null) _thpRekapBln = thp;
+  if (blnIdx !== null) _idxBlnFilter = blnIdx;
+  renderRekapStandarBulan();
+}
+
+function renderRekapStandarBulan() {
+  var pg = document.getElementById('pRekapStdBln');
+  if (!pg) return;
+  var namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var labelThp = { awal: 'RKAS AWAL', geser1: 'RKAS PERGESERAN TAHAP 1', geser2: 'RKAS PERGESERAN TAHAP 2', perubahan: 'RKAS PERUBAHAN' };
+  var dataSrc = (typeof rkasAll !== 'undefined' && rkasAll[_thpRekapBln]) ? rkasAll[_thpRekapBln] : (typeof rkas !== 'undefined' ? rkas : new Array());
+
+  var btnThpHtml = ['awal','geser1','geser2','perubahan'].map(function(k) {
+    var akt = (_thpRekapBln === k);
+    return '<button type="button" class="t-btn' + (akt ? ' active' : '') + '" onclick="setFilterRekapBln(\'' + k + '\',null)">' + labelThp[k] + '</button>';
+  }).join('');
+
+  var btnBlnHtml = '<button type="button" class="t-btn' + (_idxBlnFilter === -1 ? ' active' : '') + '" onclick="setFilterRekapBln(null,-1)">Semua Bulan (Jan–Des)</button>'
+    + namaBulan.map(function(nm, idx) {
+      return '<button type="button" class="t-btn' + (_idxBlnFilter === idx ? ' active' : '') + '" onclick="setFilterRekapBln(null,' + idx + ')">' + nm + '</button>';
+    }).join('');
+
+  var stdMaster = [
+    { no: '01', nama: 'Pengembangan Kompetensi Lulusan' },
+    { no: '02', nama: 'Pengembangan Standar Isi' },
+    { no: '03', nama: 'Pengembangan Standar Proses' },
+    { no: '04', nama: 'Pengembangan Pendidik dan Tenaga Kependidikan' },
+    { no: '05', nama: 'Pengembangan Standar Sarana dan Prasarana' },
+    { no: '06', nama: 'Pengembangan Standar Pengelolaan' },
+    { no: '07', nama: 'Pengembangan Standar Pembiayaan' },
+    { no: '08', nama: 'Pengembangan dan Implementasi Sistem Penilaian' }
+  ];
+
+  var mapStd = {};
+  stdMaster.forEach(function(s) {
+    mapStd[s.no] = { no: s.no, nama: s.nama, bln: new Array(0,0,0,0,0,0,0,0,0,0,0,0), total: 0, subMap: {} };
+  });
+
+  dataSrc.forEach(function(x) {
+    var noS = (typeof getNoStdItem === 'function') ? String(getNoStdItem(x)).padStart(2, '0') : '06';
+    if (!mapStd[noS]) mapStd[noS] = { no: noS, nama: x.standar || 'Standar ' + noS, bln: new Array(0,0,0,0,0,0,0,0,0,0,0,0), total: 0, subMap: {} };
+    var st = mapStd[noS];
+    var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
+    var itemBln = new Array(0,0,0,0,0,0,0,0,0,0,0,0);
+    if (bArr) {
+      for (var i = 0; i < 12; i++) itemBln[i] = Number(bArr[i]) || 0;
+    } else {
+      var idxDef = (x.bulanIdx !== undefined) ? Number(x.bulanIdx) : (Number(x.t2) > 0 ? 6 : 0);
+      itemBln[idxDef] = Number(x.total) || 0;
+    }
+    if (_idxBlnFilter >= 0 && itemBln[_idxBlnFilter] <= 0) return;
+
+    var nilaiTampil = (_idxBlnFilter >= 0) ? itemBln[_idxBlnFilter] : (Number(x.total) || 0);
+    st.total += nilaiTampil;
+    for (var m = 0; m < 12; m++) st.bln[m] += itemBln[m];
+
+    var keg = (x.kegiatan || '').trim();
+    var ur = (x.uraian || x.barang || '-').trim();
+    var kd = (x.kode || '-').trim();
+    var kSub = (keg + '||' + kd + '||' + ur).toLowerCase();
+    if (!st.subMap[kSub]) {
+      st.subMap[kSub] = { kode: kd, kegiatan: keg, uraian: ur, bln: new Array(0,0,0,0,0,0,0,0,0,0,0,0), total: 0 };
+    }
+    st.subMap[kSub].total += nilaiTampil;
+    for (var n = 0; n < 12; n++) st.subMap[kSub].bln[n] += itemBln[n];
+  });
+
+  var thead = '';
+  if (_idxBlnFilter === -1) {
+    thead = '<thead><tr><th>NO</th><th>KODE REK</th><th style="min-width:220px;">STANDAR / KEGIATAN / URAIAN</th>'
+      + namaBulan.map(function(nm) { return '<th>' + nm.substring(0,3).toUpperCase() + '</th>'; }).join('')
+      + '<th>JUMLAH (Rp)</th></tr></thead>';
+  } else {
+    thead = '<thead><tr><th>NO</th><th>KODE REK</th><th style="min-width:260px;">STANDAR / KEGIATAN / URAIAN</th><th>BULAN ' + namaBulan[_idxBlnFilter].toUpperCase() + ' (Rp)</th></tr></thead>';
+  }
+
+  var tbody = '';
+  var grandBln = new Array(0,0,0,0,0,0,0,0,0,0,0,0);
+  var grandTot = 0;
+
+  stdMaster.forEach(function(sm) {
+    var st = mapStd[sm.no];
+    grandTot += st.total;
+    for (var i = 0; i < 12; i++) grandBln[i] += st.bln[i];
+
+    tbody += '<tr style="font-weight:700;background:#848b53;color:#111;">';
+    tbody += '<td class="ctr">' + st.no + '</td><td></td><td>' + st.nama.toUpperCase() + '</td>';
+    if (_idxBlnFilter === -1) {
+      for (var b = 0; b < 12; b++) tbody += '<td class="num">' + (st.bln[b] ? rp(st.bln[b]) : '-') + '</td>';
+    }
+    tbody += '<td class="num">' + (st.total ? rp(st.total) : 'Rp -') + '</td></tr>';
+
+    var subs = Object.values(st.subMap);
+    var lastKeg = '';
+    subs.forEach(function(sb) {
+      if (sb.kegiatan && sb.kegiatan.toLowerCase() !== lastKeg) {
+        lastKeg = sb.kegiatan.toLowerCase();
+        var colSpanKeg = (_idxBlnFilter === -1) ? 14 : 2;
+        tbody += '<tr style="font-weight:700;background:#dcfce7;color:#15803d;"><td></td><td></td><td colspan="' + colSpanKeg + '">&#128193; KEGIATAN: ' + sb.kegiatan.toUpperCase() + '</td></tr>';
+      } else if (!sb.kegiatan) {
+        lastKeg = '';
+      }
+      tbody += '<tr style="background:#ffffff;"><td></td><td class="ctr" style="font-size:.76rem;">' + sb.kode + '</td>';
+      tbody += '<td style="' + (sb.kegiatan ? 'padding-left:16px;' : '') + '">' + (sb.kegiatan ? '&#9656; ' : '') + sb.uraian + '</td>';
+      if (_idxBlnFilter === -1) {
+        for (var j = 0; j < 12; j++) tbody += '<td class="num" style="font-size:.76rem;">' + (sb.bln[j] ? rp(sb.bln[j]) : '-') + '</td>';
+      }
+      tbody += '<td class="num" style="font-weight:600;">' + (sb.total ? rp(sb.total) : 'Rp -') + '</td></tr>';
+    });
+  });
+
+  tbody += '<tr style="font-weight:700;background:#1e3a8a;color:#fff;"><td colspan="3" class="ctr">TOTAL ANGGARAN KESELURUHAN</td>';
+  if (_idxBlnFilter === -1) {
+    for (var g = 0; g < 12; g++) tbody += '<td class="num">' + (grandBln[g] ? rp(grandBln[g]) : '-') + '</td>';
+  }
+  tbody += '<td class="num">' + rp(grandTot) + '</td></tr>';
+
+  var judulBln = (_idxBlnFilter === -1) ? 'JANUARI S.D. DESEMBER' : ('BULAN ' + namaBulan[_idxBlnFilter].toUpperCase());
+  pg.innerHTML = '<div class="box">'
+    + '<div class="sec">Pilih Dokumen Tahap RKAS</div><div class="tabs">' + btnThpHtml + '</div>'
+    + '<div class="sec">Filter Bulan Pelaksanaan</div><div class="tabs">' + btnBlnHtml + '</div>'
+    + '<div style="text-align:center;margin:14px 0 10px;"><h3 style="margin:0;font-size:1rem;">REKAPITULASI ANGGARAN PER STANDAR &amp; PER BULAN (' + labelThp[_thpRekapBln] + ')</h3><p style="margin:3px 0 0;font-size:.82rem;font-weight:700;color:#1e40af;">PERIODE: ' + judulBln + '</p></div>'
+    + '<div style="overflow-x:auto;"><table>' + thead + '<tbody>' + tbody + '</tbody></table></div>'
+    + '</div>';
+}
