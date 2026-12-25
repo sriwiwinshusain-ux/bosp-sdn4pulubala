@@ -1293,7 +1293,23 @@ function renderRkas() {
 
     var judulSnp = identitas.replace(judulDokRkas, 'REKAPITULASI ANGGARAN BERDASARKAN 8 STANDAR NASIONAL PENDIDIKAN (' + infoThp.nama + ')');
     var tabelSnp = '<div style="overflow-x:auto;"><table>' + theadSnp + '<tbody>' + bodySnp + '</tbody></table></div>';
-    cetakRkas.innerHTML = judulSnp + tabelSnp + ttd3();
+      var nmKomiteSnp = (sek.komite || 'YASIN MOPANGGA').toUpperCase();
+  var nmBendSnp = (sek.bendahara || 'SRI WIWIN S HUSAIN S.Pd').toUpperCase();
+  var nipBendSnp = sek.nipBend || '19830323 202221 2 030';
+  var nmKepsekSnp = (sek.kepsek || 'ANTON NAPU S.Pd').toUpperCase();
+  var nipKepsekSnp = sek.nipKepsek || '19670628 199504 1 001';
+  var nmVerifSnp = sek.verifikator || 'SRI KILAN PAKAYA, S.Pd.M.Pd';
+  var nipVerifSnp = sek.nipVerifikator || '198104272009012003';
+  var ttdSnp = '<div style="margin-top:24px;font-size:.82rem;">'
+    + '<div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:12px;">'
+    + '<div><br>Mengetahui,<br>Komite Sekolah<div style="height:60px;"></div><u><b>' + nmKomiteSnp + '</b></u></div>'
+    + '<div><br><br>Bendahara BOS<div style="height:60px;"></div><u><b>' + nmBendSnp + '</b></u><br>NIP. ' + nipBendSnp + '</div>'
+    + '<div>Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + tahunAnggaran + '<br><br>Kepala Sekolah<div style="height:60px;"></div><u><b>' + nmKepsekSnp + '</b></u><br>NIP. ' + nipKepsekSnp + '</div>'
+    + '</div>'
+    + '<div style="text-align:center;margin-top:22px;">Mengetahui,<br>Verifikator<div style="height:60px;"></div><u><b>' + nmVerifSnp + '</b></u><br>NIP. ' + nipVerifSnp + '</div>'
+    + '</div>';
+  cetakRkas.innerHTML = judulSnp + tabelSnp + ttdSnp;
+
     return;
   }
 
