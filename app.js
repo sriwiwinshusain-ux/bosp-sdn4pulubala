@@ -2330,8 +2330,23 @@ function renderRekapStandarBulan() {
     mapStd[s.no] = { no: s.no, nama: s.nama, bln: new Array(0,0,0,0,0,0,0,0,0,0,0,0), total: 0, subMap: {} };
   });
 
-  dataSrc.forEach(function(x) {
-    var noS = (typeof getNoStdItem === 'function') ? String(getNoStdItem(x)).padStart(2, '0') : '06';
+    dataSrc.forEach(function(x) {
+    var noS = '';
+    var kdKegStr = (x.kodeKeg || '').trim();
+    if (/^0[1-8]/.test(kdKegStr)) {
+      noS = kdKegStr.substring(0, 2);
+    } else {
+      var stLow = (x.standar || '').toLowerCase();
+      if (stLow.indexOf('lulusan') !== -1) noS = '01';
+      else if (stLow.indexOf('isi') !== -1) noS = '02';
+      else if (stLow.indexOf('proses') !== -1) noS = '03';
+      else if (stLow.indexOf('pendidik') !== -1 || stLow.indexOf('tenaga') !== -1) noS = '04';
+      else if (stLow.indexOf('sarana') !== -1 || stLow.indexOf('prasarana') !== -1) noS = '05';
+      else if (stLow.indexOf('pengelolaan') !== -1) noS = '06';
+      else if (stLow.indexOf('pembiayaan') !== -1) noS = '07';
+      else if (stLow.indexOf('penilaian') !== -1) noS = '08';
+      else noS = '06';
+    }
     if (!mapStd[noS]) mapStd[noS] = { no: noS, nama: x.standar || 'Standar ' + noS, bln: new Array(0,0,0,0,0,0,0,0,0,0,0,0), total: 0, subMap: {} };
     var st = mapStd[noS];
     var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
@@ -2374,6 +2389,7 @@ function renderRekapStandarBulan() {
 
   stdMaster.forEach(function(sm) {
     var st = mapStd[sm.no];
+    if (_idxBlnFilter >= 0 && st.total <= 0) return;
     grandTot += st.total;
     for (var i = 0; i < 12; i++) grandBln[i] += st.bln[i];
 
