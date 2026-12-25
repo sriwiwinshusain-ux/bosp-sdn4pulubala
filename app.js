@@ -2194,3 +2194,76 @@ function perbaikiKodeRekRekap(encNamaJenis, kodeBenar) {
     if (typeof renderRkas === 'function') renderRkas();
   });
 }
+// === SISTEM KEAMANAN 2 LAPIS (PIN AWAL + SANDI BENDAHARA DATA ISIAN) ===
+var PIN_AWAL_APP = '123456';       // Ganti angka PIN Awal Login di sini
+var SANDI_BENDAHARA = 'bosp2026';  // Ganti Sandi Khusus Bendahara (Data Isian) di sini
+var _bendaharaTerbuka = false;
+
+(function initKeamananApp() {
+  if (sessionStorage.getItem('simbosp_pin_ok') !== '1') {
+    var layarKunci = document.createElement('div');
+    layarKunci.id = 'layarKunciPinApp';
+    layarKunci.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#1d3124 0%,#1e40af 100%);display:flex;align-items:center;justify-content:center;padding:16px;';
+    layarKunci.innerHTML = '<div style="background:#ffffff;max-width:380px;width:100%;border-radius:14px;padding:28px 24px;box-shadow:0 20px 45px rgba(0,0,0,0.35);text-align:center;">'
+      + '<div style="width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#dbeafe;color:#1e40af;display:flex;align-items:center;justify-content:center;font-size:1.6rem;">&#128274;</div>'
+      + '<h3 style="margin:0 0 4px;color:#1e293b;font-size:1.15rem;">SIM-BOSP &amp; SPJ</h3>'
+      + '<p style="margin:0 0 18px;color:#64748b;font-size:.82rem;">SDN 4 Pulubala &bull; Masukkan PIN Akses Aplikasi</p>'
+      + '<input type="password" id="inpPinAwalApp" inputmode="numeric" placeholder="Masukkan PIN..." style="width:100%;padding:11px 14px;border:2px solid #cbd5e1;border-radius:8px;font-size:1.05rem;text-align:center;letter-spacing:4px;margin-bottom:10px;" onkeydown="if(event.key===\'Enter\') cekPinAwalApp()">'
+      + '<div id="msgPinErr" style="color:#dc2626;font-size:.78rem;min-height:18px;margin-bottom:10px;font-weight:600;"></div>'
+      + '<button type="button" onclick="cekPinAwalApp()" style="width:100%;padding:11px;border:none;border-radius:8px;background:#1e40af;color:#fff;font-weight:700;font-size:.92rem;cursor:pointer;">Buka Aplikasi</button>'
+      + '</div>';
+    document.body.appendChild(layarKunci);
+    setTimeout(function() {
+      var inp = document.getElementById('inpPinAwalApp');
+      if (inp) inp.focus();
+    }, 100);
+  }
+
+  var topBarAct = document.querySelector('.top-bar div:last-child');
+  if (topBarAct && !document.getElementById('btnKunciApp')) {
+    var btnLock = document.createElement('button');
+    btnLock.id = 'btnKunciApp';
+    btnLock.type = 'button';
+    btnLock.className = 'btn btn-dark';
+    btnLock.innerHTML = '&#128274; Kunci';
+    btnLock.title = 'Kunci kembali layar aplikasi';
+    btnLock.onclick = function() {
+      sessionStorage.removeItem('simbosp_pin_ok');
+      _bendaharaTerbuka = false;
+      location.reload();
+    };
+    topBarAct.appendChild(btnLock);
+  }
+})();
+
+function cekPinAwalApp() {
+  var inp = document.getElementById('inpPinAwalApp');
+  var err = document.getElementById('msgPinErr');
+  if (!inp) return;
+  if (inp.value.trim() === PIN_AWAL_APP) {
+    sessionStorage.setItem('simbosp_pin_ok', '1');
+    var lk = document.getElementById('layarKunciPinApp');
+    if (lk) lk.remove();
+  } else {
+    if (err) err.textContent = 'PIN salah! Silakan periksa kembali PIN Anda.';
+    inp.value = '';
+    inp.focus();
+  }
+}
+
+if (typeof bukaPage === 'function') {
+  var _bukaPageAsli = bukaPage;
+  bukaPage = function(id, btn) {
+    if (id === 'p2' && !_bendaharaTerbuka) {
+      var sandiIn = prompt('AREA KHUSUS BENDAHARA\nMasukkan Sandi Pengaman untuk membuka 2. Data Isian RKAS:');
+      if (sandiIn === null) return;
+      if (sandiIn.trim() !== SANDI_BENDAHARA) {
+        alert('Sandi Bendahara salah! Akses ke Data Isian RKAS ditolak.');
+        return;
+      }
+      _bendaharaTerbuka = true;
+      if (typeof notif === 'function') notif('Akses Bendahara dibuka!');
+    }
+    return _bukaPageAsli(id, btn);
+  };
+}
