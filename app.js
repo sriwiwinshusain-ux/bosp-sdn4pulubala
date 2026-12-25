@@ -1021,7 +1021,7 @@ function renderRkas() {
     + (infoThp.sumber ? '<button type="button" class="btn btn-teal" onclick="salinDariTahapSebelumnya()">&#128203; Salin Data dari ' + infoThp.namaSumber + '</button>' : '')
     + '<button type="button" class="btn btn-amber" onclick="bukaPage(\'p2\', document.getElementById(\'btnMenuIsian\'))">&#9998; Edit Rincian di Data Isian</button>'
     + '</div></div>';
-  var judulDokRkas = (tabRkas === 'rkas2') ? infoThp.judulDoc.replace(' (RKAS)', ' PERGESERAN') : infoThp.judulDoc;
+  var judulDokRkas = infoThp.judulDoc;
   var identitas = bannerP3 + '<div style="text-align:center;margin-bottom:10px;"><h4 style="margin:0;">' + judulDokRkas + '</h4><p style="font-size:.82rem;font-weight:700;margin:2px 0;">TAHUN ' + tahunAnggaran + '</p></div>';
   identitas += '<table style="width:auto;border:none;margin-bottom:10px;font-size:.8rem;">';
   identitas += '<tr><td style="border:none;padding:2px 12px 2px 0;font-weight:700;">Nama Sekolah</td><td style="border:none;padding:2px;">: ' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</td></tr>';
