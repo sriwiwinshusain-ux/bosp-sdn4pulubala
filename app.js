@@ -1341,28 +1341,31 @@ html += '<td class="ctr">' + tampilVol + '</td>';
           // Pisahkan setiap KEGIATAN yang berbeda meski KODE REKENING sama (kecuali Pegawai, Perjalanan Dinas, Ekstrakurikuler)
       var rekMap = {};
       items.forEach(function(x, idx) {
-             var kodeKey = (x.kode || '-').trim();
+                  var kodeKey = (x.kode || '-').trim();
       var urutItem = Number(x.id) || idx;
-      var gabungSatuRek = (g.kode === '5.2.1') || kodeKey.endsWith('.0123') || kodeKey.endsWith('.0003');
       var namaKeg = (x.uraian || x.barang || '-').trim();
-      var nmLow = namaKeg.toLowerCase();
-      var normaKeg = nmLow;
+      var nmLow = (namaKeg + ' ' + (x.barang || '')).toLowerCase();
+
+      var isPerjadin = (kodeKey === '5.1.02.04.01.0003' || kodeKey === '5.1.02.02.01.0003' || kodeKey.endsWith('.0003') || nmLow.indexOf('perjalanan dinas') !== -1 || nmLow.indexOf('transport') !== -1 || nmLow.indexOf('rekonsiliasi dana bos') !== -1);
+      var gabungSatuRek = (g.kode === '5.2.1') || kodeKey.endsWith('.0123') || isPerjadin;
+
+      var normaKeg = namaKeg.toLowerCase();
       if (nmLow.indexOf('alat tulis kantor') !== -1 || nmLow.indexOf('atk') !== -1) normaKeg = 'belanja alat tulis kantor (atk)';
       else if (nmLow.indexOf('internet') !== -1 || nmLow.indexOf('pulsa') !== -1 || nmLow.indexOf('kuota') !== -1) normaKeg = 'belanja jasa internet / pulsa data';
       else if (nmLow.indexOf('cetak') !== -1 || nmLow.indexOf('penggandaan') !== -1 || nmLow.indexOf('fotokopi') !== -1 || nmLow.indexOf('spanduk') !== -1) normaKeg = 'belanja cetak dan penggandaan';
-      else if (nmLow.indexOf('perjalanan dinas') !== -1 || nmLow.indexOf('transport') !== -1) normaKeg = 'belanja perjalanan dinas dalam daerah';
+      else if (isPerjadin) normaKeg = 'belanja perjalanan dinas dalam daerah';
       else if (nmLow.indexOf('kebersihan') !== -1) normaKeg = 'belanja alat/bahan untuk kegiatan kantor-bahan kebersihan';
       else if (nmLow.indexOf('obat') !== -1 || nmLow.indexOf('uks') !== -1) normaKeg = 'belanja obat-obatan';
       else if (nmLow.indexOf('listrik') !== -1) normaKeg = 'belanja tagihan listrik';
 
-      var kunciGrup = gabungSatuRek ? (kodeKey.endsWith('.0003') ? 'REK_PERJADIN' : kodeKey) : ('JENIS||' + normaKeg);
-      var namaInduk = (kodeKey === '5.1.02.02.01.0003' || kodeKey.endsWith('.0003') || normaKeg === 'belanja perjalanan dinas dalam daerah') ? 'Belanja Perjalanan Dinas Dalam Daerah' : namaKeg;
+      var kunciGrup = isPerjadin ? 'REK_PERJADIN' : (gabungSatuRek ? kodeKey : ('JENIS||' + normaKeg));
+      var namaInduk = isPerjadin ? 'Belanja Perjalanan Dinas Dalam Daerah' : namaKeg;
 
       var kodeSeharusnya = '';
       if (normaKeg === 'belanja jasa internet / pulsa data') kodeSeharusnya = '5.1.02.02.01.0059';
       else if (normaKeg === 'belanja cetak dan penggandaan') kodeSeharusnya = '5.1.02.01.01.0026';
       else if (normaKeg === 'belanja alat tulis kantor (atk)') kodeSeharusnya = '5.1.02.01.01.0024';
-      else if (normaKeg === 'belanja perjalanan dinas dalam daerah') kodeSeharusnya = '5.1.02.04.01.0003';
+      else if (isPerjadin) kodeSeharusnya = '5.1.02.04.01.0003';
 
       if (!rekMap[kunciGrup]) {
         rekMap[kunciGrup] = {
