@@ -2196,7 +2196,7 @@ function perbaikiKodeRekRekap(encNamaJenis, kodeBenar) {
 }
 // === SISTEM KEAMANAN 2 LAPIS (PIN AWAL + SANDI BENDAHARA DATA ISIAN) ===
 var PIN_AWAL_APP = '123456';       // Ganti angka PIN Awal Login di sini
-var SANDI_BENDAHARA = 'bosp2026';  // Ganti Sandi Khusus Bendahara (Data Isian) di sini
+var SANDI_BENDAHARA = 'willya23';  // Ganti Sandi Khusus Bendahara (Data Isian) di sini
 var _bendaharaTerbuka = false;
 
 (function initKeamananApp() {
