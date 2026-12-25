@@ -1927,3 +1927,32 @@ function eksporCSV() {
   a.click();
   document.body.removeChild(a);
 }
+function perbaikiKodeRekRekap(encNamaJenis, kodeBenar) {
+  var nm = decodeURIComponent(encNamaJenis).toLowerCase();
+  function cekJenisCocok(x) {
+    var u = ((x.uraian || '') + ' ' + (x.barang || '') + ' ' + (x.kegiatan || '')).toLowerCase();
+    if (nm.indexOf('internet') !== -1 || nm.indexOf('pulsa') !== -1) return (u.indexOf('internet') !== -1 || u.indexOf('pulsa') !== -1 || u.indexOf('kuota') !== -1);
+    if (nm.indexOf('cetak') !== -1 || nm.indexOf('penggandaan') !== -1) return (u.indexOf('cetak') !== -1 || u.indexOf('penggandaan') !== -1 || u.indexOf('fotokopi') !== -1 || u.indexOf('spanduk') !== -1);
+    if (nm.indexOf('alat tulis') !== -1 || nm.indexOf('atk') !== -1) return (u.indexOf('alat tulis') !== -1 || u.indexOf('atk') !== -1);
+    if (nm.indexOf('perjalanan dinas') !== -1) return (u.indexOf('perjalanan dinas') !== -1 || u.indexOf('transport') !== -1);
+    return false;
+  }
+  var daftarAktif = (typeof getDataRkasAktif === 'function') ? getDataRkasAktif() : rkas;
+  var cocok = daftarAktif.filter(function(x) {
+    return cekJenisCocok(x) && (x.kode || '').trim() !== kodeBenar;
+  });
+  if (!cocok.length) {
+    alert('Data di layar saat ini sudah sesuai atau sedang dimuat ulang.');
+    return;
+  }
+  if (!confirm('Perbaiki kode rekening ' + cocok.length + ' item "' + decodeURIComponent(encNamaJenis) + '" menjadi:\n' + kodeBenar + '?')) return;
+  var kolTarget = (typeof getKolRkasTab === 'function') ? getKolRkasTab() : getKolRkas();
+  var batch = db.batch();
+  cocok.forEach(function(item) {
+    batch.update(db.collection(kolTarget).doc(item.docId), { kode: kodeBenar });
+  });
+  batch.commit().then(function() {
+    notif(cocok.length + ' item berhasil diseragamkan ke kode ' + kodeBenar + '!');
+    if (typeof renderRkas === 'function') renderRkas();
+  });
+}
