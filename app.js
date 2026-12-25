@@ -1234,21 +1234,33 @@ function renderRkas() {
       bodySnp += '<td class="num">' + (st.t2 ? rp(st.t2) : 'Rp -') + '</td>';
       bodySnp += '</tr>';
 
-      // Sub-Kegiatan Berjenjang sesuai Standarnya (01.01, 01.02, ..., 05.01, 05.02, dst.)
-      st.subUrut.forEach(function(sb, idxSub) {
-        var kodeSub = kodeSt2 + '.' + String(idxSub + 1).padStart(2, '0');
-        if (sb.kegiatan) {
-          bodySnp += '<tr style="font-weight:700;background:#dbeafe;color:#1e3a8a;">';
-          bodySnp += '<td></td><td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
-          bodySnp += '<td style="font-size:.78rem;color:#334155;">' + st.nama + '</td>';
-          bodySnp += '<td colspan="7" style="min-width:230px;">KEGIATAN: ' + sb.kegiatan.toUpperCase() + '</td>';
-          bodySnp += '</tr>';
-        }
-        bodySnp += '<tr style="font-weight:700;background:#eff6ff;color:#1e40af;">';
-        bodySnp += '<td></td>';
-        bodySnp += '<td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
-        bodySnp += '<td style="font-size:.78rem;color:#334155;">' + st.nama + '</td>';
-        bodySnp += '<td style="min-width:230px;">' + sb.nama + '</td>';
+             // Sub-Kegiatan Berjenjang sesuai Standarnya (01.01, 01.02, ..., 05.01, 05.02, dst.)
+        var lastKegSnp = '';
+        st.subUrut.forEach(function(sb, idxSub) {
+          var kodeSub = kodeSt2 + '.' + String(idxSub + 1).padStart(2, '0');
+          var kegRaw = (sb.kegiatan || '').trim();
+          var kegNorm = kegRaw.toLowerCase();
+          if (kegRaw && kegNorm !== lastKegSnp) {
+            lastKegSnp = kegNorm;
+            var totKegIni = st.subUrut.filter(function(sItem) { return (sItem.kegiatan || '').trim().toLowerCase() === kegNorm; }).reduce(function(a, b) { return a + (b.total || 0); }, 0);
+            var t1KegIni = st.subUrut.filter(function(sItem) { return (sItem.kegiatan || '').trim().toLowerCase() === kegNorm; }).reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
+            var t2KegIni = st.subUrut.filter(function(sItem) { return (sItem.kegiatan || '').trim().toLowerCase() === kegNorm; }).reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
+            bodySnp += '<tr style="font-weight:700;background:#dcfce7;color:#15803d;">';
+            bodySnp += '<td></td><td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
+            bodySnp += '<td style="font-size:.78rem;color:#334155;">' + st.nama + '</td>';
+            bodySnp += '<td colspan="4" style="min-width:230px;color:#15803d;">&#128193; KEGIATAN: ' + kegRaw.toUpperCase() + '</td>';
+            bodySnp += '<td class="num" style="color:#15803d;">' + (totKegIni ? rp(totKegIni) : 'Rp -') + '</td>';
+            bodySnp += '<td class="num" style="color:#15803d;">' + (t1KegIni ? rp(t1KegIni) : 'Rp -') + '</td>';
+            bodySnp += '<td class="num" style="color:#15803d;">' + (t2KegIni ? rp(t2KegIni) : 'Rp -') + '</td>';
+            bodySnp += '</tr>';
+          } else if (!kegRaw) {
+            lastKegSnp = '';
+          }
+          bodySnp += '<tr style="font-weight:700;background:#eff6ff;color:#1e40af;">';
+          bodySnp += '<td></td>';
+          bodySnp += '<td class="ctr" style="font-size:.78rem;">' + kodeSub + '</td>';
+          bodySnp += '<td style="font-size:.78rem;color:#334155;">' + (kegRaw ? '' : st.nama) + '</td>';
+          bodySnp += '<td style="min-width:230px;' + (kegRaw ? 'padding-left:14px;' : '') + 'color:#1e40af;">' + (kegRaw ? '&#9656; ' : '') + sb.nama + '</td>';
         bodySnp += '<td class="ctr">' + (sb.ringkas ? '1' : '') + '</td>';
         bodySnp += '<td class="ctr">' + (sb.ringkas ? 'Tahun' : '') + '</td>';
         bodySnp += '<td class="num">' + (sb.ringkas && sb.total ? rp(sb.total) : '') + '</td>';
