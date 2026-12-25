@@ -1005,6 +1005,7 @@ function renderRkas() {
   var tot = rkas.reduce(function(a, b) { return a + (b.total || 0); }, 0);
   var totS1 = rkas.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
   var totS2 = rkas.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
+    var totSemua = tot;
   rkPagu.textContent = rp(sek.pagu);
   rkTotal.textContent = rp(tot);
   rkSisa.textContent = rp((sek.pagu || 0) - tot);
