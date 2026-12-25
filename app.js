@@ -2455,3 +2455,116 @@ function renderRekapStandarBulan() {
     + '<div style="overflow-x:auto;"><table>' + thead + '<tbody>' + tbody + '</tbody></table></div>'
     + '</div>';
 }
+// === PENGUNCI RKAS AWAL & PEMILIH DOKUMEN DI 2. DATA ISIAN RKAS ===
+var _rkasAwalTerkunci = localStorage.getItem('simbosp_awal_lock') === '1';
+
+function toggleKunciRkasAwal() {
+  if (!_rkasAwalTerkunci) {
+    if (!confirm('KUNCI PERMANEN DATA RKAS AWAL?\n\nSetelah dikunci, seluruh data RKAS Awal tidak dapat diubah, ditambah, atau dihapus saat Anda mengedit RKAS Pergeseran 1, Pergeseran 2, maupun Perubahan.')) return;
+    _rkasAwalTerkunci = true;
+    localStorage.setItem('simbosp_awal_lock', '1');
+    if (typeof notif === 'function') notif('RKAS Awal berhasil dikunci aman!');
+  } else {
+    var sandiBuka = prompt('RKAS AWAL SEDANG TERKUNCI\nMasukkan Sandi Bendahara jika benar-benar ingin membuka kunci RKAS Awal:');
+    if (sandiBuka === null) return;
+    if (sandiBuka.trim() !== (typeof SANDI_BENDAHARA !== 'undefined' ? SANDI_BENDAHARA : 'bosp2026')) {
+      alert('Sandi Bendahara salah! RKAS Awal tetap terkunci.');
+      return;
+    }
+    _rkasAwalTerkunci = false;
+    localStorage.setItem('simbosp_awal_lock', '0');
+    if (typeof notif === 'function') notif('Kunci RKAS Awal dibuka sementara.');
+  }
+  if (typeof perbaruiTampilanTahap === 'function') perbaruiTampilanTahap();
+  if (typeof renderIsianRkas === 'function') renderIsianRkas();
+}
+
+function gantiDokumenIsian(thpBaru) {
+  if (typeof tahapRkas !== 'undefined') tahapRkas = thpBaru;
+  if (typeof rkas !== 'undefined' && typeof rkasAll !== 'undefined') {
+    rkas = rkasAll[thpBaru] || new Array();
+  }
+  if (typeof perbaruiTampilanTahap === 'function') perbaruiTampilanTahap();
+  if (typeof renderIsianRkas === 'function') renderIsianRkas();
+}
+
+if (typeof salinDariTahapSebelumnya === 'function') {
+  var _salinAsli = salinDariTahapSebelumnya;
+  salinDariTahapSebelumnya = function() {
+    _rkasAwalTerkunci = true;
+    localStorage.setItem('simbosp_awal_lock', '1');
+    return _salinAsli();
+  };
+}
+
+if (typeof simpanRkas === 'function') {
+  var _simpanRkasAsli = simpanRkas;
+  simpanRkas = function(e) {
+    if (typeof tahapRkas !== 'undefined' && tahapRkas === 'awal' && _rkasAwalTerkunci) {
+      if (e) e.preventDefault();
+      alert('DATA RKAS AWAL SUDAH TERKUNCI!\n\nUntuk mengedit anggaran, silakan pilih dokumen RKAS Pergeseran Tahap 1, Pergeseran Tahap 2, atau Perubahan.');
+      return;
+    }
+    return _simpanRkasAsli(e);
+  };
+}
+
+if (typeof hapusRkas === 'function') {
+  var _hapusRkasAsli = hapusRkas;
+  hapusRkas = function(id) {
+    if (typeof tahapRkas !== 'undefined' && tahapRkas === 'awal' && _rkasAwalTerkunci) {
+      alert('DATA RKAS AWAL SUDAH TERKUNCI! Tidak dapat menghapus item pada RKAS Awal.');
+      return;
+    }
+    return _hapusRkasAsli(id);
+  };
+}
+
+if (typeof renderIsianRkas === 'function') {
+  var _renderIsianAsli = renderIsianRkas;
+  renderIsianRkas = function() {
+    _renderIsianAsli();
+    var p2 = document.getElementById('p2');
+    if (!p2) return;
+    var oldBar = document.getElementById('barKontrolDokIsian');
+    if (oldBar) oldBar.remove();
+
+    var thpAktif = (typeof tahapRkas !== 'undefined') ? tahapRkas : 'awal';
+    var terkunciIni = (thpAktif === 'awal' && _rkasAwalTerkunci);
+    var labelMap = {
+      awal: 'RKAS Awal' + (_rkasAwalTerkunci ? ' (Terkunci)' : ''),
+      geser1: 'Pergeseran Tahap 1',
+      geser2: 'Pergeseran Tahap 2',
+      perubahan: 'RKAS Perubahan'
+    };
+
+    var bar = document.createElement('div');
+    bar.id = 'barKontrolDokIsian';
+    bar.style.cssText = 'background:' + (terkunciIni ? '#fef2f2' : '#eff6ff') + ';border:2px solid ' + (terkunciIni ? '#dc2626' : '#2563eb') + ';border-radius:10px;padding:12px 14px;margin-bottom:14px;';
+    var btns = ['awal','geser1','geser2','perubahan'].map(function(k) {
+      var akt = (thpAktif === k);
+      return '<button type="button" class="t-btn' + (akt ? ' active' : '') + '" onclick="gantiDokumenIsian(\'' + k + '\')">' + labelMap[k] + '</button>';
+    }).join('');
+
+    bar.innerHTML = '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">'
+      + '<div style="font-weight:700;font-size:.88rem;color:' + (terkunciIni ? '#b91c1c' : '#1e40af') + ';">'
+      + (terkunciIni ? '&#128274; MODE BACA SAJA: DATA RKAS AWAL TERKUNCI (Aman tidak akan berubah saat edit Pergeseran)' : '&#9998; DOKUMEN YANG SEDANG DIEDIT: ' + labelMap[thpAktif].toUpperCase())
+      + '</div>'
+      + '<button type="button" onclick="toggleKunciRkasAwal()" style="border:none;border-radius:6px;padding:6px 12px;font-size:.78rem;font-weight:700;cursor:pointer;background:' + (_rkasAwalTerkunci ? '#16a34a' : '#dc2626') + ';color:#fff;">'
+      + (_rkasAwalTerkunci ? '&#128275; Buka Kunci RKAS Awal' : '&#128274; Kunci RKAS Awal Sekarang')
+      + '</button></div>'
+      + '<div class="tabs" style="margin:0;">' + btns + '</div>';
+
+    p2.insertBefore(bar, p2.firstChild);
+
+    if (terkunciIni) {
+      p2.querySelectorAll('form button[type="submit"], table button').forEach(function(b) {
+        if (b.id !== 'btnKunciApp') {
+          b.disabled = true;
+          b.style.opacity = '0.45';
+          b.style.cursor = 'not-allowed';
+        }
+      });
+    }
+  };
+}
