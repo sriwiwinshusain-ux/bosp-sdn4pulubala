@@ -1843,25 +1843,98 @@ function aturBuku() {
   gPajak.style.display = j.startsWith('pajak') ? 'block' : 'none';
 }
 
+function getSumberRkasBuku() {
+  if (typeof rkasAll !== 'undefined') {
+    if (rkasAll.perubahan && rkasAll.perubahan.length) return rkasAll.perubahan;
+    if (rkasAll.geser2 && rkasAll.geser2.length) return rkasAll.geser2;
+    if (rkasAll.geser1 && rkasAll.geser1.length) return rkasAll.geser1;
+    if (rkasAll.awal && rkasAll.awal.length) return rkasAll.awal;
+  }
+  return (typeof rkas !== 'undefined') ? rkas : new Array();
+}
+
 function isiDropRkas() {
+  if (!bRkas) return;
   var namaBln = new Array('Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');
-  bRkas.innerHTML = '<option value="">-- Pilih Item RKAS --</option>' + rkas.map(function(x) {
-    var idx = (x.bulanIdx !== undefined) ? x.bulanIdx : (x.t2 > 0 ? 6 : 0);
-    var bln = namaBln.at(idx) || 'Januari';
-    var nmBrg = x.barang ? (x.barang + ' — ') : '';
-    return '<option value="' + x.id + '">[' + bln + '] ' + nmBrg + x.uraian + ' (' + rp(x.total) + ')</option>';
+
+  // Pasang kotak filter Bulan & Pencarian Teks tepat di atas dropdown Item RKAS jika belum ada
+  var wrapFilter = document.getElementById('wrapFilterRkasBku');
+  if (!wrapFilter && bRkas.parentNode) {
+    wrapFilter = document.createElement('div');
+    wrapFilter.id = 'wrapFilterRkasBku';
+    wrapFilter.style.cssText = 'display:grid;grid-template-columns:145px 1fr;gap:6px;margin-bottom:6px;';
+    var optBln = '<option value="-1">Semua Bulan</option>' + namaBln.map(function(nm, idx) {
+      return '<option value="' + idx + '">' + nm + '</option>';
+    }).join('');
+    wrapFilter.innerHTML = '<select id="selBlnRkasBku" onchange="isiDropRkas()" style="padding:6px 8px;border:1px solid #94a3b8;border-radius:6px;font-size:.82rem;background:#f8fafc;font-weight:600;">' + optBln + '</select>'
+      + '<input type="text" id="cariTeksRkasBku" oninput="isiDropRkas()" placeholder="Ketik bulan atau nama belanja..." style="padding:6px 10px;border:1px solid #94a3b8;border-radius:6px;font-size:.82rem;">';
+    bRkas.parentNode.insertBefore(wrapFilter, bRkas);
+  }
+
+  var selBlnEl = document.getElementById('selBlnRkasBku');
+  var cariEl = document.getElementById('cariTeksRkasBku');
+  var blnDipilih = selBlnEl ? Number(selBlnEl.value) : -1;
+  var kataCari = cariEl ? cariEl.value.trim().toLowerCase() : '';
+
+  var srcRkas = getSumberRkasBuku();
+  var hasil = srcRkas.filter(function(x) {
+    var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
+    var adaDiBln = false;
+    var daftarBlnItem = new Array();
+
+    if (bArr) {
+      for (var i = 0; i < 12; i++) {
+        if ((Number(bArr[i]) || 0) > 0) {
+          daftarBlnItem.push(namaBln[i]);
+          if (blnDipilih === i) adaDiBln = true;
+        }
+      }
+    } else {
+      var idxDef = (x.bulanIdx !== undefined) ? Number(x.bulanIdx) : (Number(x.t2) > 0 ? 6 : 0);
+      daftarBlnItem.push(namaBln[idxDef] || 'Januari');
+      if (blnDipilih === idxDef) adaDiBln = true;
+    }
+
+    if (blnDipilih >= 0 && !adaDiBln) return false;
+
+    if (kataCari) {
+      var gabungTeks = (daftarBlnItem.join(' ') + ' ' + (x.kegiatan || '') + ' ' + (x.uraian || '') + ' ' + (x.barang || '') + ' ' + (x.kode || '')).toLowerCase();
+      if (gabungTeks.indexOf(kataCari) === -1) return false;
+    }
+    return true;
+  });
+
+  bRkas.innerHTML = '<option value="">-- Pilih Item RKAS (' + hasil.length + ' item ditemukan) --</option>' + hasil.map(function(x) {
+    var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
+    var labelBln = '';
+    var nominalBln = Number(x.total) || 0;
+    if (blnDipilih >= 0) {
+      labelBln = namaBln[blnDipilih];
+      nominalBln = bArr ? (Number(bArr[blnDipilih]) || 0) : (Number(x.total) || 0);
+    } else if (bArr) {
+      var blnAktif = new Array();
+      for (var j = 0; j < 12; j++) { if ((Number(bArr[j]) || 0) > 0) blnAktif.push(namaBln[j].substring(0, 3)); }
+      labelBln = blnAktif.join(', ') || 'Jan';
+    } else {
+      var idxD = (x.bulanIdx !== undefined) ? Number(x.bulanIdx) : (Number(x.t2) > 0 ? 6 : 0);
+      labelBln = namaBln[idxD] || 'Januari';
+    }
+    var nmBrg = x.barang ? (x.barang + ' - ') : '';
+    return '<option value="' + x.id + '" data-nom="' + nominalBln + '">[' + labelBln + '] ' + nmBrg + (x.uraian || '-') + ' (' + rp(nominalBln) + ')</option>';
   }).join('');
 }
 
 function pilihRkas() {
-  var it = rkas.find(function(x) { return x.id === Number(bRkas.value); });
+  var srcRkas = getSumberRkasBuku();
+  var it = srcRkas.find(function(x) { return String(x.id) === String(bRkas.value); });
   if (it) {
+    var optSel = bRkas.options[bRkas.selectedIndex];
+    var nomDipilih = (optSel && optSel.getAttribute('data-nom')) ? Number(optSel.getAttribute('data-nom')) : Number(it.total);
     var namaItem = it.barang ? (it.barang + ' (' + it.uraian + ')') : it.uraian;
     bUraian.value = namaItem + ' - ' + it.vol + ' ' + it.satuan;
-    bNominal.value = it.total;
+    bNominal.value = nomDipilih || it.total;
   }
 }
-
 
 function gantiBuku(t, b) {
   tabBuku = t;
