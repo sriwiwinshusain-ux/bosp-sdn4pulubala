@@ -2505,9 +2505,25 @@ function gantiSpjTab(id, b) {
 }
 
 function muatFoto(e) {
-  fotos = [];
-  Array.from(e.target.files).slice(0, 3).forEach(function(f) { var r = new FileReader(); r.onload = function(v) { fotos.push(v.target.result); }; r.readAsDataURL(f); });
-  notif('Foto siap dicetak!');
+  window._spjFotos = new Array();
+  var fileList = (e && e.target && e.target.files) ? e.target.files : ((e && e.files) ? e.files : null);
+  if (!fileList || fileList.length === 0) return;
+  var arrFiles = Array.from(fileList).slice(0, 3);
+  var selesai = 0;
+  arrFiles.forEach(function(f, idx) {
+    var r = new FileReader();
+    r.onload = function(v) {
+      window._spjFotos[idx] = v.target.result;
+      selesai++;
+      if (selesai === arrFiles.length) {
+        if (typeof notif === 'function') notif('Foto siap dicetak (' + selesai + ' foto)!');
+        if (typeof window.renderFotoDariDataIsian === 'function') {
+          window.renderFotoDariDataIsian(window._lastSelFotoDoc || '');
+        }
+      }
+    };
+    r.readAsDataURL(f);
+  });
 }
 
 function buatSpj(tp) {
@@ -2906,9 +2922,87 @@ function buatSpj(tp) {
 
     window.renderBaDariDataIsian(tp, '');
 
-  } else if (tp === 'foto') {
-    var im = fotos.map(function(s, i) { return '<div class="f-card"><img src="' + s + '"><p style="font-size:.75rem;">Foto ' + (i + 1) + ': ' + perlu + '</p></div>'; }).join('');
-    cetakSpj.innerHTML = kop() + '<h4 class="ctr">DOKUMENTASI FOTO</h4><p class="ctr">' + perlu + ' (' + tgl + ')</p><div class="f-grid">' + (im || 'Belum ada foto.') + '</div>' + ttd3();
+   } else if (tp === 'foto') {
+    window.renderFotoDariDataIsian = function(selDocId) {
+      window._lastSelFotoDoc = selDocId || '';
+      var listBelanjaFt = (typeof buku !== 'undefined' && Array.isArray(buku))
+        ? buku.filter(function(x) { return x.jenis === 'keluar'; }).sort(function(a, b) { return (a.tgl || '').localeCompare(b.tgl || ''); })
+        : new Array();
+
+      var dipilih = null;
+      if (selDocId && selDocId !== 'manual') {
+        dipilih = listBelanjaFt.find(function(x) { return String(x.docId || x.id) === String(selDocId); }) || null;
+      } else if (!selDocId && listBelanjaFt.length > 0) {
+        dipilih = listBelanjaFt[0];
+      }
+
+      var namaBlnFt = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
+      var fmtTglFt = function(tglStr) {
+        if (!tglStr) return '....................';
+        var p = tglStr.split('-');
+        if (p.length === 3) return Number(p[2]) + ' ' + (namaBlnFt[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+        return tglStr;
+      };
+
+      var fNo = dipilih ? (dipilih.bukti || '-') : (no || '-');
+      var fKeg = dipilih ? (dipilih.uraian || dipilih.kegiatan || '-') : (perlu || '-');
+      var fTgl = dipilih ? (dipilih.tertanggal || fmtTglFt(dipilih.tgl)) : fmtTglFt(tgl);
+      var fToko = dipilih ? (dipilih.namaToko || dipilih.penerima || '-') : (toko || '-');
+
+      var daftarFoto = (window._spjFotos && window._spjFotos.length > 0) ? window._spjFotos.filter(Boolean) : ((typeof fotos !== 'undefined' && Array.isArray(fotos)) ? fotos : new Array());
+
+      var gridFotoHtml = '';
+      if (daftarFoto.length > 0) {
+        var colStyle = daftarFoto.length === 1 ? '1fr' : (daftarFoto.length === 2 ? '1fr 1fr' : '1fr 1fr 1fr');
+        gridFotoHtml = '<div style="display:grid;grid-template-columns:' + colStyle + ';gap:14px;margin:14px 0;">'
+          + daftarFoto.map(function(srcImg, idx) {
+            return '<div style="border:1.5px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc;text-align:center;">'
+              + '<img src="' + srcImg + '" style="width:100%;max-height:260px;object-fit:contain;border-radius:4px;background:#ffffff;">'
+              + '<div style="font-size:.78rem;font-weight:700;color:#1e3a8a;margin-top:6px;">Dokumentasi ' + (idx + 1) + ' : ' + fKeg + '</div>'
+              + '</div>';
+          }).join('')
+          + '</div>';
+      } else {
+        gridFotoHtml = '<div style="border:2px dashed #94a3b8;border-radius:8px;padding:28px;text-align:center;color:#64748b;margin:14px 0;background:#f8fafc;">Belum ada foto dipilih. Silakan pilih file foto (JPG/PNG, maks. 3 foto) pada kotak <strong>Foto (Maks 3)</strong> di atas.</div>';
+      }
+
+      var optTrFt = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Gunakan Input Manual Form SPJ --</option>'
+        + listBelanjaFt.map(function(x, idx) {
+          var keyId = String(x.docId || x.id || idx);
+          var isSel = dipilih && String(dipilih.docId || dipilih.id) === keyId;
+          var label = (x.bukti || 'No-' + (idx + 1)) + ' | ' + (x.uraian || x.kegiatan || '-') + ' (' + (x.namaToko || '-') + ')';
+          return '<option value="' + keyId + '"' + (isSel ? ' selected' : '') + '>' + label + '</option>';
+        }).join('');
+
+      var barPilihFt = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
+        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Judul Kegiatan &amp; Tanggal dari Data Isian Pembukuan:</label>'
+        + '<select onchange="window.renderFotoDariDataIsian(this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrFt + '</select></div>'
+        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak Dokumentasi Foto</button>'
+        + '</div>';
+
+      var nmKepFt = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek : 'Anton Napu S.Pd';
+      var nipKepFt = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
+      var nmBendFt = (typeof sek !== 'undefined' && sek.bendahara) ? sek.bendahara : 'Sri Wiwin S Husain S.Pd';
+      var nipBendFt = (typeof sek !== 'undefined' && sek.nipBend) ? sek.nipBend : '19830323 202221 2 030';
+
+      var fotoCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;padding:16px 20px;background:#ffffff;font-family:Arial,sans-serif;color:#0f172a;">'
+        + '<div style="border-bottom:3px double #991b1b;padding-bottom:6px;margin-bottom:12px;">' + kop() + '</div>'
+        + '<div style="text-align:center;margin-bottom:10px;">'
+        + '<div style="font-size:1.08rem;font-weight:800;text-decoration:underline;letter-spacing:1px;color:#1e3a8a;">DOKUMENTASI KEGIATAN / BELANJA BARANG</div>'
+        + '<div style="font-size:.85rem;margin-top:4px;font-weight:700;">' + fKeg + '</div>'
+        + '<div style="font-size:.8rem;color:#475569;">No. Bukti: <strong>' + fNo + '</strong> | Penyedia/Toko: <strong>' + fToko + '</strong> | Tanggal: <strong>' + fTgl + '</strong></div>'
+        + '</div>'
+        + gridFotoHtml
+        + '<table style="width:100%;border:none;margin-top:18px;font-size:.84rem;"><tr>'
+        + '<td style="border:none;text-align:center;width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepFt + '</b></u><br>NIP. ' + nipKepFt + '</td>'
+        + '<td style="border:none;text-align:center;width:50%;">Pulubala, ' + fTgl + '<br>Bendahara BOSP<br><br><br><br><u><b>' + nmBendFt + '</b></u><br>NIP. ' + nipBendFt + '</td>'
+        + '</tr></table>'
+        + '</div>';
+
+      cetakSpj.innerHTML = barPilihFt + fotoCard;
+    };
+
+    window.renderFotoDariDataIsian('');
   } else if (tp === 'upah' || tp === 'hadir') {
     var krj = uKerja.value || 'Pemeliharaan', per = uPeriode.value || '-', jh = Number(uHari.value) || 6, pk = [], tu = 0;
     uData.value.trim().split('\n').forEach(function(l) {
