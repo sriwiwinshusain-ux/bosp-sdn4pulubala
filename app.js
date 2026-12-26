@@ -2593,4 +2593,72 @@ function eksporCSV() {
     var cloneTbl = tabelAktif.cloneNode(true);
     cloneTbl.querySelectorAll('.no-print').forEach(function(el) { el.remove(); });
 
-      
+          var trs = cloneTbl.querySelectorAll('tbody tr');
+    var isRkas10Kol = (trs.length > 0 && trs[0].cells.length === 10);
+
+    trs.forEach(function(tr) {
+      Array.from(tr.cells).forEach(function(td) {
+        var txt = (td.textContent || '').trim();
+        if (/^Rp\s*[\d\.]+$/i.test(txt)) {
+          var num = Number(txt.replace(/Rp/gi, '').replace(/\./g, '').trim());
+          if (!isNaN(num)) {
+            td.textContent = num;
+            td.setAttribute('style', (td.getAttribute('style') || '') + ';mso-number-format:"\\#\\,\\#\\#0";text-align:right;');
+          }
+        }
+      });
+    });
+
+    var jmlKol = isRkas10Kol ? 10 : (trs.length > 0 ? trs[0].cells.length : 9);
+    var theadEl = cloneTbl.querySelector('thead');
+    if (!theadEl) {
+      theadEl = document.createElement('thead');
+      cloneTbl.insertBefore(theadEl, cloneTbl.firstChild);
+    }
+    var judulRows = '<tr><td colspan="' + jmlKol + '" style="border:none;font-weight:bold;font-size:12pt;text-align:center;">RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ' + thpNm + ')</td></tr>'
+      + '<tr><td colspan="' + jmlKol + '" style="border:none;font-weight:bold;text-align:center;">' + nmSekolah.toUpperCase() + ' - TAHUN ANGGARAN ' + thnAng + '</td></tr>'
+      + '<tr><td colspan="' + jmlKol + '" style="border:none;"></td></tr>';
+    theadEl.innerHTML = judulRows + theadEl.innerHTML;
+
+    // Tambahkan Datum / Tanda Tangan Lengkap di Bawah Tabel Excel
+    var nmKomite = (typeof sek !== 'undefined' && sek.komite) ? sek.komite.toUpperCase() : 'YASIN MOPANGGA';
+    var nmBend = (typeof sek !== 'undefined' && sek.bendahara) ? sek.bendahara.toUpperCase() : 'SRI WIWIN S HUSAIN S.Pd';
+    var nipBend = (typeof sek !== 'undefined' && sek.nipBend) ? sek.nipBend : '19830323 202221 2 030';
+    var nmKepsek = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek.toUpperCase() : 'ANTON NAPU S.Pd';
+    var nipKepsek = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
+    var nmVerif = (typeof sek !== 'undefined' && sek.verifikator) ? sek.verifikator : 'SRI KILAN PAKAYA, S.Pd.M.Pd';
+    var nipVerif = (typeof sek !== 'undefined' && sek.nipVerifikator) ? sek.nipVerifikator : '198104272009012003';
+
+    var cKiri = Math.max(2, Math.floor(jmlKol / 3));
+    var cTengah = Math.max(2, Math.floor(jmlKol / 3));
+    var cKanan = Math.max(2, jmlKol - cKiri - cTengah);
+
+    var ttdHtml = '<table style="margin-top:18px;border:none;font-family:Arial,sans-serif;font-size:10pt;">'
+      + '<tr><td colspan="' + jmlKol + '" style="border:none;height:14px;"></td></tr>'
+      + '<tr>'
+      + '<td colspan="' + cKiri + '" style="border:none;text-align:center;">Mengetahui,<br>Komite Sekolah<br><br><br><br><u><b>' + nmKomite + '</b></u></td>'
+      + '<td colspan="' + cTengah + '" style="border:none;text-align:center;"><br>Bendahara BOS<br><br><br><br><u><b>' + nmBend + '</b></u><br>NIP. ' + nipBend + '</td>'
+      + '<td colspan="' + cKanan + '" style="border:none;text-align:center;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + thnAng + '<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepsek + '</b></u><br>NIP. ' + nipKepsek + '</td>'
+      + '</tr>'
+      + '<tr><td colspan="' + jmlKol + '" style="border:none;height:16px;"></td></tr>'
+      + '<tr><td colspan="' + jmlKol + '" style="border:none;text-align:center;">Mengetahui,<br>Verifikator<br><br><br><br><u><b>' + nmVerif + '</b></u><br>NIP. ' + nipVerif + '</td></tr>'
+      + '</table>';
+
+    var excelHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">'
+      + '<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;}th,td{border:1px solid #333;padding:5px 7px;}th{background:#dbeafe;font-weight:bold;text-align:center;}</style></head>'
+      + '<body>' + cloneTbl.outerHTML + ttdHtml + '</body></html>';
+
+    var blob = new Blob(['\ufeff', excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'RKAS_' + thpNm + '_' + nmSekolah.replace(/\s+/g, '_') + '_' + thnAng + '.xls';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    if (typeof notif === 'function') notif('File Excel (.xls) lengkap dengan datum berhasil diunduh!');
+    return;
+  }
+}
+
