@@ -2248,8 +2248,8 @@ function renderBuku() {
       if (items2.length === 0) {
         var defSub = getSubJenisReal(gKey, '');
         if (defSub.kode) {
-          g.subs[defSub.urut + '||' + defSub.kode] = { urut: defSub.urut, kode: defSub.kode, nama: defSub.judul, pagu: 0, lalu: 0, ini: 0, items: {}, itemOrder: new Array() };
-        }
+       grupMeta[gKey].subs[defSub.urut + '||' + defSub.kode] = { urut: defSub.urut, kode: defSub.kode, nama: defSub.judul, pagu: 0, lalu: 0, ini: 0, items: {}, itemOrder: new Array() };
+     }
         return;
       }
 
