@@ -2825,18 +2825,28 @@ function isiDropRkasMasterIsian() {
     var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
     var nom = (blnF >= 0 && bArr) ? (Number(bArr[blnF]) || 0) : (Number(x.total) || 0);
     var nmKeg = (x.kegiatan || x.uraian || '-').trim();
-    return '<option value="' + x.id + '" data-nom="' + nom + '">' + nmKeg + ' (' + rp(nom) + ')</option>';
+    return '<option value="' + x.id + '" data-nom="' + nom + '">' + nmKeg + '</option>';
   }).join('');
+
+  var elPagu = document.getElementById('diPaguRkas');
+  if (elPagu) elPagu.value = 'Rp 0';
 }
 
 function pilihKegiatanMasterIsian() {
   var sel = document.getElementById('diRkasSel');
-  if (!sel || !sel.value) return;
+  if (!sel || !sel.value) {
+    var elPagu0 = document.getElementById('diPaguRkas');
+    if (elPagu0) elPagu0.value = 'Rp 0';
+    return;
+  }
   var src = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : (typeof rkas !== 'undefined' ? rkas : new Array());
   var it = src.find(function(x) { return String(x.id) === String(sel.value); });
   if (!it) return;
   var opt = sel.options[sel.selectedIndex];
   var nom = (opt && opt.getAttribute('data-nom')) ? Number(opt.getAttribute('data-nom')) : Number(it.total);
+
+  var elPagu = document.getElementById('diPaguRkas');
+  if (elPagu) elPagu.value = rp(nom);
 
   var elKd = document.getElementById('diKodeRek');
   var elKel = document.getElementById('diKelompok');
@@ -2848,7 +2858,7 @@ function pilihKegiatanMasterIsian() {
     elKel.value = klp;
   }
   if (elKeg) elKeg.value = (it.kegiatan || it.uraian || '').trim();
-  if (elJml && !elJml.value) elJml.value = nom || '';
+  if (elJml) elJml.value = nom || '';
 }
 
 function simpanDataIsianPembukuan(e) {
@@ -2977,11 +2987,12 @@ if (typeof renderBuku === 'function') {
         + '<div><label style="font-size:.78rem;font-weight:600;">Tanggal</label><input type="date" id="diTgl" required style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">No. Bukti</label><input type="text" id="diBukti" placeholder="3 /Bos/T.I/2026" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Transaksi</label><select id="diJenis" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana BOS</option><option value="tarik">Tarik Tunai dari Bank</option><option value="pajak_pungut">Pungut Pajak</option><option value="pajak_setor">Setor Pajak</option></select></div>'
-        + '<div><label style="font-size:.78rem;font-weight:600;">Jalur Kas</label><select id="diMetode" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="tunai">Kas Tunai</option><option value="bank">Rekening Bank</option></select></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Jalur Kas</label><select id="diMetode" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="bank">Rekening Bank (Non-Tunai)</option><option value="tunai">Kas Tunai</option></select></div>'
         + '</div>'
-        + '<div style="display:grid;grid-template-columns:180px 1fr;gap:10px;margin-bottom:10px;">'
+                + '<div style="display:grid;grid-template-columns:170px 1fr 180px;gap:10px;margin-bottom:10px;">'
         + '<div><label style="font-size:.78rem;font-weight:600;">Filter Bulan RKAS</label><select id="diFilterBln" onchange="isiDropRkasMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;">' + optBlnF + '</select></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Pilih Nama Kegiatan RKAS</label><select id="diRkasSel" onchange="pilihKegiatanMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></select></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;color:#1e40af;">Pagu RKAS (Rp)</label><input type="text" id="diPaguRkas" value="Rp 0" readonly style="width:100%;padding:6px;border:1px solid #93c5fd;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-weight:700;text-align:right;"></div>'
         + '</div>'
         + '<div style="display:grid;grid-template-columns:160px 210px 1fr;gap:10px;margin-bottom:10px;">'
         + '<div><label style="font-size:.78rem;font-weight:600;">Kode Rekening</label><input type="text" id="diKodeRek" placeholder="5.1.02..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
