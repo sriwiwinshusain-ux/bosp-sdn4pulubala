@@ -2504,23 +2504,68 @@ function gantiSpjTab(id, b) {
   document.getElementById(id).style.display = 'block'; b.classList.add('active');
 }
 
-function muatFoto(e) {
+window.getMapFotoSpj = function() {
+  try {
+    return JSON.parse(localStorage.getItem('spj_foto_per_transaksi_v1') || '{}');
+  } catch (err) {
+    return {};
+  }
+};
+
+window.simpanMapFotoSpj = function(mapObj) {
+  try {
+    localStorage.setItem('spj_foto_per_transaksi_v1', JSON.stringify(mapObj));
+  } catch (err) {
+    if (typeof notif === 'function') notif('Penyimpanan browser penuh, coba hapus foto lama yang tidak dipakai.');
+  }
+};
+
+window.hapusFotoTransaksiIni = function(kunciTr) {
+  var m = window.getMapFotoSpj();
+  delete m[kunciTr];
+  window.simpanMapFotoSpj(m);
   window._spjFotos = new Array();
+  if (typeof notif === 'function') notif('Foto untuk transaksi ini dihapus.');
+  if (typeof window.renderFotoDariDataIsian === 'function') {
+    window.renderFotoDariDataIsian(window._lastSelFotoDoc || '');
+  }
+};
+
+function muatFoto(e) {
   var fileList = (e && e.target && e.target.files) ? e.target.files : ((e && e.files) ? e.files : null);
   if (!fileList || fileList.length === 0) return;
   var arrFiles = Array.from(fileList).slice(0, 3);
+  var hasilKompres = new Array();
   var selesai = 0;
+
   arrFiles.forEach(function(f, idx) {
     var r = new FileReader();
     r.onload = function(v) {
-      window._spjFotos[idx] = v.target.result;
-      selesai++;
-      if (selesai === arrFiles.length) {
-        if (typeof notif === 'function') notif('Foto siap dicetak (' + selesai + ' foto)!');
-        if (typeof window.renderFotoDariDataIsian === 'function') {
-          window.renderFotoDariDataIsian(window._lastSelFotoDoc || '');
+      var img = new Image();
+      img.onload = function() {
+        var maxW = 800;
+        var scale = img.width > maxW ? (maxW / img.width) : 1;
+        var cvs = document.createElement('canvas');
+        cvs.width = Math.round(img.width * scale);
+        cvs.height = Math.round(img.height * scale);
+        var ctx = cvs.getContext('2d');
+        ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+        hasilKompres[idx] = cvs.toDataURL('image/jpeg', 0.72);
+        selesai++;
+        if (selesai === arrFiles.length) {
+          var bersih = hasilKompres.filter(Boolean);
+          window._spjFotos = bersih;
+          var kunciAktif = window._lastSelFotoDoc || 'default';
+          var m = window.getMapFotoSpj();
+          m[kunciAktif] = bersih;
+          window.simpanMapFotoSpj(m);
+          if (typeof notif === 'function') notif('Tersimpan permanen (' + bersih.length + ' foto) untuk transaksi ini!');
+          if (typeof window.renderFotoDariDataIsian === 'function') {
+            window.renderFotoDariDataIsian(kunciAktif);
+          }
         }
-      }
+      };
+      img.src = v.target.result;
     };
     r.readAsDataURL(f);
   });
@@ -2949,7 +2994,10 @@ function buatSpj(tp) {
       var fTgl = dipilih ? (dipilih.tertanggal || fmtTglFt(dipilih.tgl)) : fmtTglFt(tgl);
       var fToko = dipilih ? (dipilih.namaToko || dipilih.penerima || '-') : (toko || '-');
 
-      var daftarFoto = (window._spjFotos && window._spjFotos.length > 0) ? window._spjFotos.filter(Boolean) : ((typeof fotos !== 'undefined' && Array.isArray(fotos)) ? fotos : new Array());
+            var kunciFotoAktif = dipilih ? String(dipilih.docId || dipilih.id) : (selDocId || 'default');
+      window._lastSelFotoDoc = kunciFotoAktif;
+      var mapFotoTersimpan = (typeof window.getMapFotoSpj === 'function') ? window.getMapFotoSpj() : {};
+      var daftarFoto = (mapFotoTersimpan[kunciFotoAktif] && mapFotoTersimpan[kunciFotoAktif].length > 0) ? mapFotoTersimpan[kunciFotoAktif] : new Array();
 
       var gridFotoHtml = '';
       if (daftarFoto.length > 0) {
@@ -2977,6 +3025,7 @@ function buatSpj(tp) {
       var barPilihFt = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
         + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Judul Kegiatan &amp; Tanggal dari Data Isian Pembukuan:</label>'
         + '<select onchange="window.renderFotoDariDataIsian(this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrFt + '</select></div>'
+                + (daftarFoto.length > 0 ? '<button type="button" class="btn" onclick="window.hapusFotoTransaksiIni(\'' + kunciFotoAktif + '\')" style="background:#dc2626;color:#ffffff;border:none;padding:8px 12px;border-radius:7px;font-weight:700;">&#128465; Hapus Foto Ini</button>' : '')
         + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak Dokumentasi Foto</button>'
         + '</div>';
 
