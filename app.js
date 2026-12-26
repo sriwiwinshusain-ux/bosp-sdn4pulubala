@@ -2201,30 +2201,39 @@ function renderBuku() {
       '5.2.3': { no: '3', kode: '5.2.3', nama: 'Belanja Modal', pagu: 0, lalu: 0, ini: 0, subs: {} }
     };
 
-    var mapNamaSub = {
-      '5.1.02.01': 'Belanja Bahan Habis Pakai',
-      '5.1.02.02': 'Belanja Jasa',
-      '5.1.02.03': 'Belanja Pemeliharaan',
-      '5.1.02.04': 'Belanja Perjalanan Dinas',
-      '5.1.01': 'Belanja Pegawai / Honorarium',
-      '5.2.02': 'Belanja Modal Peralatan dan Mesin',
-      '5.2.05': 'Belanja Modal Aset Tetap Lainnya'
+        var deteksiSubRkas = function(kdNorm) {
+      if (kdNorm.startsWith('5.1.01') || kdNorm.startsWith('5.2.1')) {
+        return { gKey: '5.2.1', subKode: '5.2.1.1', subNama: 'Belanja Pegawai Dana Bos' };
+      }
+      if (kdNorm.startsWith('5.2.0') || kdNorm.startsWith('5.2.3')) {
+        return { gKey: '5.2.3', subKode: '5.2.3.01', subNama: 'Belanja Modal Dana Bos' };
+      }
+      if (kdNorm === '5.1.02.01.01.0026') {
+        return { gKey: '5.2.2', subKode: '5.2.2.06', subNama: 'Belanja Cetak dan Penggandaan' };
+      }
+      if (kdNorm.startsWith('5.1.02.01')) {
+        return { gKey: '5.2.2', subKode: '5.1.2.01', subNama: 'Belanja Bahan Habis Pakai' };
+      }
+      if (kdNorm.startsWith('5.1.02.02')) {
+        return { gKey: '5.2.2', subKode: '5.2.2.03', subNama: 'Belanja Jasa Kantor' };
+      }
+      if (kdNorm.startsWith('5.1.02.03')) {
+        return { gKey: '5.2.2', subKode: '5.2.2.08', subNama: 'Belanja Pemeliharaan' };
+      }
+      if (kdNorm.startsWith('5.1.02.04')) {
+        return { gKey: '5.2.2', subKode: '5.2.2.15', subNama: 'Belanja Perjalanan Dinas' };
+      }
+      return { gKey: '5.2.2', subKode: '5.2.2.99', subNama: 'Belanja Barang dan Jasa Lainnya' };
     };
 
     var pastikanNode = function(kdRek, nmRek) {
-      var kd = (kdRek || '').trim() || '5.1.02.01.01.0001';
-      var gKey = '5.2.2';
-      if (kd.startsWith('5.1.01') || kd.startsWith('5.2.1')) gKey = '5.2.1';
-      else if (kd.startsWith('5.2.0') || kd.startsWith('5.2.3')) gKey = '5.2.3';
-      var g = grupMeta[gKey];
-
-      var parts = kd.split('.');
-      var subKode = parts.length >= 3 ? (parts[0] + '.' + parts[1] + '.' + parts[2]) : gKey;
-      var subNama = mapNamaSub[subKode] || ('Sub ' + g.nama);
-      if (!g.subs[subKode]) {
-        g.subs[subKode] = { kode: subKode, nama: subNama, pagu: 0, lalu: 0, ini: 0, items: {} };
+      var kd = (kdRek || '').trim().replace(/^5\.1\.0\.2\./, '5.1.02.') || '5.1.02.01.01.0024';
+      var info = deteksiSubRkas(kd);
+      var g = grupMeta[info.gKey];
+      if (!g.subs[info.subKode]) {
+        g.subs[info.subKode] = { kode: info.subKode, nama: info.subNama, pagu: 0, lalu: 0, ini: 0, items: {} };
       }
-      var sb = g.subs[subKode];
+      var sb = g.subs[info.subKode];
       if (!sb.items[kd]) {
         sb.items[kd] = { kode: kd, nama: (nmRek || kd), pagu: 0, lalu: 0, ini: 0 };
       }
@@ -2305,7 +2314,7 @@ function renderBuku() {
     var theadReal = '<thead>'
       + '<tr><th rowspan="2" style="width:36px;">NO.</th><th rowspan="2" style="width:135px;">KODE REKENING</th><th rowspan="2">KEGIATAN</th><th rowspan="2" style="width:115px;">Anggaran Induk</th><th colspan="3">Realisasi</th><th rowspan="2" style="width:115px;">Lebih Kurang</th><th rowspan="2" style="width:65px;">KET</th></tr>'
       + '<tr><th style="width:115px;">Realisasi s.d bulan lalu</th><th style="width:115px;">' + namaBlnReal[selBlnReal] + '</th><th style="width:115px;">Total</th></tr>'
-      + '<tr style="background:#111827;color:#ffffff;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>'
+      + '<tr><th class="ctr" style="background:#111827;color:#ffffff;">1</th><th class="ctr" style="background:#111827;color:#ffffff;">2</th><th class="ctr" style="background:#111827;color:#ffffff;">3</th><th class="ctr" style="background:#111827;color:#ffffff;">4</th><th class="ctr" style="background:#111827;color:#ffffff;">5</th><th class="ctr" style="background:#111827;color:#ffffff;">6</th><th class="ctr" style="background:#111827;color:#ffffff;">7</th><th class="ctr" style="background:#111827;color:#ffffff;">8</th><th class="ctr" style="background:#111827;color:#ffffff;">9</th></tr>'
       + '</thead>';
 
     var nmBendR = (typeof sek !== 'undefined' && sek.bendahara) ? sek.bendahara.toUpperCase() : 'SRI WIWIN S HUSAIN S.Pd';
