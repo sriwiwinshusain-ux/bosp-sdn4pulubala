@@ -2018,9 +2018,9 @@ function renderBuku() {
       trBkuGabung.push(mapBkuGabung[grpKey]);
     }
     var g = mapBkuGabung[grpKey];
-    if (t.jenis === 'masuk' || t.jenis === 'pajak_pungut') {
+        if (t.jenis === 'masuk' || t.jenis === 'pajak_pungut' || t.jenis === 'bunga_bank') {
       g.debit += (Number(t.nominal) || 0);
-    } else if (t.jenis === 'keluar' || t.jenis === 'pajak_setor') {
+    } else if (t.jenis === 'keluar' || t.jenis === 'pajak_setor' || t.jenis === 'admin_bank') {
       g.kredit += (Number(t.nominal) || 0);
     }
       });
@@ -2154,9 +2154,103 @@ function renderBuku() {
     var ttdPajak = '<div class="ttd2" style="margin-top:24px;"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong><u>' + (sek.kepsek || 'ANTON NAPU S.Pd') + '</u></strong><br>NIP. ' + (sek.nipKepsek || '19670628 199504 1 001') + '</div><div>Pulubala, ' + blnJudul + ' ' + thnAktif + '<br>Bendahara BOS<br><br><br><br><strong><u>' + (sek.bendahara || 'SRI WIWIN S. HUSAIN S.Pd') + '</u></strong><br>NIP. ' + (sek.nipBendahara || '19830323 202221 2 030') + '</div></div>';
 
     cetakBuku.innerHTML = filterBar + kopPajak + '<div style="overflow-x:auto;"><table>' + theadPajak + '<tbody>' + rows + '</tbody></table></div>' + ttdPajak;
-  } else if (tabBuku === 'bank') {
-    var s = 0, r = urut.filter(function(t) { return t.metode === 'bank' || t.jenis === 'tarik'; }).map(function(t) { var d = t.jenis === 'masuk' ? t.nominal : 0, k = (t.jenis === 'keluar' || t.jenis === 'tarik') ? t.nominal : 0; s += (d - k); return '<tr><td>' + t.tgl + '</td><td>' + t.bukti + '</td><td>' + t.uraian + '</td><td class="num">' + (d ? rp(d) : '-') + '</td><td class="num">' + (k ? rp(k) : '-') + '</td><td class="num"><strong>' + rp(s) + '</strong></td></tr>'; }).join('');
-    cetakBuku.innerHTML = kop() + '<h4 class="ctr">BUKU PEMBANTU BANK</h4>' + buatTabel(['Tanggal','Bukti','Uraian','Terima','Keluar','Saldo Bank'], r || '<tr><td colspan="6" class="ctr">Belum ada mutasi bank.</td></tr>') + ttd3();
+   } else if (tabBuku === 'bank') {
+    var namaBlnBank = new Array('JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER');
+    var selBlnBank = (typeof bkuBulan !== 'undefined') ? Number(bkuBulan) : 0;
+    var thnBank = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
+
+    var filterBarBank = '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;background:#f1f5f9;padding:8px 12px;border-radius:8px;margin-bottom:10px;border:1px solid #cbd5e1;">'
+      + '<div style="display:flex;align-items:center;gap:8px;"><label style="font-weight:700;font-size:.84rem;">Pilih Periode Bulan Buku Bank:</label>'
+      + '<select onchange="bkuBulan=Number(this.value);renderBuku();" style="padding:5px 10px;border-radius:6px;border:1px solid #94a3b8;font-weight:700;">'
+      + namaBlnBank.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBlnBank ? ' selected' : '') + '>' + nm + '</option>'; }).join('')
+      + '</select></div>'
+      + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Buku Bank</button></div>';
+
+    var isMutasiBank = function(t) {
+      if (t.jenis === 'pajak_pungut' || t.jenis === 'pajak_setor') return false;
+      return (t.metode === 'bank' || t.jenis === 'tarik' || t.jenis === 'bunga_bank' || t.jenis === 'admin_bank');
+    };
+
+    var saldoBankLalu = 0;
+    var trBankBln = new Array();
+
+    urut.forEach(function(t) {
+      if (!isMutasiBank(t)) return;
+      var p = (t.tgl || '').split('-');
+      var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
+      var y = p.length > 0 ? p[0] : thnBank;
+      if (String(y) !== String(thnBank)) return;
+
+      var nom = Number(t.nominal) || 0;
+      var masukB = (t.jenis === 'masuk' || t.jenis === 'bunga_bank') ? nom : 0;
+      var keluarB = (t.jenis === 'keluar' || t.jenis === 'tarik' || t.jenis === 'admin_bank') ? nom : 0;
+
+      if (m < selBlnBank) {
+        saldoBankLalu += (masukB - keluarB);
+      } else if (m === selBlnBank) {
+        trBankBln.push({ t: t, masuk: masukB, keluar: keluarB });
+      }
+    });
+
+    var trBankGabung = new Array();
+    var mapBankGabung = {};
+    trBankBln.forEach(function(item) {
+      var t = item.t;
+      var bktKey = (t.bukti || '').trim().toLowerCase();
+      var grpKey = (bktKey && t.jenis === 'keluar') ? ((t.tgl || '') + '||' + bktKey) : ('single_' + (t.id || Math.random()));
+      if (!mapBankGabung[grpKey]) {
+        var urB = (t.kegiatan && t.uraian && t.kegiatan !== t.uraian && t.jenis === 'keluar') ? (t.kegiatan + ' - ' + t.uraian) : (t.uraian || t.kegiatan || '-');
+        mapBankGabung[grpKey] = { tgl: t.tgl || '', bukti: t.bukti || '-', uraian: urB, masuk: 0, keluar: 0 };
+        trBankGabung.push(mapBankGabung[grpKey]);
+      }
+      mapBankGabung[grpKey].masuk += item.masuk;
+      mapBankGabung[grpKey].keluar += item.keluar;
+    });
+
+    var sBankBerjalan = saldoBankLalu;
+    var totMasukBank = 0, totKeluarBank = 0;
+    var tglAwalBank = '01/' + String(selBlnBank + 1).padStart(2, '0') + '/' + thnBank;
+    var rowsBank = '';
+    if (selBlnBank > 0) {
+      rowsBank += '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwalBank + '</td><td></td><td>Saldo Bulan Lalu</td><td></td><td></td><td class="num">' + rp(saldoBankLalu) + '</td></tr>';
+    }
+
+    rowsBank += trBankGabung.map(function(g) {
+      totMasukBank += g.masuk;
+      totKeluarBank += g.keluar;
+      sBankBerjalan += (g.masuk - g.keluar);
+      var p = (g.tgl || '').split('-');
+      var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : g.tgl;
+      return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + g.bukti + '</td><td>' + g.uraian + '</td><td class="num">' + (g.masuk ? rp(g.masuk) : '-') + '</td><td class="num">' + (g.keluar ? rp(g.keluar) : '-') + '</td><td class="num">' + rp(sBankBerjalan) + '</td></tr>';
+    }).join('');
+
+    if (!rowsBank) {
+      rowsBank = '<tr><td colspan="6" class="ctr" style="padding:14px;color:#64748b;">Belum ada mutasi rekening bank pada bulan ini.</td></tr>';
+    }
+
+    rowsBank += '<tr style="font-weight:700;background:#e2e8f0;"><td colspan="3" class="ctr">JUMLAH</td><td class="num">' + (totMasukBank ? rp(totMasukBank) : '-') + '</td><td class="num">' + (totKeluarBank ? rp(totKeluarBank) : '-') + '</td><td class="num">' + rp(sBankBerjalan) + '</td></tr>';
+
+    var blnJudBank = namaBlnBank[selBlnBank].charAt(0) + namaBlnBank[selBlnBank].slice(1).toLowerCase();
+    var kopBank = '<div style="text-align:center;margin-bottom:10px;">'
+      + '<h3 style="margin:0;font-size:1rem;">BUKU PEMBANTU BANK</h3>'
+      + '<p style="margin:2px 0 0;font-size:.82rem;font-weight:700;">PERIODE BULAN ' + namaBlnBank[selBlnBank] + ' TAHUN ANGGARAN ' + thnBank + '</p>'
+      + '</div>';
+
+    var tabelBank = '<div style="overflow-x:auto;"><table><thead>'
+      + '<tr><th style="width:95px;">Tanggal</th><th style="width:130px;">No. Bukti</th><th>Uraian</th><th style="width:130px;">Penerimaan (Debit)</th><th style="width:130px;">Pengeluaran (Kredit)</th><th style="width:140px;">Saldo Bank</th></tr>'
+      + '</thead><tbody>' + rowsBank + '</tbody></table></div>';
+
+    var nmKepB = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek.toUpperCase() : 'ANTON NAPU S.Pd';
+    var nipKepB = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
+    var nmBendB = (typeof sek !== 'undefined' && sek.bendahara) ? sek.bendahara.toUpperCase() : 'SRI WIWIN S HUSAIN S.Pd';
+    var nipBendB = (typeof sek !== 'undefined' && sek.nipBend) ? sek.nipBend : '19830323 202221 2 030';
+    var ttdBank = '<table style="width:100%;border:none;margin-top:22px;font-size:.84rem;"><tr>'
+      + '<td style="border:none;text-align:center;width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepB + '</b></u><br>NIP. ' + nipKepB + '</td>'
+      + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + blnJudBank + ' ' + thnBank + '<br>Bendahara BOSP<br><br><br><br><u><b>' + nmBendB + '</b></u><br>NIP. ' + nipBendB + '</td>'
+      + '</tr></table>';
+
+    cetakBuku.innerHTML = filterBarBank + kop() + kopBank + tabelBank + ttdBank;
+
     } else if (tabBuku === 'realisasi') {
     var namaBlnReal = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
     var selBlnReal = (typeof bkuBulan !== 'undefined') ? Number(bkuBulan) : 0;
@@ -3303,7 +3397,7 @@ if (typeof renderBuku === 'function') {
         + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;">'
         + '<div><label style="font-size:.78rem;font-weight:600;">Tanggal</label><input type="date" id="diTgl" required style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">No. Bukti</label><input type="text" id="diBukti" placeholder="3 /Bos/T.I/2026" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
-         + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Transaksi</label><select id="diJenis" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana BOS</option><option value="tarik">Tarik Tunai dari Bank</option><option value="pajak_pungut">Pungut Pajak</option><option value="pajak_setor">Setor Pajak</option></select></div>'
+         + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Transaksi</label><select id="diJenis" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana BOS</option><option value="tarik">Tarik Tunai dari Bank</option><option value="pajak_pungut">Pungut Pajak</option><option value="pajak_setor">Setor Pajak</option><option value="bunga_bank">Bunga Bank / Jasa Giro</option><option value="admin_bank">Biaya Admin / Pajak Bunga Bank</option></select></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Pajak (Jika Pajak)</label><select id="diJenisPajak" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="">-- Otomatis / Bukan Pajak --</option><option value="PPN">PPN</option><option value="PPh21">PPh 21</option><option value="PPh23">PPh 23 / PPh 22</option><option value="MBLB">MBLB (Galian C)</option><option value="SSPD">SSPD</option></select></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Jalur Kas</label><select id="diMetode" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="bank">Rekening Bank (Non-Tunai)</option><option value="tunai">Kas Tunai</option></select></div>'
         + '</div>'
