@@ -2993,11 +2993,7 @@ function buatSpj(tp) {
         + '<div style="font-size:.8rem;color:#475569;">No. Bukti: <strong>' + fNo + '</strong> | Penyedia/Toko: <strong>' + fToko + '</strong> | Tanggal: <strong>' + fTgl + '</strong></div>'
         + '</div>'
         + gridFotoHtml
-             + '<table style="width:100%;border:none;margin-top:18px;font-size:.84rem;"><tr>'
-     + '<td style="border:none;text-align:center;width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepFt + '</b></u><br>NIP. ' + nipKepFt + '</td>'
-     + '<td style="border:none;text-align:center;width:50%;">Pulubala, ' + fTgl + '<br>Bendahara BOSP<br><br><br><br><u><b>' + nmBendFt + '</b></u><br>NIP. ' + nipBendFt + '</td>'
-     + '</tr></table>'
-        + '</div>';
+           + '</div>';
 
       cetakSpj.innerHTML = barPilihFt + fotoCard;
     };
