@@ -2024,10 +2024,7 @@ function renderBuku() {
     } else if (t.jenis === 'keluar' || t.jenis === 'pajak_setor') {
       g.kredit += (Number(t.nominal) || 0);
     }
-    if (t.kegiatan && g.uraian !== t.kegiatan && bktKey) {
-      g.uraian = t.kegiatan;
-    }
-  });
+      });
 
   rows += trBkuGabung.map(function(g) {
     var d = g.debit;
