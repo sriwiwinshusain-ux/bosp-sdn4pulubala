@@ -2080,9 +2080,13 @@ function renderBuku() {
       if (mIdx === selBln) trPajak.push(t);
     });
 
-     var sBerjalan = saldoLalu;
+      var sBerjalan = saldoLalu;
   var tglAwalPjk = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
-  var rows = (selBln > 0) ? '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td></td><td class="ctr">' + tglAwalPjk + '</td><td></td><td>Saldo sampai dengan bulan lalu</td><td colspan="10"></td><td class="num">' + (saldoLalu ? rp(saldoLalu) : 'Rp -') + '</td><td class="no-print"></td></tr>' : '';
+  var rows = '';
+  if (selBln > 0) {
+    rows += '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td></td><td class="ctr">' + tglAwalPjk + '</td><td></td><td>Saldo sampai dengan bulan lalu</td>';
+    rows += '<td colspan="10"></td><td class="num">' + (saldoLalu ? rp(saldoLalu) : 'Rp -') + '</td><td class="no-print"></td></tr>';
+  }
   rows += trPajak.map(function(t, idx) {
     var jp = (t.jp || '').replace(/\s+/g, '');
     if (!jp) {
@@ -2096,12 +2100,14 @@ function renderBuku() {
     }
     if (jp === 'PPh22') jp = 'MBLB';
     var isPot = t.jenis === 'pajak_pungut';
-        if (totPot[jp] !== undefined) totPot[jp] += nom;
-        sBerjalan += nom;
-      } else {
-        if (totSet[jp] !== undefined) totSet[jp] += nom;
-        sBerjalan -= nom;
-      }
+    var nom = Number(t.nominal) || 0;
+    if (isPot) {
+      if (totPot[jp] !== undefined) totPot[jp] += nom;
+      sBerjalan += nom;
+    } else {
+      if (totSet[jp] !== undefined) totSet[jp] += nom;
+      sBerjalan -= nom;
+    }
       var p = (t.tgl || '').split('-');
       var tglIndo = p.length === 3 ? (p.at(2) + '/' + p.at(1) + '/' + p.at(0)) : t.tgl;
       var ketNtpn = t.ntpn ? (' (NTPN: ' + t.ntpn + ')') : '';
