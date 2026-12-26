@@ -1348,12 +1348,13 @@ function renderRkas() {
      function getSubGrup522(kode, nama) {
   var k = (kode || '').trim();
   var nm = (nama || '').toLowerCase();
-    if (nm.indexOf('honorarium') !== -1 || nm.indexOf('narasumber') !== -1 || nm.indexOf('pelatih') !== -1 || k.endsWith('.0031')) {
-    return { urut: 8, kode: '5.2.2.8', judul: 'Belanja Honorarium / Jasa Narasumber' };
+      if (nm.indexOf('honorarium') !== -1 || nm.indexOf('narasumber') !== -1 || nm.indexOf('pelatih') !== -1) {
+    return { urut: 7, kode: '5.2.2.7', judul: 'Belanja Honorarium / Jasa Narasumber' };
   }
-  if (nm.indexOf('pemeliharaan') !== -1 || nm.indexOf('perawatan') !== -1 || k.endsWith('.0001')) {
-    return { urut: 7, kode: '5.2.2.7', judul: 'Belanja Pemeliharaan dan Perawatan' };
+  if (nm.indexOf('pemeliharaan') !== -1 || nm.indexOf('perawatan') !== -1 || k.endsWith('.0001') || k.endsWith('.0031') || k.startsWith('5.1.02.03')) {
+    return { urut: 8, kode: '5.2.2.8', judul: 'Belanja Pemeliharaan dan Perawatan' };
   }
+
   if (nm.indexOf('sewa mobilitas') !== -1 || nm.indexOf('sewa kendaraan') !== -1 || nm.indexOf('mobilitas darat') !== -1 || k.endsWith('.0123')) {
     return { urut: 9, kode: '5.2.2.9', judul: 'Belanja Sewa Mobilitas' };
   }
