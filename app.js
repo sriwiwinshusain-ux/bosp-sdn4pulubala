@@ -2518,17 +2518,394 @@ function buatSpj(tp) {
     var v = Number(p[1]) || 1, h = Number(p[3]) || 0, sub = v * h; tot += sub;
     items.push({ nm: p[0] || '-', v: v, sat: p[2] || 'Unit', h: h, sub: sub });
   });
-  if (tp === 'kwitansi') {
-    cetakSpj.innerHTML = kop() + '<h4 class="ctr">KWITANSI PEMBAYARAN</h4><p>No: ' + no + '</p>' + buatTabel(['Keterangan','Rincian'], '<tr><td>Terima Dari</td><td>Bendahara BOSP ' + (sek.nama || '') + '</td></tr><tr><td>Terbilang</td><td><strong>' + terbilang(tot) + ' Rupiah</strong></td></tr><tr><td>Keperluan</td><td>' + perlu + ' (' + toko + ')</td></tr>') + '<div style="margin:10px 0;padding:8px 12px;border:2px solid #000;display:inline-block;font-weight:700;">Jumlah: ' + rp(tot) + '</div><div class="ttd3"><div>Setuju Dibayar,<br>Kepala Sekolah<br><br><br><br><strong>' + (sek.kepsek || '................') + '</strong><br>NIP. ' + (sek.nipKepsek || '-') + '</div><div>Lunas Tgl ' + tgl + ',<br>Bendahara BOSP<br><br><br><br><strong>' + (sek.bendahara || '................') + '</strong><br>NIP. ' + (sek.nipBendahara || '-') + '</div><div>Penerima,<br>' + toko + '<br><br><br><br><strong>' + pemilik + '</strong></div></div>';
-  } else if (tp === 'nota') {
-    var r = items.map(function(x, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + x.nm + '</td><td class="ctr">' + x.v + ' ' + x.sat + '</td><td class="num">' + rp(x.h) + '</td><td class="num">' + rp(x.sub) + '</td></tr>'; }).join('') + '<tr><th colspan="4" class="num">TOTAL</th><th class="num">' + rp(tot) + '</th></tr>';
-    cetakSpj.innerHTML = kop() + '<h4 class="ctr">NOTA PESANAN</h4><p>No: ' + no + ' | Tgl: ' + tgl + ' | Kepada: <strong>' + toko + '</strong></p>' + buatTabel(['No','Barang','Vol','Harga','Jumlah'], r) + '<div class="ttd2"><div>Penyedia,<br>' + toko + '<br><br><br><br><strong>' + pemilik + '</strong></div><div>Pemesan,<br>Kepala Sekolah<br><br><br><br><strong>' + (sek.kepsek || '................') + '</strong></div></div>';
-  } else if (tp === 'bap') {
-    var r = items.map(function(x, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + x.nm + '</td><td class="ctr">' + x.v + ' ' + x.sat + '</td><td class="ctr">Baik/Sesuai</td></tr>'; }).join('');
-    cetakSpj.innerHTML = kop() + '<h4 class="ctr">BERITA ACARA PEMERIKSAAN BARANG</h4><p>Tgl ' + tgl + ', Pemeriksa Barang (<strong>' + (sek.pemeriksa || '................') + '</strong>) telah memeriksa barang dari <strong>' + toko + '</strong>:</p>' + buatTabel(['No','Barang','Jumlah','Kondisi'], r) + '<div class="ttd2"><div>Penyedia,<br>' + toko + '<br><br><br><br><strong>' + pemilik + '</strong></div><div>Pemeriksa Barang,<br><br><br><br><br><strong>' + (sek.pemeriksa || '................') + '</strong><br>NIP. ' + (sek.nipPemeriksa || '-') + '</div></div>';
-  } else if (tp === 'bast') {
-    var r = items.map(function(x, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + x.nm + '</td><td class="ctr">' + x.v + ' ' + x.sat + '</td><td class="num">' + rp(x.sub) + '</td></tr>'; }).join('') + '<tr><th colspan="3" class="num">TOTAL</th><th class="num">' + rp(tot) + '</th></tr>';
-    cetakSpj.innerHTML = kop() + '<h4 class="ctr">BERITA ACARA PENERIMAAN BARANG</h4><p>Tgl ' + tgl + ', diterima barang dari <strong>' + toko + '</strong> oleh Penerima Barang (<strong>' + (sek.penerima || '................') + '</strong>):</p>' + buatTabel(['No','Barang','Vol','Nilai'], r) + '<div class="ttd3"><div>Menyerahkan,<br>' + toko + '<br><br><br><br><strong>' + pemilik + '</strong></div><div>Penerima Barang,<br><br><br><br><br><strong>' + (sek.penerima || '................') + '</strong><br>NIP. ' + (sek.nipPenerima || '-') + '</div><div>Kepala Sekolah,<br><br><br><br><br><strong>' + (sek.kepsek || '................') + '</strong></div></div>';
+    if (tp === 'kwitansi') {
+    window.angkaTerbilangId = function(n) {
+      n = Math.floor(Math.abs(Number(n) || 0));
+      if (n === 0) return 'Nol';
+      var sat = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+      var sebut = function(x) {
+        if (x < 12) return sat[x];
+        if (x < 20) return sebut(x - 10) + ' Belas';
+        if (x < 100) return sebut(Math.floor(x / 10)) + ' Puluh' + (x % 10 ? ' ' + sebut(x % 10) : '');
+        if (x < 200) return 'Seratus' + (x - 100 ? ' ' + sebut(x - 100) : '');
+        if (x < 1000) return sebut(Math.floor(x / 100)) + ' Ratus' + (x % 100 ? ' ' + sebut(x % 100) : '');
+        if (x < 2000) return 'Seribu' + (x - 1000 ? ' ' + sebut(x - 1000) : '');
+        if (x < 1000000) return sebut(Math.floor(x / 1000)) + ' Ribu' + (x % 1000 ? ' ' + sebut(x % 1000) : '');
+        if (x < 1000000000) return sebut(Math.floor(x / 1000000)) + ' Juta' + (x % 1000000 ? ' ' + sebut(x % 1000000) : '');
+        return sebut(Math.floor(x / 1000000000)) + ' Miliar' + (x % 1000000000 ? ' ' + sebut(x % 1000000000) : '');
+      };
+      return sebut(n).replace(/\s+/g, ' ').trim();
+    };
+
+    window.renderKwitansiDariDataIsian = function(selDocId) {
+      var listBelanja = (typeof buku !== 'undefined' && Array.isArray(buku))
+        ? buku.filter(function(x) { return x.jenis === 'keluar'; }).sort(function(a, b) { return (a.tgl || '').localeCompare(b.tgl || ''); })
+        : new Array();
+
+      var dipilih = null;
+      if (selDocId && selDocId !== 'manual') {
+        dipilih = listBelanja.find(function(x) { return String(x.docId || x.id) === String(selDocId); }) || null;
+      } else if (!selDocId && listBelanja.length > 0) {
+        dipilih = listBelanja[0];
+      }
+
+      var namaBlnKwi = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
+      var fmtTglPanjang = function(tglStr) {
+        if (!tglStr) return '....................';
+        var p = tglStr.split('-');
+        if (p.length === 3) {
+          var blnIdx = Number(p[1]) - 1;
+          return Number(p[2]) + ' ' + (namaBlnKwi[blnIdx] || p[1]) + ' ' + p[0];
+        }
+        return tglStr;
+      };
+
+      var nmSekolah = (typeof sek !== 'undefined' && sek.nama) ? sek.nama : 'SDN 4 Pulubala';
+      var nmKep = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek : 'ANTON NAPU S.Pd';
+      var nipKep = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
+      var nmBend = (typeof sek !== 'undefined' && sek.bendahara) ? sek.bendahara : 'SRI WIWIN S. HUSAIN S.Pd';
+      var nipBend = (typeof sek !== 'undefined' && sek.nipBend) ? sek.nipBend : '19830323 202221 2 030';
+
+      var kNo = dipilih ? (dipilih.bukti || '-') : (no || '-');
+      var kNom = dipilih ? (Number(dipilih.nominal) || 0) : (tot || 0);
+      var kKelompok = dipilih ? (dipilih.kelompokBelanja || 'BELANJA BARANG DAN JASA') : 'BELANJA BARANG DAN JASA';
+      var kUraian = dipilih ? (dipilih.uraian || dipilih.kegiatan || '-') : (perlu || '-');
+      var kTgl = dipilih ? (dipilih.tertanggal || fmtTglPanjang(dipilih.tgl)) : fmtTglPanjang(tgl);
+      var kPenerima = dipilih ? (dipilih.penerima || dipilih.namaToko || '....................') : (pemilik || toko || '....................');
+      var kKodeRek = dipilih ? (dipilih.kodeRek || '-') : '-';
+      var kTerbilang = window.angkaTerbilangId(kNom) + ' Rupiah';
+      var kNominalAngka = kNom.toLocaleString('id-ID');
+
+      var optTr = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Gunakan Input Manual Form SPJ --</option>'
+        + listBelanja.map(function(x, idx) {
+          var keyId = String(x.docId || x.id || idx);
+          var isSel = dipilih && String(dipilih.docId || dipilih.id) === keyId;
+          var label = (x.bukti || 'No-' + (idx + 1)) + ' | ' + (x.uraian || x.kegiatan || '-') + ' (Rp ' + (Number(x.nominal) || 0).toLocaleString('id-ID') + ')';
+          return '<option value="' + keyId + '"' + (isSel ? ' selected' : '') + '>' + label + '</option>';
+        }).join('');
+
+      var barPilih = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
+        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Otomatis dari Data Isian Pembukuan (1 Tahun):</label>'
+        + '<select onchange="window.renderKwitansiDariDataIsian(this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTr + '</select></div>'
+        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak Kwitansi</button>'
+        + '</div>';
+
+      var kwiCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;overflow:hidden;background:#ffffff;box-shadow:0 4px 14px rgba(30,58,138,0.08);font-family:Arial,sans-serif;color:#0f172a;">'
+        + '<div style="padding:12px 16px 8px;border-bottom:3px double #1e3a8a;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);">' + kop() + '</div>'
+        + '<div style="text-align:center;padding:8px 12px;background:linear-gradient(90deg,#dbeafe 0%,#eff6ff 50%,#d1fae5 100%);border-bottom:1.5px solid #1e3a8a;">'
+        + '<span style="font-size:1.18rem;font-weight:800;letter-spacing:3px;color:#1e3a8a;text-transform:uppercase;">KWITANSI</span>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:195px 1fr;border-bottom:1.5px solid #1e3a8a;">'
+        + '<div style="background:#f8fafc;padding:12px 14px;border-right:1.5px solid #1e3a8a;font-size:.85rem;font-weight:600;color:#1e293b;line-height:1.9;">'
+        + '<div>Nomor</div><div>Sudah terima dari</div><div>Sejumlah</div><div>Untuk pembayaran</div>'
+        + '</div>'
+        + '<div style="background:linear-gradient(135deg,#fffbeb 0%,#fefce8 100%);padding:12px 16px;font-size:.86rem;line-height:1.9;">'
+        + '<div>: &nbsp;<strong style="color:#1e3a8a;">' + kNo + '</strong></div>'
+        + '<div>: &nbsp;Bendahara ' + nmSekolah + '</div>'
+        + '<div>: &nbsp;<em style="font-weight:700;color:#065f46;">' + kTerbilang + '</em></div>'
+        + '<div>: &nbsp;<strong style="color:#b45309;text-transform:uppercase;">' + kKelompok + '</strong></div>'
+        + '<div style="padding-left:14px;font-style:italic;color:#1e293b;line-height:1.45;margin-top:2px;">' + kUraian + '</div>'
+        + '</div>'
+        + '</div>'
+        + '<div style="padding:18px 20px;background:#ffffff;border-bottom:1.5px solid #1e3a8a;display:flex;align-items:center;gap:18px;">'
+        + '<div style="font-weight:700;font-style:italic;font-size:.9rem;color:#1e3a8a;min-width:165px;">Terbilang Rp. &nbsp;&nbsp;&nbsp;&nbsp;:</div>'
+        + '<div style="transform:skewX(-18deg);border:2px solid #1d4ed8;background:linear-gradient(90deg,#eff6ff,#dbeafe);padding:7px 28px;min-width:210px;box-shadow:3px 3px 0 #93c5fd;">'
+        + '<div style="transform:skewX(18deg);font-weight:800;font-size:1.02rem;color:#1e3a8a;display:flex;justify-content:space-between;gap:22px;"><span>Rp</span><span>' + kNominalAngka + '</span></div>'
+        + '</div>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1.5px solid #1e3a8a;font-size:.82rem;">'
+        + '<div style="padding:10px 12px;border-right:1.5px solid #1e3a8a;background:#f8fafc;display:flex;flex-direction:column;justify-content:space-between;min-height:125px;">'
+        + '<div><div style="font-style:italic;color:#475569;">Setuju Dibayar :</div><div style="font-weight:600;margin-top:2px;">Kepala Sekolah</div></div>'
+        + '<div style="margin-top:38px;"><div style="font-weight:700;text-decoration:underline;color:#0f172a;">' + nmKep + '</div><div style="font-size:.76rem;color:#334155;">' + nipKep + '</div></div>'
+        + '</div>'
+        + '<div style="padding:10px 12px;border-right:1.5px solid #1e3a8a;background:#ecfdf5;display:flex;flex-direction:column;justify-content:space-between;min-height:125px;">'
+        + '<div><div style="font-style:italic;color:#065f46;">Lunas dibayar :</div><div style="font-size:.78rem;color:#047857;margin-top:1px;">' + kTgl + '</div><div style="font-weight:600;">Bendahara</div></div>'
+        + '<div style="margin-top:34px;"><div style="font-weight:700;text-decoration:underline;color:#064e3b;">' + nmBend + '</div><div style="font-size:.76rem;color:#065f46;">' + nipBend + '</div></div>'
+        + '</div>'
+        + '<div style="padding:10px 12px;background:#f8fafc;display:flex;flex-direction:column;justify-content:space-between;min-height:125px;">'
+        + '<div><div style="font-style:italic;color:#475569;">Tanggal : &nbsp;<strong style="font-style:normal;color:#0f172a;">' + kTgl + '</strong></div><div style="font-weight:600;margin-top:2px;">Penerima</div></div>'
+        + '<div style="margin-top:38px;"><div style="font-weight:700;font-style:italic;text-decoration:underline;color:#1e3a8a;">' + kPenerima + '</div></div>'
+        + '</div>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;padding:8px 14px;background:linear-gradient(90deg,#f1f5f9,#e2e8f0);font-size:.8rem;line-height:1.6;">'
+        + '<div><div><span style="display:inline-block;width:110px;font-weight:600;">Belanja</span>: &nbsp;<strong>Langsung</strong></div>'
+        + '<div><span style="display:inline-block;width:110px;font-weight:600;">Kode Rekening</span>: &nbsp;<strong style="color:#1e3a8a;">' + kKodeRek + '</strong></div></div>'        + '<div><div><span style="display:inline-block;width:95px;font-weight:600;">Tanggal</span>: &nbsp;<em>' + kTgl + '</em></div>'
+        + '<div><span style="display:inline-block;width:95px;font-weight:600;">No. Bukti</span>: &nbsp;<strong style="color:#1e3a8a;">' + kNo + '</strong></div></div>'
+        + '</div>'
+        + '</div>';
+
+      cetakSpj.innerHTML = barPilih + kwiCard;
+    };
+
+    window.renderKwitansiDariDataIsian('');
+
+    } else if (tp === 'nota') {
+    window.renderNotaDariDataIsian = function(selDocId) {
+      var listBelanjaNota = (typeof buku !== 'undefined' && Array.isArray(buku))
+        ? buku.filter(function(x) { return x.jenis === 'keluar'; }).sort(function(a, b) { return (a.tgl || '').localeCompare(b.tgl || ''); })
+        : new Array();
+
+      var dipilih = null;
+      if (selDocId && selDocId !== 'manual') {
+        dipilih = listBelanjaNota.find(function(x) { return String(x.docId || x.id) === String(selDocId); }) || null;
+      } else if (!selDocId && listBelanjaNota.length > 0) {
+        dipilih = listBelanjaNota[0];
+      }
+
+      var namaBlnNp = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
+      var fmtTglNp = function(tglStr) {
+        if (!tglStr) return '....................';
+        var p = tglStr.split('-');
+        if (p.length === 3) return Number(p[2]) + ' ' + (namaBlnNp[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+        return tglStr;
+      };
+
+      var nmSekNp = (typeof sek !== 'undefined' && sek.nama) ? sek.nama.toUpperCase() : 'SD NEGERI 4 PULUBALA';
+      var nmKepNp = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek : 'ANTON NAPU S.Pd';
+      var nipKepNp = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
+
+      var nNo = dipilih ? (dipilih.noNota || dipilih.bukti || '-') : (no || '-');
+      var nToko = dipilih ? (dipilih.namaToko || dipilih.penerima || '....................') : (toko || '....................');
+      var nTgl = dipilih ? (dipilih.tertanggal || fmtTglNp(dipilih.tgl)) : fmtTglNp(tgl);
+      var nDaftar = new Array();
+      var nTotal = 0;
+
+      if (dipilih) {
+        if (dipilih.rincianList && dipilih.rincianList.length > 0) {
+          dipilih.rincianList.forEach(function(sub) {
+            var vNum = Number(sub.vol) || 1;
+            var hNum = Number(sub.harga) || 0;
+            var subJlh = vNum * hNum;
+            nTotal += subJlh;
+            nDaftar.push({ nm: sub.nama || '-', merk: '-', vol: sub.vol || '', sat: sub.satuan || '', harga: hNum, jlh: subJlh });
+          });
+        } else {
+          nTotal = Number(dipilih.nominal) || 0;
+          nDaftar.push({ nm: dipilih.uraian || dipilih.kegiatan || '-', merk: '-', vol: '1', sat: 'Paket', harga: nTotal, jlh: nTotal });
+        }
+      } else {
+        items.forEach(function(x) {
+          nTotal += (Number(x.sub) || 0);
+          nDaftar.push({ nm: x.nm, merk: '-', vol: x.v, sat: x.sat, harga: x.h, jlh: x.sub });
+        });
+      }
+
+      var rowsNp = nDaftar.map(function(it, idx) {
+        return '<tr>'
+          + '<td class="ctr">' + (idx + 1) + '</td>'
+          + '<td>' + it.nm + '</td>'
+          + '<td class="ctr">' + it.merk + '</td>'
+          + '<td class="ctr" style="white-space:nowrap;">' + it.vol + ' ' + it.sat + '</td>'
+          + '<td class="num">' + (it.harga ? it.harga.toLocaleString('id-ID') : '-') + '</td>'
+          + '<td class="num" style="font-weight:600;">' + (it.jlh ? it.jlh.toLocaleString('id-ID') : '-') + '</td>'
+          + '<td class="ctr"></td>'
+          + '</tr>';
+      }).join('');
+
+      var optTrNp = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Gunakan Input Manual Form SPJ --</option>'
+        + listBelanjaNota.map(function(x, idx) {
+          var keyId = String(x.docId || x.id || idx);
+          var isSel = dipilih && String(dipilih.docId || dipilih.id) === keyId;
+          var label = (x.noNota || x.bukti || 'No-' + (idx + 1)) + ' | ' + (x.namaToko || '-') + ' - ' + (x.uraian || x.kegiatan || '-') + ' (Rp ' + (Number(x.nominal) || 0).toLocaleString('id-ID') + ')';
+          return '<option value="' + keyId + '"' + (isSel ? ' selected' : '') + '>' + label + '</option>';
+        }).join('');
+
+      var barPilihNp = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
+        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Otomatis dari Data Isian Pembukuan (1 Tahun):</label>'
+        + '<select onchange="window.renderNotaDariDataIsian(this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrNp + '</select></div>'
+        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak Nota Pesanan</button>'
+        + '</div>';
+
+      var notaCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;padding:14px 18px;background:#ffffff;font-family:Arial,sans-serif;color:#0f172a;">'
+        + '<div style="border-bottom:3px double #991b1b;padding-bottom:6px;margin-bottom:12px;">' + kop() + '</div>'
+        + '<div style="text-align:center;margin-bottom:14px;">'
+        + '<div style="font-size:1.15rem;font-weight:800;text-decoration:underline;letter-spacing:2px;color:#0f172a;">NOTA PESANAN</div>'
+        + '<div style="font-size:.86rem;margin-top:3px;">Nomor : &nbsp;&nbsp;<strong>' + nNo + '</strong></div>'
+        + '</div>'
+        + '<div style="font-size:.86rem;margin-bottom:10px;">Kepada Yth, &nbsp;<strong style="font-style:italic;text-decoration:underline;">Tuan ' + nToko + '</strong></div>'
+        + '<p style="font-size:.85rem;font-style:italic;line-height:1.5;margin:0 0 12px;">Harap dalam waktu singkat dapat memasukan barang / alat tersebut di bawah ini sebagai pesanan Kepala <strong style="font-style:normal;">' + nmSekNp + '</strong> , sebagai berikut :</p>'
+        + '<table style="width:100%;font-size:.82rem;border-collapse:collapse;">'
+        + '<thead>'
+        + '<tr style="background:#fef3c7;color:#0f172a;"><th style="width:36px;">No</th><th>Jenis alat / Barang</th><th style="width:70px;">Merek</th><th style="width:95px;">Ukuran /<br>Banyak</th><th style="width:95px;">Harga Sat.<br>(Rp)</th><th style="width:105px;">Jlh. Harga<br>(Rp)</th><th style="width:45px;">Ket.</th></tr>'
+        + '<tr style="background:#1e3a8a;color:#ffffff;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th></tr>'
+        + '</thead>'
+        + '<tbody>' + rowsNp + '</tbody>'
+        + '<tfoot>'
+        + '<tr style="background:#eff6ff;font-weight:800;font-size:.88rem;"><td colspan="5" class="ctr" style="font-style:italic;">Jumlah &nbsp;&nbsp;&nbsp;&nbsp;Rp</td><td class="num" style="color:#1e3a8a;">' + nTotal.toLocaleString('id-ID') + '</td><td></td></tr>'
+        + '</tfoot>'
+        + '</table>'
+        + '<table style="width:100%;border:none;margin-top:22px;font-size:.84rem;"><tr>'
+        + '<td style="border:none;width:55%;"></td>'
+        + '<td style="border:none;text-align:center;width:45%;">Pulubala, ' + nTgl + '<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepNp + '</b></u><br>NIP. ' + nipKepNp + '</td>'
+        + '</tr></table>'
+        + '</div>';
+
+      cetakSpj.innerHTML = barPilihNp + notaCard;
+    };
+
+    window.renderNotaDariDataIsian('');
+    } else if (tp === 'bap' || tp === 'bast') {
+    window.renderBaDariDataIsian = function(jenisBa, selDocId) {
+      var isPemeriksa = (jenisBa === 'bap');
+      var listBelanjaBa = (typeof buku !== 'undefined' && Array.isArray(buku))
+        ? buku.filter(function(x) { return x.jenis === 'keluar'; }).sort(function(a, b) { return (a.tgl || '').localeCompare(b.tgl || ''); })
+        : new Array();
+
+      var dipilih = null;
+      if (selDocId && selDocId !== 'manual') {
+        dipilih = listBelanjaBa.find(function(x) { return String(x.docId || x.id) === String(selDocId); }) || null;
+      } else if (!selDocId && listBelanjaBa.length > 0) {
+        dipilih = listBelanjaBa[0];
+      }
+
+      var namaHariBa = new Array('Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu');
+      var namaBlnBa = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
+      var terbilangAngka = function(n) {
+        n = Math.floor(Math.abs(Number(n) || 0));
+        if (n === 0) return 'Nol';
+        var sat = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+        var sebut = function(x) {
+          if (x < 12) return sat[x];
+          if (x < 20) return sebut(x - 10) + ' Belas';
+          if (x < 100) return sebut(Math.floor(x / 10)) + ' Puluh' + (x % 10 ? ' ' + sebut(x % 10) : '');
+          if (x < 200) return 'Seratus' + (x - 100 ? ' ' + sebut(x - 100) : '');
+          if (x < 1000) return sebut(Math.floor(x / 100)) + ' Ratus' + (x % 100 ? ' ' + sebut(x % 100) : '');
+          if (x < 2000) return 'Seribu' + (x - 1000 ? ' ' + sebut(x - 1000) : '');
+          if (x < 1000000) return sebut(Math.floor(x / 1000)) + ' Ribu' + (x % 1000 ? ' ' + sebut(x % 1000) : '');
+          return String(x);
+        };
+        return sebut(n).replace(/\s+/g, ' ').trim();
+      };
+
+      var rawTgl = dipilih ? (dipilih.tgl || '') : (tgl || '');
+      var hariStr = '............', tglKata = '............', blnKata = '............', thnKata = '........................', blnThnNota = '................';
+      var pTgl = rawTgl.split('-');
+      if (pTgl.length === 3) {
+        var dtObj = new Date(Number(pTgl[0]), Number(pTgl[1]) - 1, Number(pTgl[2]));
+        hariStr = namaHariBa[dtObj.getDay()] || '............';
+        tglKata = terbilangAngka(Number(pTgl[2]));
+        blnKata = namaBlnBa[Number(pTgl[1]) - 1] || pTgl[1];
+        thnKata = terbilangAngka(Number(pTgl[0])).toLowerCase();
+        thnKata = thnKata.charAt(0).toUpperCase() + thnKata.slice(1);
+        blnThnNota = blnKata + ' ' + pTgl[0];
+      }
+
+      var nmSekBa = (typeof sek !== 'undefined' && sek.nama) ? sek.nama.toUpperCase() : 'SDN 4 PULUBALA';
+      var thnBa = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : (pTgl[0] || '2026');
+      var nmPejabat = isPemeriksa
+        ? ((typeof sek !== 'undefined' && sek.pemeriksa) ? sek.pemeriksa : 'AGUS PADU HASAN S.Pd')
+        : ((typeof sek !== 'undefined' && sek.penerima) ? sek.penerima : ((typeof sek !== 'undefined' && sek.pemeriksa) ? sek.pemeriksa : 'AGUS PADU HASAN S.Pd'));
+      var nipPejabat = isPemeriksa
+        ? ((typeof sek !== 'undefined' && sek.nipPemeriksa) ? sek.nipPemeriksa : '19630812 200501 1 001')
+        : ((typeof sek !== 'undefined' && sek.nipPenerima) ? sek.nipPenerima : ((typeof sek !== 'undefined' && sek.nipPemeriksa) ? sek.nipPemeriksa : '19630812 200501 1 001'));
+      var jabatanBa = isPemeriksa ? 'Pemeriksa Barang' : 'Penerima Barang';
+      var kodeMidBa = isPemeriksa ? 'BAPmB' : 'BAPnB';
+      var judulBa = isPemeriksa ? 'BERITA ACARA PEMERIKSAAN BARANG' : 'BERITA ACARA PENERIMAAN BARANG';
+      var judulLamp = isPemeriksa ? 'LAMPIRAN BERITA ACARA PEMERIKSAAN BARANG' : 'LAMPIRAN BERITA ACARA PENERIMAAN BARANG';
+
+      var rawNo = dipilih ? (dipilih.noNota || dipilih.bukti || '01') : (no || '01');
+      var angkaNo = (rawNo.split('/')[0] || rawNo).trim();
+      var noBa = angkaNo + ' /' + kodeMidBa + '/SD N 4 PLB/' + thnBa;
+      var noNotaBa = dipilih ? (dipilih.noNota || (angkaNo + ' /NP/SD N 4 PLB/' + thnBa)) : (angkaNo + ' /NP/SD N 4 PLB/' + thnBa);
+      var noSkBa = '421.2/SD N 4 PLB/003/I/' + thnBa;
+      var tglSkBa = 'Januari ' + thnBa;
+      var rekananBa = dipilih ? (dipilih.namaToko || dipilih.penerima || '....................') : (toko || '....................');
+      var tempatBa = dipilih ? (dipilih.tempat || 'Pulubala') : 'Pulubala';
+
+      var daftarBa = new Array();
+      var totBa = 0;
+      if (dipilih) {
+        if (dipilih.rincianList && dipilih.rincianList.length > 0) {
+          dipilih.rincianList.forEach(function(sub) {
+            var vNum = Number(sub.vol) || 1;
+            var hNum = Number(sub.harga) || 0;
+            var subJ = vNum * hNum;
+            totBa += subJ;
+            daftarBa.push({ nm: sub.nama || '-', merk: '-', vol: sub.vol || '', sat: sub.satuan || '', harga: hNum, jlh: subJ });
+          });
+        } else {
+          totBa = Number(dipilih.nominal) || 0;
+          daftarBa.push({ nm: dipilih.uraian || dipilih.kegiatan || '-', merk: '-', vol: '1', sat: 'Paket', harga: totBa, jlh: totBa });
+        }
+      } else {
+        items.forEach(function(x) {
+          totBa += (Number(x.sub) || 0);
+          daftarBa.push({ nm: x.nm, merk: '-', vol: x.v, sat: x.sat, harga: x.h, jlh: x.sub });
+        });
+      }
+
+      var rowsBa = daftarBa.map(function(it, idx) {
+        return '<tr>'
+          + '<td class="ctr">' + (idx + 1) + '</td>'
+          + '<td>' + it.nm + '</td>'
+          + '<td class="ctr">' + it.merk + '</td>'
+          + '<td class="ctr" style="white-space:nowrap;">' + it.vol + ' ' + it.sat + '</td>'
+          + '<td class="num">' + (it.harga ? it.harga.toLocaleString('id-ID') : '-') + '</td>'
+          + '<td class="num" style="font-weight:600;">' + (it.jlh ? it.jlh.toLocaleString('id-ID') : '-') + '</td>'
+          + '<td class="ctr"></td>'
+          + '</tr>';
+      }).join('');
+
+      var optTrBa = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Gunakan Input Manual Form SPJ --</option>'
+        + listBelanjaBa.map(function(x, idx) {
+          var keyId = String(x.docId || x.id || idx);
+          var isSel = dipilih && String(dipilih.docId || dipilih.id) === keyId;
+          var label = (x.noNota || x.bukti || 'No-' + (idx + 1)) + ' | ' + (x.namaToko || '-') + ' - ' + (x.uraian || x.kegiatan || '-') + ' (Rp ' + (Number(x.nominal) || 0).toLocaleString('id-ID') + ')';
+          return '<option value="' + keyId + '"' + (isSel ? ' selected' : '') + '>' + label + '</option>';
+        }).join('');
+
+      var barPilihBa = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
+        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Otomatis dari Data Isian Pembukuan (1 Tahun):</label>'
+        + '<select onchange="window.renderBaDariDataIsian(\'' + jenisBa + '\', this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrBa + '</select></div>'
+        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak ' + (isPemeriksa ? 'BA Pemeriksaan' : 'BA Penerimaan') + '</button>'
+        + '</div>';
+
+      var kalimatAksi = isPemeriksa
+        ? 'selaku Panitia Pemeriksa Barang, dan dengan teliti memeriksa barang sebagaimana terlampir yang diserahkan oleh rekanan &nbsp;<strong>' + rekananBa + '</strong>&nbsp; di &nbsp;<strong>' + tempatBa + '</strong>&nbsp; berdasarkan Nota Pesan Nomor <strong>' + noNotaBa + '</strong> Tanggal <strong>' + blnThnNota + '</strong>'
+        : 'selaku Penerima Barang, dan telah menerima dengan baik serta lengkap barang sebagaimana terlampir yang diserahkan oleh rekanan &nbsp;<strong>' + rekananBa + '</strong>&nbsp; di &nbsp;<strong>' + tempatBa + '</strong>&nbsp; berdasarkan Nota Pesan Nomor <strong>' + noNotaBa + '</strong> Tanggal <strong>' + blnThnNota + '</strong>';
+
+      var kalimatHasil = isPemeriksa
+        ? '<div style="margin:10px 0 8px 18px;font-style:italic;font-weight:700;line-height:1.7;"><div>a. Terdapat baik sesuai nota pesanan</div><div>b. Kurang / tidak baik / tidak sesuai</div></div>'
+          + '<p style="font-size:.84rem;font-style:italic;line-height:1.55;margin:6px 0;">Barang yang terdapat baik kami beri tanda <strong>a</strong> , yang selanjutnya akan diserahkan oleh rekanan kepada Penerima Barang, sedangkan yang tidak baik kami beri tanda <strong>b</strong> .</p>'
+        : '<div style="margin:10px 0 8px 18px;font-style:italic;font-weight:700;line-height:1.7;"><div>a. Diterima dengan baik dan lengkap sesuai nota pesanan</div><div>b. Kurang / tidak sesuai</div></div>';
+
+      var baCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;padding:16px 20px;background:#ffffff;font-family:Arial,sans-serif;color:#0f172a;">'
+        + '<div style="border-bottom:3px double #991b1b;padding-bottom:6px;margin-bottom:12px;">' + kop() + '</div>'
+        + '<div style="text-align:center;margin-bottom:14px;">'
+        + '<div style="font-size:1.08rem;font-weight:800;text-decoration:underline;letter-spacing:1px;color:#0f172a;">' + judulBa + '</div>'
+        + '<div style="font-size:.84rem;font-style:italic;margin-top:3px;"><strong>' + noBa + '</strong></div>'
+        + '</div>'        + '<p style="font-size:.86rem;line-height:1.65;margin:0 0 10px;">Pada hari ini &nbsp;<strong>' + hariStr + '</strong>&nbsp; Tanggal &nbsp;<strong>' + tglKata + '</strong>&nbsp; Bulan &nbsp;<strong>' + blnKata + '</strong>&nbsp; Tahun &nbsp;<strong>' + thnKata + '</strong><br>Yang bertanda tangan di bawah ini :</p>'
+        + '<table style="width:100%;border:none;margin:0 0 10px 14px;font-size:.86rem;">'
+        + '<tr><td style="border:none;width:110px;padding:2px 0;">Nama</td><td style="border:none;width:15px;padding:2px 0;">:</td><td style="border:none;padding:2px 0;font-weight:700;color:#b45309;">' + nmPejabat + '</td></tr>'
+        + '<tr><td style="border:none;padding:2px 0;">Jabatan</td><td style="border:none;padding:2px 0;">:</td><td style="border:none;padding:2px 0;font-weight:700;">' + jabatanBa + '</td></tr>'
+        + '</table>'
+        + '<p style="font-size:.85rem;font-style:italic;line-height:1.65;margin:0 0 8px;">Berdasarkan Surat Keputusan Kepala <strong style="font-style:normal;">' + nmSekBa + '</strong> Nomor <strong style="font-style:normal;">' + noSkBa + '</strong> Tanggal <strong style="font-style:normal;">' + tglSkBa + '</strong>, ' + kalimatAksi + '</p>'
+        + kalimatHasil
+        + '<p style="font-size:.85rem;font-style:italic;line-height:1.6;margin:10px 0 16px;">Demikian berita acara ' + (isPemeriksa ? 'pemeriksaan' : 'penerimaan') + ' barang ini dibuat dalam rangkap 5 (lima) untuk dipergunakan sebagaimana mestinya.-</p>'
+        + '<table style="width:100%;border:none;margin:18px 0 24px;font-size:.85rem;"><tr>'
+        + '<td style="border:none;text-align:center;width:48%;"><strong>Rekanan</strong><br><br><br><br><u style="font-weight:700;font-style:italic;">' + rekananBa + '</u></td>'
+        + '<td style="border:none;text-align:center;width:52%;"><strong>' + jabatanBa + '</strong><br><br><br><br><u><b>' + nmPejabat + '</b></u><br>NIP ' + nipPejabat + '</td>'
+        + '</tr></table>'
+        + '<div style="border-top:2px dashed #94a3b8;padding-top:16px;margin-top:10px;">'
+        + '<div style="text-align:center;margin-bottom:10px;">'
+        + '<div style="font-size:1.02rem;font-weight:800;text-decoration:underline;letter-spacing:1px;">' + judulLamp + '</div>'
+        + '<div style="font-size:.84rem;font-style:italic;margin-top:2px;"><strong>' + noBa + '</strong></div>'
+        + '</div>'
+        + '<table style="width:100%;font-size:.82rem;border-collapse:collapse;">'
+        + '<thead><tr style="background:#f1f5f9;">'
+        + '<th style="width:36px;">No</th><th>Uraian</th><th style="width:70px;">Merek</th><th style="width:95px;">Volume</th><th style="width:95px;">Harga Satuan</th><th style="width:105px;">Jumlah Harga</th><th style="width:45px;">Ket</th>'
+        + '</tr></thead>'
+        + '<tbody>' + rowsBa + '</tbody>'
+        + '<tfoot><tr style="background:#eff6ff;font-weight:800;font-size:.86rem;"><td colspan="5" class="ctr" style="font-style:italic;">Jumlah</td><td class="num" style="color:#1e3a8a;">' + totBa.toLocaleString('id-ID') + '</td><td></td></tr></tfoot>'
+        + '</table>'
+        + '</div>'
+        + '</div>';
+
+      cetakSpj.innerHTML = barPilihBa + baCard;
+    };
+
+    window.renderBaDariDataIsian(tp, '');
+
   } else if (tp === 'foto') {
     var im = fotos.map(function(s, i) { return '<div class="f-card"><img src="' + s + '"><p style="font-size:.75rem;">Foto ' + (i + 1) + ': ' + perlu + '</p></div>'; }).join('');
     cetakSpj.innerHTML = kop() + '<h4 class="ctr">DOKUMENTASI FOTO</h4><p class="ctr">' + perlu + ' (' + tgl + ')</p><div class="f-grid">' + (im || 'Belum ada foto.') + '</div>' + ttd3();
