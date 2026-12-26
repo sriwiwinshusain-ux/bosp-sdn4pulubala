@@ -2157,9 +2157,167 @@ function renderBuku() {
   } else if (tabBuku === 'bank') {
     var s = 0, r = urut.filter(function(t) { return t.metode === 'bank' || t.jenis === 'tarik'; }).map(function(t) { var d = t.jenis === 'masuk' ? t.nominal : 0, k = (t.jenis === 'keluar' || t.jenis === 'tarik') ? t.nominal : 0; s += (d - k); return '<tr><td>' + t.tgl + '</td><td>' + t.bukti + '</td><td>' + t.uraian + '</td><td class="num">' + (d ? rp(d) : '-') + '</td><td class="num">' + (k ? rp(k) : '-') + '</td><td class="num"><strong>' + rp(s) + '</strong></td></tr>'; }).join('');
     cetakBuku.innerHTML = kop() + '<h4 class="ctr">BUKU PEMBANTU BANK</h4>' + buatTabel(['Tanggal','Bukti','Uraian','Terima','Keluar','Saldo Bank'], r || '<tr><td colspan="6" class="ctr">Belum ada mutasi bank.</td></tr>') + ttd3();
-  } else if (tabBuku === 'realisasi') {
-    var r = rkas.map(function(x, i) { var rl = urut.filter(function(b) { return b.jenis === 'keluar' && b.rkasId === x.id; }).reduce(function(a, b) { return a + b.nominal; }, 0), ss = x.total - rl, pc = x.total > 0 ? ((rl / x.total) * 100).toFixed(1) : 0; return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + x.standar + '</td><td>' + x.uraian + '</td><td class="num">' + rp(x.total) + '</td><td class="num">' + rp(rl) + '</td><td class="num">' + rp(ss) + '</td><td class="num">' + pc + '%</td></tr>'; }).join('');
-    cetakBuku.innerHTML = kop() + '<h4 class="ctr">REALISASI ANGGARAN</h4>' + buatTabel(['No','Standar','Uraian','Anggaran','Realisasi','Sisa','%'], r || '<tr><td colspan="7" class="ctr">Belum ada data RKAS.</td></tr>') + ttd3();
+    } else if (tabBuku === 'realisasi') {
+    var namaBlnReal = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
+    var selBlnReal = (typeof bkuBulan !== 'undefined') ? Number(bkuBulan) : 0;
+    var thnReal = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
+    var srcRkasReal = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : ((typeof rkas !== 'undefined') ? rkas : new Array());
+
+    var filterBarReal = '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;background:#f1f5f9;padding:8px 12px;border-radius:8px;margin-bottom:10px;border:1px solid #cbd5e1;">'
+      + '<div style="display:flex;align-items:center;gap:8px;"><label style="font-weight:700;font-size:.84rem;">Pilih Periode Bulan Realisasi:</label>'
+      + '<select onchange="bkuBulan=Number(this.value);renderBuku();" style="padding:5px 10px;border-radius:6px;border:1px solid #94a3b8;font-weight:700;">'
+      + namaBlnReal.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBlnReal ? ' selected' : '') + '>' + nm.toUpperCase() + '</option>'; }).join('')
+      + '</select></div>'
+      + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Laporan Realisasi</button></div>';
+
+    var fmtRpReal = function(v) {
+      var n = Number(v) || 0;
+      if (n === 0) return '-';
+      if (n < 0) return '(' + Math.abs(n).toLocaleString('id-ID') + ')';
+      return n.toLocaleString('id-ID');
+    };
+
+    // Hitung Pendapatan
+    var paguPendapatan = srcRkasReal.reduce(function(s, x) { return s + (Number(x.total) || 0); }, 0);
+    var realPendLalu = 0, realPendIni = 0;
+    urut.forEach(function(t) {
+      if (t.jenis === 'masuk') {
+        var p = (t.tgl || '').split('-');
+        var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
+        var y = p.length > 0 ? p[0] : thnReal;
+        if (String(y) === String(thnReal)) {
+          if (m < selBlnReal) realPendLalu += (Number(t.nominal) || 0);
+          else if (m === selBlnReal) realPendIni += (Number(t.nominal) || 0);
+        }
+      }
+    });
+    var totRealPend = realPendLalu + realPendIni;
+    var sisaPend = totRealPend - paguPendapatan;
+
+    // Susun struktur per Kelompok (5.2.1, 5.2.2, 5.2.3) -> Sub Kelompok -> Kode Rekening
+    var grupMeta = {
+      '5.2.1': { no: '1', kode: '5.2.1', nama: 'Belanja Pegawai', pagu: 0, lalu: 0, ini: 0, subs: {} },
+      '5.2.2': { no: '2', kode: '5.2.2', nama: 'Belanja Barang dan Jasa', pagu: 0, lalu: 0, ini: 0, subs: {} },
+      '5.2.3': { no: '3', kode: '5.2.3', nama: 'Belanja Modal', pagu: 0, lalu: 0, ini: 0, subs: {} }
+    };
+
+    var mapNamaSub = {
+      '5.1.02.01': 'Belanja Bahan Habis Pakai',
+      '5.1.02.02': 'Belanja Jasa',
+      '5.1.02.03': 'Belanja Pemeliharaan',
+      '5.1.02.04': 'Belanja Perjalanan Dinas',
+      '5.1.01': 'Belanja Pegawai / Honorarium',
+      '5.2.02': 'Belanja Modal Peralatan dan Mesin',
+      '5.2.05': 'Belanja Modal Aset Tetap Lainnya'
+    };
+
+    var pastikanNode = function(kdRek, nmRek) {
+      var kd = (kdRek || '').trim() || '5.1.02.01.01.0001';
+      var gKey = '5.2.2';
+      if (kd.startsWith('5.1.01') || kd.startsWith('5.2.1')) gKey = '5.2.1';
+      else if (kd.startsWith('5.2.0') || kd.startsWith('5.2.3')) gKey = '5.2.3';
+      var g = grupMeta[gKey];
+
+      var parts = kd.split('.');
+      var subKode = parts.length >= 3 ? (parts[0] + '.' + parts[1] + '.' + parts[2]) : gKey;
+      var subNama = mapNamaSub[subKode] || ('Sub ' + g.nama);
+      if (!g.subs[subKode]) {
+        g.subs[subKode] = { kode: subKode, nama: subNama, pagu: 0, lalu: 0, ini: 0, items: {} };
+      }
+      var sb = g.subs[subKode];
+      if (!sb.items[kd]) {
+        sb.items[kd] = { kode: kd, nama: (nmRek || kd), pagu: 0, lalu: 0, ini: 0 };
+      }
+      return { g: g, sb: sb, it: sb.items[kd] };
+    };
+
+    srcRkasReal.forEach(function(x) {
+      var nd = pastikanNode(x.kode, x.namaRek || x.uraian || x.kegiatan);
+      var nom = Number(x.total) || 0;
+      nd.g.pagu += nom;
+      nd.sb.pagu += nom;
+      nd.it.pagu += nom;
+    });
+
+    urut.forEach(function(t) {
+      if (t.jenis !== 'keluar') return;
+      var p = (t.tgl || '').split('-');
+      var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
+      var y = p.length > 0 ? p[0] : thnReal;
+      if (String(y) !== String(thnReal) || m > selBlnReal) return;
+
+      var nd = pastikanNode(t.kodeRek, t.kegiatan || t.uraian);
+      var nom = Number(t.nominal) || 0;
+      if (m < selBlnReal) {
+        nd.g.lalu += nom; nd.sb.lalu += nom; nd.it.lalu += nom;
+      } else if (m === selBlnReal) {
+        nd.g.ini += nom; nd.sb.ini += nom; nd.it.ini += nom;
+      }
+    });
+
+    var totBelPagu = grupMeta['5.2.1'].pagu + grupMeta['5.2.2'].pagu + grupMeta['5.2.3'].pagu;
+    var totBelLalu = grupMeta['5.2.1'].lalu + grupMeta['5.2.2'].lalu + grupMeta['5.2.3'].lalu;
+    var totBelIni = grupMeta['5.2.1'].ini + grupMeta['5.2.2'].ini + grupMeta['5.2.3'].ini;
+    var totBelAll = totBelLalu + totBelIni;
+    var sisaBelAll = totBelPagu - totBelAll;
+
+    var buatRowReal = function(noStr, kdStr, nmStr, pagu, lalu, ini, sisa, bgStyle, txtStyle) {
+      var tot = lalu + ini;
+      return '<tr style="' + bgStyle + txtStyle + '">'
+        + '<td class="ctr">' + noStr + '</td>'
+        + '<td>' + kdStr + '</td>'
+        + '<td>' + nmStr + '</td>'
+        + '<td class="num">' + fmtRpReal(pagu) + '</td>'
+        + '<td class="num">' + fmtRpReal(lalu) + '</td>'
+        + '<td class="num">' + fmtRpReal(ini) + '</td>'
+        + '<td class="num">' + fmtRpReal(tot) + '</td>'
+        + '<td class="num">' + fmtRpReal(sisa) + '</td>'
+        + '<td class="ctr"></td></tr>';
+    };
+
+    var bodyReal = '';
+    bodyReal += buatRowReal('', '', 'Pendapatan', paguPendapatan, realPendLalu, realPendIni, sisaPend, 'background:#111827;', 'color:#ffffff;font-weight:700;');
+    bodyReal += buatRowReal('', '', 'Belanja Langsung', totBelPagu, totBelLalu, totBelIni, sisaBelAll, 'background:#38bdf8;', 'color:#0f172a;font-weight:700;');
+
+    ['5.2.1', '5.2.2', '5.2.3'].forEach(function(gk) {
+      var g = grupMeta[gk];
+      var gSisa = g.pagu - (g.lalu + g.ini);
+      bodyReal += buatRowReal(g.no, g.kode, g.nama, g.pagu, g.lalu, g.ini, gSisa, 'background:#cbd5e1;', 'color:#0f172a;font-weight:700;');
+
+      Object.keys(g.subs).sort().forEach(function(sk) {
+        var sb = g.subs[sk];
+        var sbSisa = sb.pagu - (sb.lalu + sb.ini);
+        bodyReal += buatRowReal('', sb.kode, sb.nama, sb.pagu, sb.lalu, sb.ini, sbSisa, 'background:#f1f5f9;', 'color:#1e293b;font-weight:700;');
+
+        Object.keys(sb.items).sort().forEach(function(ik) {
+          var it = sb.items[ik];
+          var itSisa = it.pagu - (it.lalu + it.ini);
+          bodyReal += buatRowReal('', it.kode, it.nama, it.pagu, it.lalu, it.ini, itSisa, 'background:#ffffff;', 'color:#111827;');
+        });
+      });
+    });
+
+    var kopReal = '<div style="text-align:center;margin-bottom:10px;">'
+      + '<h3 style="margin:0;font-size:1.02rem;text-transform:uppercase;">LAPORAN REALISASI PENDAPATAN DAN BELANJA DANA BOS</h3>'
+      + '<p style="margin:4px 0 0;font-size:.84rem;font-weight:600;">Bersama ini kami laporkan realisasi atas penggunaan Dana BOS untuk Bulan <b>' + namaBlnReal[selBlnReal] + '</b> Tahun <b>' + thnReal + '</b> sebagai berikut :</p>'
+      + '</div>';
+
+    var theadReal = '<thead>'
+      + '<tr><th rowspan="2" style="width:36px;">NO.</th><th rowspan="2" style="width:135px;">KODE REKENING</th><th rowspan="2">KEGIATAN</th><th rowspan="2" style="width:115px;">Anggaran Induk</th><th colspan="3">Realisasi</th><th rowspan="2" style="width:115px;">Lebih Kurang</th><th rowspan="2" style="width:65px;">KET</th></tr>'
+      + '<tr><th style="width:115px;">Realisasi s.d bulan lalu</th><th style="width:115px;">' + namaBlnReal[selBlnReal] + '</th><th style="width:115px;">Total</th></tr>'
+      + '<tr style="background:#111827;color:#ffffff;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>'
+      + '</thead>';
+
+    var nmBendR = (typeof sek !== 'undefined' && sek.bendahara) ? sek.bendahara.toUpperCase() : 'SRI WIWIN S HUSAIN S.Pd';
+    var nipBendR = (typeof sek !== 'undefined' && sek.nipBend) ? sek.nipBend : '19830323 202221 2 030';
+    var nmKepR = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek.toUpperCase() : 'ANTON NAPU S.Pd';
+    var nipKepR = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
+    var ttdReal = '<table style="width:100%;border:none;margin-top:20px;font-size:.84rem;"><tr>'
+      + '<td style="border:none;text-align:center;width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepR + '</b></u><br>NIP. ' + nipKepR + '</td>'
+      + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + namaBlnReal[selBlnReal] + ' ' + thnReal + '<br>Bendahara BOS<br><br><br><br><u><b>' + nmBendR + '</b></u><br>NIP. ' + nipBendR + '</td>'
+      + '</tr></table>';
+
+    cetakBuku.innerHTML = filterBarReal + kop() + kopReal + '<div style="overflow-x:auto;"><table style="font-size:.8rem;">' + theadReal + '<tbody>' + bodyReal + '</tbody></table></div>' + ttdReal;
   } else if (tabBuku === 'rob') {
     var g = {}; urut.filter(function(t) { return t.jenis === 'keluar'; }).forEach(function(t) { g[t.rob] = (g[t.rob] || 0) + t.nominal; });
     var r = Object.entries(g).map(function(e, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td><strong>' + e[0] + '</strong></td><td class="num"><strong>' + rp(e[1]) + '</strong></td></tr>'; }).join('');
