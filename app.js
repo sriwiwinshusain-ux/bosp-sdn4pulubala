@@ -2080,16 +2080,22 @@ function renderBuku() {
       if (mIdx === selBln) trPajak.push(t);
     });
 
-    var sBerjalan = saldoLalu;
-    var tglAwal = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
-    var rows = '<tr style="font-weight:700;background:#fef2f2;"><td class="ctr"></td><td class="ctr">' + tglAwal + '</td><td></td><td>Saldo sampai dengan bulan lalu</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="num">' + (saldoLalu ? rp(saldoLalu) : 'Rp -') + '</td><td class="no-print"></td></tr>';
-
-    rows += trPajak.map(function(t, idx) {
-      var jp = (t.jp || '').replace(/\s+/g, '');
-      if (jp === 'PPh22') jp = 'MBLB';
-      var isPot = t.jenis === 'pajak_pungut';
-      var nom = t.nominal || 0;
-      if (isPot) {
+     var sBerjalan = saldoLalu;
+  var tglAwalPjk = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
+  var rows = (selBln > 0) ? '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td></td><td class="ctr">' + tglAwalPjk + '</td><td></td><td>Saldo sampai dengan bulan lalu</td><td colspan="10"></td><td class="num">' + (saldoLalu ? rp(saldoLalu) : 'Rp -') + '</td><td class="no-print"></td></tr>' : '';
+  rows += trPajak.map(function(t, idx) {
+    var jp = (t.jp || '').replace(/\s+/g, '');
+    if (!jp) {
+      var urLow = (t.uraian || '').toLowerCase();
+      if (urLow.indexOf('galian') !== -1 || urLow.indexOf('mblb') !== -1) jp = 'MBLB';
+      else if (urLow.indexOf('ppn') !== -1) jp = 'PPN';
+      else if (urLow.indexOf('21') !== -1) jp = 'PPh21';
+      else if (urLow.indexOf('23') !== -1 || urLow.indexOf('22') !== -1) jp = 'PPh23';
+      else if (urLow.indexOf('sspd') !== -1) jp = 'SSPD';
+      else jp = 'PPN';
+    }
+    if (jp === 'PPh22') jp = 'MBLB';
+    var isPot = t.jenis === 'pajak_pungut';
         if (totPot[jp] !== undefined) totPot[jp] += nom;
         sBerjalan += nom;
       } else {
@@ -2956,6 +2962,7 @@ function simpanDataIsianPembukuan(e) {
     tgl: tgl,
     bukti: bukti,
     jenis: jenis,
+        jp: document.getElementById('diJenisPajak') ? document.getElementById('diJenisPajak').value : '',
     metode: metode,
     rkasId: (rkasSel && rkasSel.value) ? Number(rkasSel.value) : null,
     kodeRek: kodeRek,
@@ -3057,7 +3064,8 @@ if (typeof renderBuku === 'function') {
         + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;">'
         + '<div><label style="font-size:.78rem;font-weight:600;">Tanggal</label><input type="date" id="diTgl" required style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">No. Bukti</label><input type="text" id="diBukti" placeholder="3 /Bos/T.I/2026" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
-        + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Transaksi</label><select id="diJenis" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana BOS</option><option value="tarik">Tarik Tunai dari Bank</option><option value="pajak_pungut">Pungut Pajak</option><option value="pajak_setor">Setor Pajak</option></select></div>'
+         + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Transaksi</label><select id="diJenis" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana BOS</option><option value="tarik">Tarik Tunai dari Bank</option><option value="pajak_pungut">Pungut Pajak</option><option value="pajak_setor">Setor Pajak</option></select></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Pajak (Jika Pajak)</label><select id="diJenisPajak" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="">-- Otomatis / Bukan Pajak --</option><option value="PPN">PPN</option><option value="PPh21">PPh 21</option><option value="PPh23">PPh 23 / PPh 22</option><option value="MBLB">MBLB (Galian C)</option><option value="SSPD">SSPD</option></select></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Jalur Kas</label><select id="diMetode" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="bank">Rekening Bank (Non-Tunai)</option><option value="tunai">Kas Tunai</option></select></div>'
         + '</div>'
         + '<div style="display:grid;grid-template-columns:160px 210px 1fr;gap:10px;margin-bottom:10px;">'
