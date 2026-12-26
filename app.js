@@ -1993,18 +1993,47 @@ function renderBuku() {
       }
     });
 
-    var sBerjalan = saldoLalu;
-    var tglAwal = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
-    var rows = '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwal + '</td><td></td><td></td><td>Saldo Sampai dengan bulan lalu</td><td></td><td></td><td class="num">' + rp(saldoLalu) + '</td><td class="no-print"></td></tr>';
+     var sBerjalan = saldoLalu;
+  var tglAwal = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
+  var rows = '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwal + '</td><td></td><td></td><td>Saldo Sampai dengan bulan lalu</td><td></td><td></td><td class="num">' + rp(saldoLalu) + '</td><td class="no-print"></td></tr>';
 
-    rows += trBln.map(function(t) {
-      var d = (t.jenis === 'masuk' || t.jenis === 'pajak_pungut') ? t.nominal : 0;
-      var k = (t.jenis === 'keluar' || t.jenis === 'pajak_setor') ? t.nominal : 0;
-      totTerima += d; totKeluar += k; sBerjalan += (d - k);
-      var p = (t.tgl || '').split('-');
-      var tglIndo = p.length === 3 ? (p.at(2) + '/' + p.at(1) + '/' + p.at(0)) : t.tgl;
-      return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + (t.kodeRek || '-') + '</td><td>' + t.bukti + '</td><td>' + t.uraian + '</td><td class="num">' + (d ? rp(d) : '-') + '</td><td class="num">' + (k ? rp(k) : '-') + '</td><td class="num"><strong>' + rp(sBerjalan) + '</strong></td><td class="no-print ctr"><button class="btn-del" onclick="hapusBuku(\'' + t.docId + '\')">X</button></td></tr>';
-    }).join('');
+  // Gabungkan transaksi pada BKU berdasarkan Tanggal + No. Bukti agar tampil 1 baris total (tidak dirinci per item)
+  var trBkuGabung = new Array();
+  var mapBkuGabung = {};
+  trBln.forEach(function(t) {
+    var bktKey = (t.bukti || '').trim().toLowerCase();
+    var grpKey = bktKey ? ((t.tgl || '') + '||' + bktKey + '||' + (t.jenis || '')) : ('single_' + (t.id || Math.random()));
+    if (!mapBkuGabung[grpKey]) {
+      mapBkuGabung[grpKey] = {
+        tgl: t.tgl || '',
+        kodeRek: t.kodeRek || '-',
+        bukti: t.bukti || '-',
+        uraian: (t.kegiatan && t.uraian && t.kegiatan !== t.uraian) ? t.uraian : (t.uraian || t.kegiatan || '-'),
+        jenis: t.jenis,
+        debit: 0,
+        kredit: 0
+      };
+      trBkuGabung.push(mapBkuGabung[grpKey]);
+    }
+    var g = mapBkuGabung[grpKey];
+    if (t.jenis === 'masuk' || t.jenis === 'pajak_pungut') {
+      g.debit += (Number(t.nominal) || 0);
+    } else if (t.jenis === 'keluar' || t.jenis === 'pajak_setor') {
+      g.kredit += (Number(t.nominal) || 0);
+    }
+    if (t.kegiatan && g.uraian !== t.kegiatan && bktKey) {
+      g.uraian = t.kegiatan;
+    }
+  });
+
+  rows += trBkuGabung.map(function(g) {
+    var d = g.debit;
+    var k = g.kredit;
+    totTerima += d; totKeluar += k; sBerjalan += (d - k);
+    var p = (g.tgl || '').split('-');
+    var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : g.tgl;
+    return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + g.kodeRek + '</td><td class="ctr">' + g.bukti + '</td><td>' + g.uraian + '</td><td class="num">' + (d ? rp(d) : '-') + '</td><td class="num">' + (k ? rp(k) : '-') + '</td><td class="num">' + rp(sBerjalan) + '</td><td class="no-print"></td></tr>';
+  }).join('');
 
     rows += '<tr style="font-weight:700;background:#e2e8f0;"><td colspan="4" class="ctr">JUMLAH BULAN INI</td><td class="num">' + (totTerima ? rp(totTerima) : 'Rp -') + '</td><td class="num">' + (totKeluar ? rp(totKeluar) : 'Rp -') + '</td><td class="num">' + rp(sBerjalan) + '</td><td class="no-print"></td></tr>';
 
