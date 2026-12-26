@@ -1995,8 +1995,7 @@ function renderBuku() {
 
      var sBerjalan = saldoLalu;
   var tglAwal = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
-  var rows = '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwal + '</td><td></td><td></td><td>Saldo Sampai dengan bulan lalu</td><td></td><td></td><td class="num">' + rp(saldoLalu) + '</td><td class="no-print"></td></tr>';
-
+   var rows = (selBln > 0) ? '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwal + '</td><td></td><td></td><td>Saldo Sampai dengan bulan lalu</td><td></td><td></td><td class="num">' + rp(saldoLalu) + '</td><td class="no-print"></td></tr>' : '';
   // Gabungkan transaksi pada BKU berdasarkan Tanggal + No. Bukti agar tampil 1 baris total (tidak dirinci per item)
   var trBkuGabung = new Array();
   var mapBkuGabung = {};
