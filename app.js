@@ -2593,11 +2593,10 @@ function eksporCSV() {
     var cloneTbl = tabelAktif.cloneNode(true);
     cloneTbl.querySelectorAll('.no-print').forEach(function(el) { el.remove(); });
 
-    var trs = cloneTbl.querySelectorAll('tbody tr');
+       var trs = cloneTbl.querySelectorAll('tbody tr');
     var headerRowsCount = cloneTbl.querySelectorAll('thead tr').length;
     var startExcelRow = 4 + headerRowsCount;
 
-    // Deteksi apakah tabel RKAS 10 kolom (No, Kode, SNP, Uraian, Vol, Sat, Hrg, Jumlah, Thp1, Thp2)
     var isRkas10Kol = (trs.length > 0 && trs[0].cells.length === 10);
 
     if (isRkas10Kol) {
@@ -2617,7 +2616,6 @@ function eksporCSV() {
         var isBarisSubJudul = (!txtKol1 && (/^5\.2\.[123]\.\d+$/.test(txtKol2)));
         var isBarisTotalBawah = (txtKol4.toLowerCase().indexOf('jumlah belanja') !== -1);
 
-        // Bersihkan format "Rp 1.500.000" menjadi angka murni agar Excel mengenali sebagai Number
         [4, 6, 7, 8, 9].forEach(function(cIdx) {
           var raw = (cells[cIdx].textContent || '').replace(/Rp/gi, '').replace(/\./g, '').replace(/,/g, '.').trim();
           var num = (raw === '-' || raw === '') ? 0 : Number(raw);
@@ -2628,7 +2626,6 @@ function eksporCSV() {
         });
 
         if (isBarisNph || isBarisGrupUtama || isBarisTotalBawah) {
-          // Biarkan nilai grup/NPH atau isi rumus penjumlahan sub-kelompok
           if (isBarisTotalBawah && barisSubTotal.length > 0) {
             var listH = barisSubTotal.map(function(r) { return 'H' + r; }).join('+');
             var listI = barisSubTotal.map(function(r) { return 'I' + r; }).join('+');
@@ -2639,14 +2636,11 @@ function eksporCSV() {
           }
           barisDetailMulai = -1;
         } else if (isBarisSubJudul) {
-          // Tandai baris sub-kelompok (5.2.2.1, 5.2.2.2, dst.) untuk diisi =SUM(...) item di bawahnya
           barisSubTotal.push(excelRow);
           barisDetailMulai = excelRow + 1;
           cells[6].setAttribute('x:fmla', '=H' + excelRow);
         } else {
-          // Baris rincian kegiatan/item: Jumlah (H) = Tahap I (I) + Tahap II (J)
           cells[7].setAttribute('x:fmla', '=I' + excelRow + '+J' + excelRow);
-          // Perbarui rumus =SUM(...) pada baris sub-judul di atasnya
           if (barisDetailMulai > 0 && barisSubTotal.length > 0) {
             var rInduk = barisSubTotal[barisSubTotal.length - 1];
             var trInduk = trs[rInduk - startExcelRow];
@@ -2660,16 +2654,20 @@ function eksporCSV() {
       });
     }
 
+    var jmlKol = isRkas10Kol ? 10 : (trs.length > 0 ? trs[0].cells.length : 9);
+    var theadEl = cloneTbl.querySelector('thead');
+    if (!theadEl) {
+      theadEl = document.createElement('thead');
+      cloneTbl.insertBefore(theadEl, cloneTbl.firstChild);
+    }
+    var judulRows = '<tr><td colspan="' + jmlKol + '" style="border:none;font-weight:bold;font-size:12pt;text-align:center;">RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ' + thpNm + ')</td></tr>'
+      + '<tr><td colspan="' + jmlKol + '" style="border:none;font-weight:bold;text-align:center;">' + nmSekolah.toUpperCase() + ' - TAHUN ANGGARAN ' + thnAng + '</td></tr>'
+      + '<tr><td colspan="' + jmlKol + '" style="border:none;"></td></tr>';
+    theadEl.innerHTML = judulRows + theadEl.innerHTML;
+
     var excelHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">'
       + '<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;}th,td{border:1px solid #333;padding:5px 7px;}th{background:#dbeafe;font-weight:bold;text-align:center;}</style></head>'
-      + '<body>'
-      + '<table>'
-      + '<tr><td colspan="10" style="border:none;font-weight:bold;font-size:12pt;text-align:center;">RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ' + thpNm + ')</td></tr>'
-      + '<tr><td colspan="10" style="border:none;font-weight:bold;text-align:center;">' + nmSekolah.toUpperCase() + ' - TAHUN ANGGARAN ' + thnAng + '</td></tr>'
-      + '<tr><td colspan="10" style="border:none;"></td></tr>'
-      + '</table>'
-      + cloneTbl.outerHTML
-      + '</body></html>';
+      + '<body>' + cloneTbl.outerHTML + '</body></html>';
 
     var blob = new Blob(['\ufeff', excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
