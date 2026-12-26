@@ -2741,3 +2741,361 @@ function eksporCSV() {
   }
 }
 
+// === MODUL DATA ISIAN PEMBUKUAN & SPJ INDUK (1 TAHUN) ===
+var _rincianSementara = new Array();
+var _editIdBukuMaster = null;
+
+function tambahBarisRincianIsian(vol, sat, nama, hrg) {
+  _rincianSementara.push({
+    vol: vol !== undefined ? vol : 1,
+    satuan: sat || 'Paket',
+    nama: nama || '',
+    harga: hrg !== undefined ? hrg : 0
+  });
+  renderSubRincianForm();
+}
+
+function hapusBarisRincianIsian(idx) {
+  _rincianSementara.splice(idx, 1);
+  renderSubRincianForm();
+}
+
+function ubahSubRincian(idx, field, val) {
+  if (!_rincianSementara[idx]) return;
+  if (field === 'vol' || field === 'harga') {
+    _rincianSementara[idx][field] = Number(val) || 0;
+  } else {
+    _rincianSementara[idx][field] = val;
+  }
+  hitungTotalDariSubRincian();
+}
+
+function hitungTotalDariSubRincian() {
+  var tot = 0;
+  _rincianSementara.forEach(function(r) {
+    tot += (Number(r.vol) || 0) * (Number(r.harga) || 0);
+  });
+  var elTot = document.getElementById('diJumlah');
+  if (elTot && _rincianSementara.length > 0 && tot > 0) {
+    elTot.value = tot;
+  }
+  var elPrev = document.getElementById('prevTotSubRincian');
+  if (elPrev) elPrev.textContent = rp(tot);
+}
+
+function renderSubRincianForm() {
+  var box = document.getElementById('boxSubRincianIsian');
+  if (!box) return;
+  if (_rincianSementara.length === 0) {
+    box.innerHTML = '<div style="font-size:.8rem;color:#64748b;font-style:italic;">Belum ada sub-rincian barang/penerima. Klik tombol <b>+ Tambah Baris Rincian</b> jika ingin merinci daftar barang atau nama penerima.</div>';
+    return;
+  }
+  var rows = _rincianSementara.map(function(r, i) {
+    var subJml = (Number(r.vol) || 0) * (Number(r.harga) || 0);
+    return '<tr>'
+      + '<td style="width:70px;"><input type="number" min="0" step="any" value="' + r.vol + '" oninput="ubahSubRincian(' + i + ',\'vol\',this.value)" style="width:100%;padding:4px;"></td>'
+      + '<td style="width:95px;"><input type="text" value="' + (r.satuan || '') + '" oninput="ubahSubRincian(' + i + ',\'satuan\',this.value)" placeholder="Rim/Org/Bh" style="width:100%;padding:4px;"></td>'
+      + '<td><input type="text" value="' + (r.nama || '') + '" oninput="ubahSubRincian(' + i + ',\'nama\',this.value)" placeholder="Nama barang / nama penerima upah/perjadin..." style="width:100%;padding:4px;"></td>'
+      + '<td style="width:125px;"><input type="number" min="0" value="' + r.harga + '" oninput="ubahSubRincian(' + i + ',\'harga\',this.value)" style="width:100%;padding:4px;text-align:right;"></td>'
+      + '<td class="num" style="width:125px;font-weight:600;">' + rp(subJml) + '</td>'
+      + '<td class="ctr" style="width:42px;"><button type="button" onclick="hapusBarisRincianIsian(' + i + ')" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:3px 7px;cursor:pointer;">&times;</button></td>'
+      + '</tr>';
+  }).join('');
+
+  box.innerHTML = '<table style="margin-top:6px;font-size:.8rem;"><thead><tr><th>Vol</th><th>Satuan</th><th>Rincian Barang / Nama Penerima</th><th>Harga Satuan</th><th>Jumlah</th><th>Hapus</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    + '<div style="text-align:right;margin-top:6px;font-size:.82rem;font-weight:700;color:#1e40af;">Total Sub-Rincian: <span id="prevTotSubRincian">Rp 0</span></div>';
+  hitungTotalDariSubRincian();
+}
+
+function isiDropRkasMasterIsian() {
+  var sel = document.getElementById('diRkasSel');
+  if (!sel) return;
+  var blnF = document.getElementById('diFilterBln') ? Number(document.getElementById('diFilterBln').value) : -1;
+  var src = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : (typeof rkas !== 'undefined' ? rkas : new Array());
+
+  var filtered = src.filter(function(x) {
+    if (blnF < 0) return true;
+    var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
+    if (bArr) return (Number(bArr[blnF]) || 0) > 0;
+    var idxD = (x.bulanIdx !== undefined) ? Number(x.bulanIdx) : (Number(x.t2) > 0 ? 6 : 0);
+    return idxD === blnF;
+  });
+
+  sel.innerHTML = '<option value="">-- Pilih Kegiatan RKAS (' + filtered.length + ' kegiatan) --</option>' + filtered.map(function(x) {
+    var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
+    var nom = (blnF >= 0 && bArr) ? (Number(bArr[blnF]) || 0) : (Number(x.total) || 0);
+    var nmKeg = (x.kegiatan || x.uraian || '-').trim();
+    return '<option value="' + x.id + '" data-nom="' + nom + '">' + nmKeg + ' (' + rp(nom) + ')</option>';
+  }).join('');
+}
+
+function pilihKegiatanMasterIsian() {
+  var sel = document.getElementById('diRkasSel');
+  if (!sel || !sel.value) return;
+  var src = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : (typeof rkas !== 'undefined' ? rkas : new Array());
+  var it = src.find(function(x) { return String(x.id) === String(sel.value); });
+  if (!it) return;
+  var opt = sel.options[sel.selectedIndex];
+  var nom = (opt && opt.getAttribute('data-nom')) ? Number(opt.getAttribute('data-nom')) : Number(it.total);
+
+  var elKd = document.getElementById('diKodeRek');
+  var elKel = document.getElementById('diKelompok');
+  var elKeg = document.getElementById('diKegiatan');
+  var elJml = document.getElementById('diJumlah');
+  if (elKd) elKd.value = it.kode || '';
+  if (elKel) {
+    var klp = (it.kelompok || '').startsWith('5.2.1') ? 'BELANJA PEGAWAI' : ((it.kelompok || '').startsWith('5.2.3') ? 'BELANJA MODAL' : 'BELANJA BARANG DAN JASA');
+    elKel.value = klp;
+  }
+  if (elKeg) elKeg.value = (it.kegiatan || it.uraian || '').trim();
+  if (elJml && !elJml.value) elJml.value = nom || '';
+}
+
+function simpanDataIsianPembukuan(e) {
+  if (e) e.preventDefault();
+  var tgl = document.getElementById('diTgl').value;
+  var bukti = document.getElementById('diBukti').value.trim();
+  var jenis = document.getElementById('diJenis').value;
+  var metode = document.getElementById('diMetode').value;
+  var kodeRek = document.getElementById('diKodeRek').value.trim();
+  var kelBelanja = document.getElementById('diKelompok').value;
+  var kegiatan = document.getElementById('diKegiatan').value.trim();
+  var uraianUtama = document.getElementById('diUraian').value.trim();
+  var nominal = Number(document.getElementById('diJumlah').value) || 0;
+  var tempat = document.getElementById('diTempat').value.trim();
+  var tertanggal = document.getElementById('diTertanggal').value.trim();
+  var penerima = document.getElementById('diPenerima').value.trim();
+  var namaToko = document.getElementById('diToko').value.trim();
+  var noNota = document.getElementById('diNoNota').value.trim();
+  var rkasSel = document.getElementById('diRkasSel');
+
+  if (!tgl || !uraianUtama || nominal <= 0) {
+    alert('Mohon lengkapi Tanggal, Uraian Belanja, dan Jumlah (Rp)!');
+    return;
+  }
+
+  var payload = {
+    id: _editIdBukuMaster ? _editIdBukuMaster.id : Date.now(),
+    tgl: tgl,
+    bukti: bukti,
+    jenis: jenis,
+    metode: metode,
+    rkasId: (rkasSel && rkasSel.value) ? Number(rkasSel.value) : null,
+    kodeRek: kodeRek,
+    kelompokBelanja: kelBelanja,
+    kegiatan: kegiatan,
+    uraian: uraianUtama,
+    nominal: nominal,
+    tempat: tempat,
+    tertanggal: tertanggal,
+    penerima: penerima,
+    namaToko: namaToko,
+    noNota: noNota,
+    rincianList: _rincianSementara.slice()
+  };
+
+  if (_editIdBukuMaster && _editIdBukuMaster.docId) {
+    db.collection('bosp_buku').doc(_editIdBukuMaster.docId).update(payload).then(function() {
+      _editIdBukuMaster = null;
+      _rincianSementara = new Array();
+      if (typeof notif === 'function') notif('Perubahan Data Isian Pembukuan disimpan!');
+      renderBuku();
+    });
+  } else {
+    db.collection('bosp_buku').add(payload).then(function() {
+      _rincianSementara = new Array();
+      if (typeof notif === 'function') notif('Transaksi berhasil disimpan ke Data Isian & seluruh Pembukuan!');
+      renderBuku();
+    });
+  }
+}
+
+function batalEditDataIsian() {
+  _editIdBukuMaster = null;
+  _rincianSementara = new Array();
+  renderBuku();
+}
+
+function editDataIsianPembukuan(docId) {
+  var it = (typeof buku !== 'undefined') ? buku.find(function(x) { return x.docId === docId; }) : null;
+  if (!it) return;
+  _editIdBukuMaster = { docId: it.docId, id: it.id };
+  _rincianSementara = (it.rincianList && Array.isArray(it.rincianList)) ? it.rincianList.map(function(r) { return Object.assign({}, r); }) : new Array();
+  renderBuku();
+  setTimeout(function() {
+    if (document.getElementById('diTgl')) document.getElementById('diTgl').value = it.tgl || '';
+    if (document.getElementById('diBukti')) document.getElementById('diBukti').value = it.bukti || '';
+    if (document.getElementById('diJenis')) document.getElementById('diJenis').value = it.jenis || 'keluar';
+    if (document.getElementById('diMetode')) document.getElementById('diMetode').value = it.metode || 'tunai';
+    if (document.getElementById('diKodeRek')) document.getElementById('diKodeRek').value = it.kodeRek || '';
+    if (document.getElementById('diKelompok')) document.getElementById('diKelompok').value = it.kelompokBelanja || 'BELANJA BARANG DAN JASA';
+    if (document.getElementById('diKegiatan')) document.getElementById('diKegiatan').value = it.kegiatan || '';
+    if (document.getElementById('diUraian')) document.getElementById('diUraian').value = it.uraian || '';
+    if (document.getElementById('diJumlah')) document.getElementById('diJumlah').value = it.nominal || '';
+    if (document.getElementById('diTempat')) document.getElementById('diTempat').value = it.tempat || 'Pulubala';
+    if (document.getElementById('diTertanggal')) document.getElementById('diTertanggal').value = it.tertanggal || '';
+    if (document.getElementById('diPenerima')) document.getElementById('diPenerima').value = it.penerima || '';
+    if (document.getElementById('diToko')) document.getElementById('diToko').value = it.namaToko || '';
+    if (document.getElementById('diNoNota')) document.getElementById('diNoNota').value = it.noNota || '';
+    renderSubRincianForm();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 50);
+}
+
+if (typeof renderBuku === 'function') {
+  var _renderBukuAsli = renderBuku;
+  renderBuku = function() {
+    var p4 = document.getElementById('p4');
+    if (p4) {
+      var tabsWrap = p4.querySelector('.tabs');
+      if (tabsWrap && !document.getElementById('btnTabDataIsianBuku')) {
+        var btnDI = document.createElement('button');
+        btnDI.id = 'btnTabDataIsianBuku';
+        btnDI.type = 'button';
+        btnDI.className = 't-btn';
+        btnDI.innerHTML = '&#128221; Data Isian Pembukuan (1 Tahun)';
+        btnDI.onclick = function() { gantiBuku('data_isian', btnDI); };
+        tabsWrap.insertBefore(btnDI, tabsWrap.firstChild);
+      }
+    }
+
+    if (typeof tabBuku !== 'undefined' && tabBuku === 'data_isian') {
+      var urutAll = (typeof buku !== 'undefined' ? buku : new Array()).slice().sort(function(a, b) {
+        return (a.tgl || '').localeCompare(b.tgl || '');
+      });
+      var namaBln = new Array('JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER');
+      var thnDef = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
+
+      var optBlnF = '<option value="-1">Semua Bulan (Jan–Des)</option>' + namaBln.map(function(nm, idx) {
+        return '<option value="' + idx + '">' + nm + '</option>';
+      }).join('');
+
+      var formHtml = '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:16px;">'
+        + '<div style="font-weight:700;color:#1e3a8a;margin-bottom:10px;font-size:.95rem;">' + (_editIdBukuMaster ? 'EDIT DATA ISIAN PEMBUKUAN & SPJ' : 'FORM DATA ISIAN INDUK PEMBUKUAN & SPJ (1 TAHUN)') + '</div>'
+        + '<form onsubmit="simpanDataIsianPembukuan(event)">'
+        + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;">'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Tanggal</label><input type="date" id="diTgl" required style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">No. Bukti</label><input type="text" id="diBukti" placeholder="3 /Bos/T.I/2026" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Transaksi</label><select id="diJenis" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana BOS</option><option value="tarik">Tarik Tunai dari Bank</option><option value="pajak_pungut">Pungut Pajak</option><option value="pajak_setor">Setor Pajak</option></select></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Jalur Kas</label><select id="diMetode" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="tunai">Kas Tunai</option><option value="bank">Rekening Bank</option></select></div>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:180px 1fr;gap:10px;margin-bottom:10px;">'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Filter Bulan RKAS</label><select id="diFilterBln" onchange="isiDropRkasMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;">' + optBlnF + '</select></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Pilih Nama Kegiatan RKAS</label><select id="diRkasSel" onchange="pilihKegiatanMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></select></div>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:160px 210px 1fr;gap:10px;margin-bottom:10px;">'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Kode Rekening</label><input type="text" id="diKodeRek" placeholder="5.1.02..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Kelompok Belanja</label><select id="diKelompok" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="BELANJA BARANG DAN JASA">BELANJA BARANG DAN JASA</option><option value="BELANJA PEGAWAI">BELANJA PEGAWAI</option><option value="BELANJA MODAL">BELANJA MODAL</option><option value="PENERIMAAN / MUTASI">PENERIMAAN / MUTASI</option></select></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Untuk Pembayaran (Nama Kegiatan)</label><input type="text" id="diKegiatan" placeholder="Nama kegiatan RKAS..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 190px;gap:10px;margin-bottom:10px;">'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Uraian Belanja Utama</label><input type="text" id="diUraian" required placeholder="Contoh: Belanja bahan habis pakai (ATK) / Bayar Perjalanan Dinas..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Jumlah Total (Rp)</label><input type="number" id="diJumlah" required min="0" placeholder="0" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;font-weight:700;"></div>'
+        + '</div>'
+        + '<div style="background:#ffffff;border:1px dashed #94a3b8;border-radius:8px;padding:10px;margin-bottom:10px;">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;">'
+        + '<span style="font-size:.8rem;font-weight:700;color:#1e293b;">Rincian Uraian Barang / Daftar Penerima (Sub-Baris SPJ)</span>'
+        + '<button type="button" onclick="tambahBarisRincianIsian()" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:.78rem;font-weight:600;cursor:pointer;">+ Tambah Baris Rincian</button>'
+        + '</div>'
+        + '<div id="boxSubRincianIsian" style="margin-top:6px;"></div>'
+        + '</div>'
+        + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px;">'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Tempat</label><input type="text" id="diTempat" value="Pulubala" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Tertanggal (SPJ)</label><input type="text" id="diTertanggal" placeholder="30 Januari 2026" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Yang Menerima</label><input type="text" id="diPenerima" placeholder="Nama penerima..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Nama Toko / Rekanan</label><input type="text" id="diToko" placeholder="Nama toko..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Nomor Nota Pesanan</label><input type="text" id="diNoNota" placeholder="01/NP/BOS/2026" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '</div>'
+        + '<div style="display:flex;gap:8px;">'
+        + '<button type="submit" class="btn btn-primary">' + (_editIdBukuMaster ? 'Simpan Perubahan' : 'Simpan ke Data Isian & Pembukuan') + '</button>'
+        + (_editIdBukuMaster ? '<button type="button" onclick="batalEditDataIsian()" class="btn btn-dark">Batal Edit</button>' : '')
+        + '</div></form></div>';
+
+      var warnaRow = new Array('#f5d0fe', '#e0f2fe', '#fed7aa', '#fef08a', '#dcfce7');
+      var tbodyMaster = '';
+      var noUrut = 0;
+      var totSetahun = 0;
+
+      for (var b = 0; b < 12; b++) {
+        var listBln = urutAll.filter(function(t) {
+          var p = (t.tgl || '').split('-');
+          var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
+          return m === b;
+        });
+        if (listBln.length === 0) continue;
+
+        var totBlnIni = 0;
+        listBln.forEach(function(t) {
+          noUrut++;
+          var nom = Number(t.nominal) || 0;
+          if (t.jenis === 'keluar') {
+            totBlnIni += nom;
+            totSetahun += nom;
+          }
+          var p = (t.tgl || '').split('-');
+          var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : (t.tgl || '-');
+          var bg = warnaRow[(noUrut - 1) % warnaRow.length];
+
+          tbodyMaster += '<tr style="background:' + bg + ';font-weight:600;">'
+            + '<td class="ctr">' + noUrut + '</td>'
+            + '<td class="ctr">' + tglIndo + '</td>'
+            + '<td class="ctr">' + (t.kodeRek || '-') + '</td>'
+            + '<td class="ctr">' + (t.bukti || '-') + '</td>'
+            + '<td>' + (t.kelompokBelanja || 'BELANJA BARANG DAN JASA') + '</td>'
+            + '<td>' + (t.kegiatan || '-') + '</td>'
+            + '<td>' + (t.uraian || '-') + '</td>'
+            + '<td class="num">' + rp(nom) + '</td>'
+            + '<td class="ctr">' + (t.tempat || '-') + '</td>'
+            + '<td class="ctr">' + (t.tertanggal || tglIndo) + '</td>'
+            + '<td>' + (t.penerima || '-') + '</td>'
+            + '<td>' + (t.namaToko || '-') + '</td>'
+            + '<td class="ctr">' + (t.noNota || '-') + '</td>'
+            + '<td class="ctr no-print" style="white-space:nowrap;">'
+            + '<button type="button" onclick="editDataIsianPembukuan(\'' + t.docId + '\')" style="background:#f59e0b;color:#fff;border:none;border-radius:4px;padding:3px 7px;font-size:.75rem;cursor:pointer;margin-right:3px;">Edit</button>'
+            + '<button type="button" onclick="hapusBuku(\'' + t.docId + '\')" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:3px 7px;font-size:.75rem;cursor:pointer;">Hapus</button>'
+            + '</td></tr>';
+
+          if (t.rincianList && t.rincianList.length > 0) {
+            t.rincianList.forEach(function(sub) {
+              var subTot = (Number(sub.vol) || 0) * (Number(sub.harga) || 0);
+              tbodyMaster += '<tr style="background:#ffffff;font-size:.8rem;">'
+                + '<td colspan="5"></td>'
+                + '<td class="ctr" style="font-weight:600;">' + (sub.vol || '') + ' ' + (sub.satuan || '') + '</td>'
+                + '<td style="padding-left:18px;">&#8627; ' + (sub.nama || '-') + '</td>'
+                + '<td class="num">' + (subTot ? rp(subTot) : '-') + '</td>'
+                + '<td colspan="6"></td></tr>';
+            });
+          }
+        });
+
+        tbodyMaster += '<tr style="background:#4ade80;color:#052e16;font-weight:700;">'
+          + '<td colspan="7" class="ctr">JUMLAH REALISASI BULAN ' + namaBln[b] + '</td>'
+          + '<td class="num">' + rp(totBlnIni) + '</td>'
+          + '<td colspan="6"></td></tr>';
+      }
+
+      if (!tbodyMaster) {
+        tbodyMaster = '<tr><td colspan="14" class="ctr" style="padding:18px;color:#64748b;">Belum ada transaksi di Data Isian Pembukuan. Silakan isi form di atas untuk memulai pencatatan 1 tahun.</td></tr>';
+      } else {
+        tbodyMaster += '<tr style="background:#1e3a8a;color:#ffffff;font-weight:700;">'
+          + '<td colspan="7" class="ctr">TOTAL REALISASI BELANJA 1 TAHUN (' + thnDef + ')</td>'
+          + '<td class="num">' + rp(totSetahun) + '</td>'
+          + '<td colspan="6"></td></tr>';
+      }
+
+      var targetOut = document.getElementById('cetakBuku') || document.getElementById('hasilBuku');
+      if (targetOut) {
+        targetOut.innerHTML = formHtml
+          + '<div style="text-align:center;margin:10px 0;"><h3 style="margin:0;font-size:1rem;">REGISTER DATA ISIAN INDUK PEMBUKUAN &amp; SPJ (1 TAHUN)</h3><p style="margin:2px 0 0;font-size:.82rem;font-weight:700;color:#1e40af;">TAHUN ANGGARAN ' + thnDef + '</p></div>'
+          + '<div style="overflow-x:auto;"><table style="font-size:.78rem;">'
+          + '<thead><tr><th>NO</th><th>TANGGAL</th><th>KODE REK</th><th>NO. BUKTI</th><th>KELOMPOK BELANJA</th><th>UNTUK PEMBAYARAN (KEGIATAN)</th><th>URAIAN BELANJA &amp; RINCIAN</th><th>JUMLAH</th><th>TEMPAT</th><th>TERTANGGAL</th><th>YANG MENERIMA</th><th>NAMA TOKO</th><th>NO. NOTA PESANAN</th><th class="no-print">AKSI</th></tr></thead>'
+          + '<tbody>' + tbodyMaster + '</tbody></table></div>';
+      }
+      isiDropRkasMasterIsian();
+      renderSubRincianForm();
+      return;
+    }
+
+    return _renderBukuAsli();
+  };
+}
