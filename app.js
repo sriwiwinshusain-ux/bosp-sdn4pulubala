@@ -2578,20 +2578,24 @@ if (typeof renderIsianRkas === 'function') {
 // === EKSPOR EXCEL (.XLS) DENGAN RUMUS AKTIF (=SUM & PERKALIAN OTOMATIS) ===
 function eksporCSV() {
   var aktifPage = document.querySelector('.page.active');
-  var tabelAktif = aktifPage ? aktifPage.querySelector('table') : document.querySelector('#cetakRkas table');
+  var semuaTabel = aktifPage ? aktifPage.querySelectorAll('table') : document.querySelectorAll('#cetakRkas table');
+  var tabelAktif = null;
+  semuaTabel.forEach(function(tb) {
+    if (tb.querySelector('thead') || tb.rows.length > 6) tabelAktif = tb;
+  });
+  if (!tabelAktif && semuaTabel.length > 0) tabelAktif = semuaTabel[semuaTabel.length - 1];
+
   var thpNm = (typeof tahapRkas !== 'undefined') ? tahapRkas.toUpperCase() : 'AWAL';
   var nmSekolah = (typeof sek !== 'undefined' && sek.nama) ? sek.nama : 'SDN 4 PULUBALA';
   var thnAng = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
 
-  // Jika sedang membuka halaman yang berisi tabel HTML langsung (RKAS / Rekap Standar / Pembukuan)
   if (tabelAktif) {
     var cloneTbl = tabelAktif.cloneNode(true);
-    // Hapus kolom Aksi / tombol no-print agar bersih di Excel
     cloneTbl.querySelectorAll('.no-print').forEach(function(el) { el.remove(); });
 
     var trs = cloneTbl.querySelectorAll('tbody tr');
     var headerRowsCount = cloneTbl.querySelectorAll('thead tr').length;
-    var startExcelRow = 5 + headerRowsCount; // Baris awal tbody di sheet Excel (setelah 4 baris judul + header)
+    var startExcelRow = 4 + headerRowsCount;
 
     // Deteksi apakah tabel RKAS 10 kolom (No, Kode, SNP, Uraian, Vol, Sat, Hrg, Jumlah, Thp1, Thp2)
     var isRkas10Kol = (trs.length > 0 && trs[0].cells.length === 10);
