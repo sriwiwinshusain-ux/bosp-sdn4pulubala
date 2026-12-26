@@ -2807,25 +2807,69 @@ function renderSubRincianForm() {
   hitungTotalDariSubRincian();
 }
 
+function deteksiStandarItemRkas(x) {
+  var kd = (x.kodeKeg || '').trim();
+  if (/^0[1-8]/.test(kd)) return kd.substring(0, 2);
+  var st = (x.standar || '').toLowerCase();
+  if (st.indexOf('lulusan') !== -1) return '01';
+  if (st.indexOf('isi') !== -1) return '02';
+  if (st.indexOf('proses') !== -1) return '03';
+  if (st.indexOf('pendidik') !== -1 || st.indexOf('tenaga') !== -1) return '04';
+  if (st.indexOf('sarana') !== -1 || st.indexOf('prasarana') !== -1) return '05';
+  if (st.indexOf('pengelolaan') !== -1) return '06';
+  if (st.indexOf('pembiayaan') !== -1) return '07';
+  if (st.indexOf('penilaian') !== -1) return '08';
+  return '06';
+}
+
 function isiDropRkasMasterIsian() {
   var sel = document.getElementById('diRkasSel');
   if (!sel) return;
   var blnF = document.getElementById('diFilterBln') ? Number(document.getElementById('diFilterBln').value) : -1;
+  var stdF = document.getElementById('diFilterStd') ? document.getElementById('diFilterStd').value : '';
   var src = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : (typeof rkas !== 'undefined' ? rkas : new Array());
 
-  var filtered = src.filter(function(x) {
-    if (blnF < 0) return true;
+  var mapKeg = {};
+  var urutanKeg = new Array();
+
+  src.forEach(function(x) {
+    var noStd = deteksiStandarItemRkas(x);
+    if (stdF && noStd !== stdF) return;
+
     var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
-    if (bArr) return (Number(bArr[blnF]) || 0) > 0;
-    var idxD = (x.bulanIdx !== undefined) ? Number(x.bulanIdx) : (Number(x.t2) > 0 ? 6 : 0);
-    return idxD === blnF;
+    var nom = 0;
+    if (blnF >= 0) {
+      if (bArr) {
+        nom = Number(bArr[blnF]) || 0;
+      } else {
+        var idxD = (x.bulanIdx !== undefined) ? Number(x.bulanIdx) : (Number(x.t2) > 0 ? 6 : 0);
+        nom = (idxD === blnF) ? (Number(x.total) || 0) : 0;
+      }
+      if (nom <= 0) return;
+    } else {
+      nom = Number(x.total) || 0;
+    }
+
+    var nmKeg = (x.kegiatan || x.uraian || '-').trim();
+    var key = noStd + '||' + nmKeg.toLowerCase();
+    if (!mapKeg[key]) {
+      var klp = (x.kelompok || '').startsWith('5.2.1') ? 'BELANJA PEGAWAI' : ((x.kelompok || '').startsWith('5.2.3') ? 'BELANJA MODAL' : 'BELANJA BARANG DAN JASA');
+      mapKeg[key] = {
+        key: key,
+        noStd: noStd,
+        kegiatan: nmKeg,
+        kode: x.kode || '',
+        kelompok: klp,
+        pagu: 0
+      };
+      urutanKeg.push(mapKeg[key]);
+    }
+    mapKeg[key].pagu += nom;
   });
 
-  sel.innerHTML = '<option value="">-- Pilih Kegiatan RKAS (' + filtered.length + ' kegiatan) --</option>' + filtered.map(function(x) {
-    var bArr = (x.bulanArr && x.bulanArr.length === 12) ? x.bulanArr : null;
-    var nom = (blnF >= 0 && bArr) ? (Number(bArr[blnF]) || 0) : (Number(x.total) || 0);
-    var nmKeg = (x.kegiatan || x.uraian || '-').trim();
-    return '<option value="' + x.id + '" data-nom="' + nom + '">' + nmKeg + '</option>';
+  window._daftarKegMasterRkas = mapKeg;
+  sel.innerHTML = '<option value="">-- Pilih Kegiatan RKAS (' + urutanKeg.length + ' kegiatan) --</option>' + urutanKeg.map(function(k) {
+    return '<option value="' + encodeURIComponent(k.key) + '">' + k.kegiatan + '</option>';
   }).join('');
 
   var elPagu = document.getElementById('diPaguRkas');
@@ -2839,26 +2883,21 @@ function pilihKegiatanMasterIsian() {
     if (elPagu0) elPagu0.value = 'Rp 0';
     return;
   }
-  var src = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : (typeof rkas !== 'undefined' ? rkas : new Array());
-  var it = src.find(function(x) { return String(x.id) === String(sel.value); });
+  var key = decodeURIComponent(sel.value);
+  var it = (window._daftarKegMasterRkas && window._daftarKegMasterRkas[key]) ? window._daftarKegMasterRkas[key] : null;
   if (!it) return;
-  var opt = sel.options[sel.selectedIndex];
-  var nom = (opt && opt.getAttribute('data-nom')) ? Number(opt.getAttribute('data-nom')) : Number(it.total);
 
   var elPagu = document.getElementById('diPaguRkas');
-  if (elPagu) elPagu.value = rp(nom);
+  if (elPagu) elPagu.value = rp(it.pagu);
 
   var elKd = document.getElementById('diKodeRek');
   var elKel = document.getElementById('diKelompok');
   var elKeg = document.getElementById('diKegiatan');
   var elJml = document.getElementById('diJumlah');
   if (elKd) elKd.value = it.kode || '';
-  if (elKel) {
-    var klp = (it.kelompok || '').startsWith('5.2.1') ? 'BELANJA PEGAWAI' : ((it.kelompok || '').startsWith('5.2.3') ? 'BELANJA MODAL' : 'BELANJA BARANG DAN JASA');
-    elKel.value = klp;
-  }
-  if (elKeg) elKeg.value = (it.kegiatan || it.uraian || '').trim();
-    if (elJml) { elJml.value = ''; elJml.placeholder = 'Ketik nominal realisasi (Rp)...'; }
+  if (elKel) elKel.value = it.kelompok || 'BELANJA BARANG DAN JASA';
+  if (elKeg) elKeg.value = it.kegiatan || '';
+  if (elJml) { elJml.value = ''; elJml.placeholder = 'Ketik nominal realisasi (Rp)...'; }
 }
 
 function simpanDataIsianPembukuan(e) {
@@ -2993,8 +3032,9 @@ if (typeof renderBuku === 'function') {
         + '<div><label style="font-size:.78rem;font-weight:600;">Jenis Transaksi</label><select id="diJenis" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="keluar">Belanja / Pengeluaran</option><option value="masuk">Penerimaan Dana BOS</option><option value="tarik">Tarik Tunai dari Bank</option><option value="pajak_pungut">Pungut Pajak</option><option value="pajak_setor">Setor Pajak</option></select></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Jalur Kas</label><select id="diMetode" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="bank">Rekening Bank (Non-Tunai)</option><option value="tunai">Kas Tunai</option></select></div>'
         + '</div>'
-                + '<div style="display:grid;grid-template-columns:170px 1fr 180px;gap:10px;margin-bottom:10px;">'
-        + '<div><label style="font-size:.78rem;font-weight:600;">Filter Bulan RKAS</label><select id="diFilterBln" onchange="isiDropRkasMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;">' + optBlnF + '</select></div>'
+        + '<div style="display:grid;grid-template-columns:150px 230px 1fr 165px;gap:10px;margin-bottom:10px;">'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Filter Bulan</label><select id="diFilterBln" onchange="isiDropRkasMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;">' + optBlnF + '</select></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Pilih Standar (SNP)</label><select id="diFilterStd" onchange="isiDropRkasMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="">-- Semua Standar (8 SNP) --</option><option value="01">01. Standar Kompetensi Lulusan</option><option value="02">02. Standar Isi</option><option value="03">03. Standar Proses</option><option value="04">04. Standar Pendidik &amp; Tendik</option><option value="05">05. Standar Sarana &amp; Prasarana</option><option value="06">06. Standar Pengelolaan</option><option value="07">07. Standar Pembiayaan</option><option value="08">08. Sistem Penilaian</option></select></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Pilih Nama Kegiatan RKAS</label><select id="diRkasSel" onchange="pilihKegiatanMasterIsian()" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></select></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;color:#1e40af;">Pagu RKAS (Rp)</label><input type="text" id="diPaguRkas" value="Rp 0" readonly style="width:100%;padding:6px;border:1px solid #93c5fd;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-weight:700;text-align:right;"></div>'
         + '</div>'
