@@ -1348,23 +1348,29 @@ function renderRkas() {
      function getSubGrup522(kode, nama) {
   var k = (kode || '').trim();
   var nm = (nama || '').toLowerCase();
+  if (nm.indexOf('pemeliharaan') !== -1 || nm.indexOf('perawatan') !== -1 || k.endsWith('.0001') || k.startsWith('5.1.02.03')) {
+    return { urut: 7, kode: '5.2.2.7', judul: 'Belanja Pemeliharaan dan Perawatan' };
+  }
+  if (nm.indexOf('honorarium') !== -1 || nm.indexOf('narasumber') !== -1 || nm.indexOf('pelatih') !== -1) {
+    return { urut: 8, kode: '5.2.2.8', judul: 'Belanja Honorarium / Jasa Tenaga Ahli' };
+  }
+  if (nm.indexOf('sewa mobilitas') !== -1 || nm.indexOf('sewa kendaraan') !== -1 || nm.indexOf('mobilitas darat') !== -1 || k.endsWith('.0123')) {
+    return { urut: 9, kode: '5.2.2.9', judul: 'Belanja Sewa Mobilitas' };
+  }
   if (nm.indexOf('makan') !== -1 || nm.indexOf('minum') !== -1 || k.endsWith('.0052') || k.endsWith('.0055')) {
     return { urut: 6, kode: '5.2.2.6', judul: 'Belanja Makanan dan Minuman' };
   }
   if (nm.indexOf('ekstrakurikuler') !== -1 || nm.indexOf('pramuka') !== -1 || nm.indexOf('lomba') !== -1 || nm.indexOf('o2sn') !== -1 || nm.indexOf('gerak jalan') !== -1 || nm.indexOf('kegiatan siswa') !== -1) {
     return { urut: 4, kode: '5.2.2.4', judul: 'Belanja Kegiatan Siswa' };
   }
-  if (nm.indexOf('perjalanan dinas') !== -1 || nm.indexOf('transport') !== -1 || nm.indexOf('sewa mobilitas') !== -1 || k.endsWith('.0003') || k.endsWith('.0123')) {
-    return { urut: 5, kode: '5.2.2.5', judul: 'Belanja Perjalanan Dinas & Sewa Mobilitas' };
-  }
-    if (nm.indexOf('honorarium') !== -1 || nm.indexOf('narasumber') !== -1 || nm.indexOf('pelatih') !== -1 || nm.indexOf('listrik') !== -1 || nm.indexOf('internet') !== -1 || nm.indexOf('pulsa') !== -1 || nm.indexOf('kuota') !== -1 || k.endsWith('.0059') || k.endsWith('.0060') || k.endsWith('.0061') || k.endsWith('.0063')) {
-    return { urut: 2, kode: '5.2.2.2', judul: 'Belanja Jasa Kantor' };
-  }
-  if (nm.indexOf('pemeliharaan') !== -1 || nm.indexOf('perawatan') !== -1 || k.endsWith('.0001') || k.startsWith('5.1.02.03')) {
-    return { urut: 7, kode: '5.2.2.7', judul: 'Belanja Pemeliharaan dan Perawatan' };
+  if (nm.indexOf('perjalanan dinas') !== -1 || nm.indexOf('transport') !== -1 || k.endsWith('.0003')) {
+    return { urut: 5, kode: '5.2.2.5', judul: 'Belanja Perjalanan Dinas' };
   }
   if (nm.indexOf('cetak') !== -1 || nm.indexOf('penggandaan') !== -1 || nm.indexOf('fotokopi') !== -1 || nm.indexOf('spanduk') !== -1 || nm.indexOf('jilid') !== -1 || k.endsWith('.0026')) {
     return { urut: 3, kode: '5.2.2.3', judul: 'Belanja Cetak dan Penggandaan' };
+  }
+  if (nm.indexOf('listrik') !== -1 || nm.indexOf('internet') !== -1 || nm.indexOf('pulsa') !== -1 || nm.indexOf('kuota') !== -1 || k.endsWith('.0059') || k.endsWith('.0060') || k.endsWith('.0061') || k.endsWith('.0063')) {
+    return { urut: 2, kode: '5.2.2.2', judul: 'Belanja Jasa Kantor' };
   }
   return { urut: 1, kode: '5.2.2.1', judul: 'Belanja Bahan Habis Pakai' };
 }
@@ -1399,19 +1405,19 @@ function renderBarisRekening(daftarRek, isPegawai) {
   return html;
 }
 
-    var body2 = '<tr style="font-weight:700;background:#f59e0b;color:#111;">';
-    body2 += '<td class="ctr"></td><td></td><td>NPH</td><td></td><td></td><td></td>';
-    body2 += '<td class="num">' + rp(tot) + '</td><td class="num">' + rp(totS1) + '</td><td class="num">' + rp(totS2) + '</td></tr>';
+      var body2 = '<tr style="font-weight:700;background:#f59e0b;color:#111;">';
+  body2 += '<td class="ctr"></td><td></td><td></td><td>NPH</td><td></td><td></td><td></td>';
+  body2 += '<td class="num">' + rp(tot) + '</td><td class="num">' + rp(totS1) + '</td><td class="num">' + rp(totS2) + '</td></tr>';
 
-    grupList2.forEach(function(g) {
-      var items = rkas.filter(function(x) { return (x.kelompok || '').startsWith(g.kode); });
-      var gTot = items.reduce(function(a, b) { return a + (b.total || 0); }, 0);
-      var gS1 = items.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
-      var gS2 = items.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
+  grupList2.forEach(function(g) {
+    var items = rkas.filter(function(x) { return (x.kelompok || '').startsWith(g.kode); });
+    var gTot = items.reduce(function(a, b) { return a + (b.total || 0); }, 0);
+    var gS1 = items.reduce(function(a, b) { return a + (b.t1 || 0); }, 0);
+    var gS2 = items.reduce(function(a, b) { return a + (b.t2 || 0); }, 0);
 
-      body2 += '<tr style="font-weight:700;background:#cbd5e1;">';
-      body2 += '<td class="ctr">' + g.no + '</td><td>' + g.kode + '</td><td>' + g.judul + '</td><td></td><td></td><td></td>';
-      body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
+    body2 += '<tr style="font-weight:700;background:#cbd5e1;">';
+    body2 += '<td class="ctr">' + g.no + '</td><td>' + g.kode + '</td><td></td><td>' + g.judul + '</td><td></td><td></td><td></td>';
+    body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
 
           // Pisahkan setiap KEGIATAN yang berbeda meski KODE REKENING sama (kecuali Pegawai, Perjalanan Dinas, Ekstrakurikuler)
       var rekMap = {};
@@ -1535,9 +1541,8 @@ function renderBarisRekening(daftarRek, isPegawai) {
       });
     } else if (g.kode === '5.2.3') {
       // Pilah Belanja Modal menjadi 5 kategori & uraikan per Standar (SNP)
-      body2 += '<tr style="font-weight:700;background:#e2e8f0;">';
-      body2 += '<td></td><td class="ctr">' + g.subKode + '</td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
-      body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
+            body2 += '<td></td><td class="ctr">' + g.subKode + '</td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
+            body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
 
       function getKatModal(x) {
         var nm = ((x.barang || '') + ' ' + (x.uraian || '')).toLowerCase();
@@ -1598,16 +1603,16 @@ function renderBarisRekening(daftarRek, isPegawai) {
 
         // Baris Total Keseluruhan di Bagian Bawah Tabel RKAS 2
     body2 += '<tr style="font-weight:700;background:#fef08a;color:#111;">';
-    body2 += '<td></td><td></td><td>Jumlah Belanja (Pegawai+Barang dan Jasa + Modal)</td><td></td><td></td><td></td>';
+    body2 += '<td></td><td></td><td></td><td>Jumlah Belanja (Pegawai+Barang dan Jasa + Modal)</td><td></td><td></td><td></td>';
     body2 += '<td class="num">' + (tot ? rp(tot) : 'Rp -') + '</td>';
     body2 += '<td class="num">' + (totS1 ? rp(totS1) : 'Rp -') + '</td>';
     body2 += '<td class="num">' + (totS2 ? rp(totS2) : 'Rp -') + '</td></tr>';
 
-    var thead2 = '<thead>';
-    thead2 += '<tr><th rowspan="2">NO.</th><th rowspan="2">KODE REKENING</th><th colspan="4">URAIAN</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th></tr>';
-    thead2 += '<tr><th>URAIAN BELANJA</th><th>VOL.</th><th>SATUAN</th><th>HARGA SATUAN</th><th>I</th><th>II</th></tr>';
-    thead2 += '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th></tr>';
-    thead2 += '</thead>';
+      var thead2 = '<thead>';
+  thead2 += '<tr><th rowspan="2">NO.</th><th rowspan="2">KODE REKENING</th><th rowspan="2">PROGRAM KEGIATAN (SNP)</th><th colspan="4">URAIAN</th><th rowspan="2">JUMLAH<br>(Rp)</th><th colspan="2">TAHAP</th></tr>';
+  thead2 += '<tr><th>URAIAN BELANJA</th><th>VOL.</th><th>SATUAN</th><th>HARGA SATUAN</th><th>I</th><th>II</th></tr>';
+  thead2 += '<tr style="background:#e2e8f0;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th></tr>';
+  thead2 += '</thead>';
 
     // Datum & Tanda Tangan Khusus RKAS 2 (Komite, Bendahara BOS, Kepala Sekolah, Verifikator)
     var nmKomite = (sek.komite || 'YASIN MOPANGGA').toUpperCase();
