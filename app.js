@@ -2003,12 +2003,15 @@ function renderBuku() {
   trBln.forEach(function(t) {
     var bktKey = (t.bukti || '').trim().toLowerCase();
     var grpKey = bktKey ? ((t.tgl || '') + '||' + bktKey + '||' + (t.jenis || '')) : ('single_' + (t.id || Math.random()));
-    if (!mapBkuGabung[grpKey]) {
+        if (!mapBkuGabung[grpKey]) {
+      var teksUraianBku = (t.kegiatan && t.uraian && t.kegiatan !== t.uraian)
+        ? ('<div>' + t.kegiatan + '</div><div style="font-weight:600;color:#0f172a;margin-top:2px;">' + t.uraian + '</div>')
+        : (t.uraian || t.kegiatan || '-');
       mapBkuGabung[grpKey] = {
         tgl: t.tgl || '',
         kodeRek: t.kodeRek || '-',
         bukti: t.bukti || '-',
-        uraian: (t.kegiatan && t.uraian && t.kegiatan !== t.uraian) ? t.uraian : (t.uraian || t.kegiatan || '-'),
+        uraian: teksUraianBku,
         jenis: t.jenis,
         debit: 0,
         kredit: 0
