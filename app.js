@@ -1665,7 +1665,7 @@ function renderBarisRekening(daftarRek, isPegawai) {
     var html = '';
     daftarRek.forEach(function(rk) {
       var subList = Object.values(rk.subMap);
-      var wajibJabarkan = isPegawai || rk.kode.startsWith('5.2.') || rk.kode.endsWith('.0123') || rk.kode.endsWith('.0003') || rk.kode === '5.1.02.01.01.0026';
+         var wajibJabarkan = isPegawai || rk.kode.startsWith('5.2.') || rk.kode.endsWith('.0123') || rk.kode === '5.1.02.01.01.0026';
       if (!wajibJabarkan) {
         var s0 = subList[0];
         var totVol = subList.reduce(function(a, b) { return a + (Number(b.vol) || 0); }, 0);
