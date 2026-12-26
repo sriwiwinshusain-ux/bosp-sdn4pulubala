@@ -2858,7 +2858,7 @@ function pilihKegiatanMasterIsian() {
     elKel.value = klp;
   }
   if (elKeg) elKeg.value = (it.kegiatan || it.uraian || '').trim();
-  if (elJml) elJml.value = nom || '';
+    if (elJml) { elJml.value = ''; elJml.placeholder = 'Ketik nominal realisasi (Rp)...'; }
 }
 
 function simpanDataIsianPembukuan(e) {
