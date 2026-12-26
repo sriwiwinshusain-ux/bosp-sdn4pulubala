@@ -1357,14 +1357,14 @@ function renderRkas() {
   if (nm.indexOf('perjalanan dinas') !== -1 || nm.indexOf('transport') !== -1 || nm.indexOf('sewa mobilitas') !== -1 || k.endsWith('.0003') || k.endsWith('.0123')) {
     return { urut: 5, kode: '5.2.2.5', judul: 'Belanja Perjalanan Dinas & Sewa Mobilitas' };
   }
-  if (nm.indexOf('pemeliharaan') !== -1 || nm.indexOf('perawatan') !== -1 || k.endsWith('.0001') || k.endsWith('.0031') || k.startsWith('5.1.02.03')) {
+    if (nm.indexOf('honorarium') !== -1 || nm.indexOf('narasumber') !== -1 || nm.indexOf('pelatih') !== -1 || nm.indexOf('listrik') !== -1 || nm.indexOf('internet') !== -1 || nm.indexOf('pulsa') !== -1 || nm.indexOf('kuota') !== -1 || k.endsWith('.0059') || k.endsWith('.0060') || k.endsWith('.0061') || k.endsWith('.0063')) {
+    return { urut: 2, kode: '5.2.2.2', judul: 'Belanja Jasa Kantor' };
+  }
+  if (nm.indexOf('pemeliharaan') !== -1 || nm.indexOf('perawatan') !== -1 || k.endsWith('.0001') || k.startsWith('5.1.02.03')) {
     return { urut: 7, kode: '5.2.2.7', judul: 'Belanja Pemeliharaan dan Perawatan' };
   }
   if (nm.indexOf('cetak') !== -1 || nm.indexOf('penggandaan') !== -1 || nm.indexOf('fotokopi') !== -1 || nm.indexOf('spanduk') !== -1 || nm.indexOf('jilid') !== -1 || k.endsWith('.0026')) {
     return { urut: 3, kode: '5.2.2.3', judul: 'Belanja Cetak dan Penggandaan' };
-  }
-  if (nm.indexOf('listrik') !== -1 || nm.indexOf('internet') !== -1 || nm.indexOf('pulsa') !== -1 || nm.indexOf('kuota') !== -1 || k.endsWith('.0059') || k.endsWith('.0060') || k.endsWith('.0061') || k.endsWith('.0063')) {
-    return { urut: 2, kode: '5.2.2.2', judul: 'Belanja Jasa Kantor' };
   }
   return { urut: 1, kode: '5.2.2.1', judul: 'Belanja Bahan Habis Pakai' };
 }
@@ -1525,50 +1525,51 @@ function renderBarisRekening(daftarRek, isPegawai) {
 
         var daftarSubKel = Object.values(subKelompokMap).sort(function(a, b) { return a.urut - b.urut; });
         daftarSubKel.forEach(function(sk) {
-          if (sk.kode) {
-            body2 += '<tr style="font-weight:700;background:#dcfce7;">';
-            body2 += '<td></td><td>' + sk.kode + '</td><td>' + sk.judul + '</td>';
-            body2 += '<td class="ctr">1</td><td class="ctr">Tahun</td><td class="num">' + rp(sk.total) + '</td>';
-            body2 += '<td class="num">' + rp(sk.total) + '</td><td class="num">' + (sk.t1 ? rp(sk.t1) : 'Rp -') + '</td><td class="num">' + (sk.t2 ? rp(sk.t2) : 'Rp -') + '</td></tr>';
-          }
-          body2 += renderBarisRekening(sk.rekList, false);
-        });
-      } else if (g.kode === '5.2.3') {
-        // Pilah Belanja Modal menjadi 5 kategori: Buku, Peralatan & Mesin, Mebelair, Alat Peraga IPAS, Alat Peraga Olahraga
-        body2 += '<tr style="font-weight:700;background:#e2e8f0;">';
-        body2 += '<td></td><td>' + g.subKode + '</td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
-        body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
-
-        function getKatModal(x) {
-          var nm = ((x.barang || '') + ' ' + (x.uraian || '')).toLowerCase();
-          var kd = (x.kode || '').trim();
-          if (nm.indexOf('buku') !== -1 || nm.indexOf('perpustakaan') !== -1) {
-            return { urut: 1, kode: (kd && kd !== '5.2.05.01.01. 0001' && kd !== '5.2.05.01.01.0001') ? kd : '5.2.05.01.01.0001', judul: 'Belanja Modal Aset Tetap Lainnya (Buku)' };
-          }
-          if (nm.indexOf('lemari') !== -1 || nm.indexOf('meja') !== -1 || nm.indexOf('kursi') !== -1 || nm.indexOf('rak ') !== -1 || nm.indexOf('mebel') !== -1 || nm.indexOf('mobileir') !== -1) {
-            return { urut: 3, kode: '5.2.02.05.02.0001', judul: 'Belanja Modal Mebelair' };
-          }
-          if (nm.indexOf('peta') !== -1 || nm.indexOf('globe') !== -1 || nm.indexOf('ipas') !== -1 || nm.indexOf('ipa') !== -1 || nm.indexOf('ips') !== -1 || nm.indexOf('torse') !== -1 || nm.indexOf('mikroskop') !== -1) {
-            return { urut: 4, kode: '5.2.02.08.01.0011', judul: 'Belanja Modal Alat Peraga IPAS' };
-          }
-          if (nm.indexOf('bola') !== -1 || nm.indexOf('raket') !== -1 || nm.indexOf('kasti') !== -1 || nm.indexOf('matras') !== -1 || nm.indexOf('net ') !== -1 || nm.indexOf('olahraga') !== -1 || nm.indexOf('olah raga') !== -1 || nm.indexOf('pjok') !== -1) {
-            return { urut: 5, kode: '5.2.02.08.03.0001', judul: 'Belanja Modal Alat Peraga Olahraga' };
-          }
-          return { urut: 2, kode: '5.2.02.10.01.0002', judul: 'Belanja Modal Peralatan dan Mesin' };
+                  if (sk.kode) {
+          body2 += '<tr style="font-weight:700;background:#dcfce7;">';
+          body2 += '<td></td><td class="ctr">' + sk.kode + '</td><td></td><td>' + sk.judul + '</td>';
+          body2 += '<td class="ctr">1</td><td class="ctr">Tahun</td><td class="num">' + rp(sk.total) + '</td>';
+          body2 += '<td class="num">' + rp(sk.total) + '</td><td class="num">' + (sk.t1 ? rp(sk.t1) : 'Rp -') + '</td><td class="num">' + (sk.t2 ? rp(sk.t2) : 'Rp -') + '</td></tr>';
         }
+        body2 += renderBarisRekening(sk.rekList, false);
+      });
+    } else if (g.kode === '5.2.3') {
+      // Pilah Belanja Modal menjadi 5 kategori & uraikan per Standar (SNP)
+      body2 += '<tr style="font-weight:700;background:#e2e8f0;">';
+      body2 += '<td></td><td class="ctr">' + g.subKode + '</td><td></td><td>' + g.subJudul + '</td><td></td><td></td><td></td>';
+      body2 += '<td class="num">' + (gTot ? rp(gTot) : 'Rp -') + '</td><td class="num">' + (gS1 ? rp(gS1) : 'Rp -') + '</td><td class="num">' + (gS2 ? rp(gS2) : 'Rp -') + '</td></tr>';
 
-        var modalMap = {};
-        items.forEach(function(x) {
-          var kat = getKatModal(x);
-          var keyM = kat.urut + '||' + kat.judul;
-          if (!modalMap[keyM]) {
-            modalMap[keyM] = { urut: kat.urut, kode: kat.kode, namaUtama: kat.judul, total: 0, t1: 0, t2: 0, subMap: {} };
-          }
-          var mk = modalMap[keyM];
-          mk.total += (Number(x.total) || 0);
-          mk.t1 += (Number(x.t1) || 0);
-          mk.t2 += (Number(x.t2) || 0);
+      function getKatModal(x) {
+        var nm = ((x.barang || '') + ' ' + (x.uraian || '')).toLowerCase();
+        if (nm.indexOf('buku') !== -1 || nm.indexOf('perpustakaan') !== -1) {
+          return { urut: 1, kode: '5.2.05.01.01.0001', judul: 'Belanja Modal Aset Tetap Lainnya (Buku)' };
+        }
+        if (nm.indexOf('lemari') !== -1 || nm.indexOf('meja') !== -1 || nm.indexOf('kursi') !== -1 || nm.indexOf('rak ') !== -1) {
+          return { urut: 3, kode: '5.2.02.05.02.0001', judul: 'Belanja Modal Mebelair' };
+        }
+        if (nm.indexOf('peta') !== -1 || nm.indexOf('globe') !== -1 || nm.indexOf('ipas') !== -1 || nm.indexOf('ipa') !== -1 || nm.indexOf('ips') !== -1 || nm.indexOf('torso') !== -1) {
+          return { urut: 4, kode: '5.2.02.08.01.0011', judul: 'Belanja Modal Alat Peraga IPAS' };
+        }
+        if (nm.indexOf('bola') !== -1 || nm.indexOf('raket') !== -1 || nm.indexOf('kasti') !== -1 || nm.indexOf('matras') !== -1 || nm.indexOf('net ') !== -1 || nm.indexOf('olahraga') !== -1 || nm.indexOf('pjok') !== -1) {
+          return { urut: 5, kode: '5.2.02.08.03.0001', judul: 'Belanja Modal Alat Peraga Olahraga' };
+        }
+        return { urut: 2, kode: '5.2.02.10.01.0002', judul: 'Belanja Modal Peralatan dan Mesin' };
+      }
 
+      var modalMap = {};
+      items.forEach(function(x) {
+        var kat = getKatModal(x);
+        var noStdM = (typeof getNoStdItem === 'function') ? String(getNoStdItem(x)) : ((x.kodeKeg || '').substring(0, 2) || '00');
+        var namaStdM = (typeof getNamaStdItem === 'function') ? getNamaStdItem(x) : (x.standar || '-');
+        var kode6M = (x.kodeKeg || '').trim() || (noStdM.length === 2 ? (noStdM + '.01') : kat.kode);
+        var keyM = kat.urut + '||' + noStdM + '||' + kat.judul;
+        if (!modalMap[keyM]) {
+          modalMap[keyM] = { urut: kat.urut, kode: kat.kode, kodeKegSnp: kode6M, namaStandar: namaStdM, namaUtama: kat.judul, total: 0, t1: 0, t2: 0, subMap: {} };
+        }
+        var mk = modalMap[keyM];
+        mk.total += (Number(x.total) || 0);
+        mk.t1 += (Number(x.t1) || 0);
+        mk.t2 += (Number(x.t2) || 0);
           var labelItem = (x.barang || x.uraian || '-').trim();
           var satItem = (x.satuan || 'Buah').trim();
           var hrgItem = Number(x.harga) || 0;
