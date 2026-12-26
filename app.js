@@ -2955,8 +2955,12 @@ function editDataIsianPembukuan(docId) {
 if (typeof renderBuku === 'function') {
   var _renderBukuAsli = renderBuku;
   renderBuku = function() {
-    var p4 = document.getElementById('p4');
+        var p4 = document.getElementById('p4');
     if (p4) {
+      var formLama = p4.querySelector('form[onsubmit*="simpanBuku"]');
+      if (formLama && formLama.closest('.box')) {
+        formLama.closest('.box').style.display = 'none';
+      }
       var tabsWrap = p4.querySelector('.tabs');
       if (tabsWrap && !document.getElementById('btnTabDataIsianBuku')) {
         var btnDI = document.createElement('button');
