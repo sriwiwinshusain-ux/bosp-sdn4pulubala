@@ -2575,3 +2575,108 @@ if (typeof renderIsianRkas === 'function') {
     }
   };
 }
+// === EKSPOR EXCEL (.XLS) DENGAN RUMUS AKTIF (=SUM & PERKALIAN OTOMATIS) ===
+function eksporCSV() {
+  var aktifPage = document.querySelector('.page.active');
+  var tabelAktif = aktifPage ? aktifPage.querySelector('table') : document.querySelector('#cetakRkas table');
+  var thpNm = (typeof tahapRkas !== 'undefined') ? tahapRkas.toUpperCase() : 'AWAL';
+  var nmSekolah = (typeof sek !== 'undefined' && sek.nama) ? sek.nama : 'SDN 4 PULUBALA';
+  var thnAng = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
+
+  // Jika sedang membuka halaman yang berisi tabel HTML langsung (RKAS / Rekap Standar / Pembukuan)
+  if (tabelAktif) {
+    var cloneTbl = tabelAktif.cloneNode(true);
+    // Hapus kolom Aksi / tombol no-print agar bersih di Excel
+    cloneTbl.querySelectorAll('.no-print').forEach(function(el) { el.remove(); });
+
+    var trs = cloneTbl.querySelectorAll('tbody tr');
+    var headerRowsCount = cloneTbl.querySelectorAll('thead tr').length;
+    var startExcelRow = 5 + headerRowsCount; // Baris awal tbody di sheet Excel (setelah 4 baris judul + header)
+
+    // Deteksi apakah tabel RKAS 10 kolom (No, Kode, SNP, Uraian, Vol, Sat, Hrg, Jumlah, Thp1, Thp2)
+    var isRkas10Kol = (trs.length > 0 && trs[0].cells.length === 10);
+
+    if (isRkas10Kol) {
+      var barisSubTotal = new Array();
+      var barisDetailMulai = -1;
+
+      trs.forEach(function(tr, idx) {
+        var excelRow = startExcelRow + idx;
+        var cells = tr.cells;
+        if (cells.length < 10) return;
+
+        var txtKol1 = (cells[0].textContent || '').trim();
+        var txtKol2 = (cells[1].textContent || '').trim();
+        var txtKol4 = (cells[3].textContent || '').trim();
+        var isBarisNph = (txtKol4.toUpperCase() === 'NPH');
+        var isBarisGrupUtama = (/^[123]$/.test(txtKol1) && /^5\.2\.[123]$/.test(txtKol2));
+        var isBarisSubJudul = (!txtKol1 && (/^5\.2\.[123]\.\d+$/.test(txtKol2)));
+        var isBarisTotalBawah = (txtKol4.toLowerCase().indexOf('jumlah belanja') !== -1);
+
+        // Bersihkan format "Rp 1.500.000" menjadi angka murni agar Excel mengenali sebagai Number
+        [4, 6, 7, 8, 9].forEach(function(cIdx) {
+          var raw = (cells[cIdx].textContent || '').replace(/Rp/gi, '').replace(/\./g, '').replace(/,/g, '.').trim();
+          var num = (raw === '-' || raw === '') ? 0 : Number(raw);
+          if (!isNaN(num)) {
+            cells[cIdx].textContent = num;
+            cells[cIdx].setAttribute('style', 'mso-number-format:"\\#\\,\\#\\#0";text-align:right;');
+          }
+        });
+
+        if (isBarisNph || isBarisGrupUtama || isBarisTotalBawah) {
+          // Biarkan nilai grup/NPH atau isi rumus penjumlahan sub-kelompok
+          if (isBarisTotalBawah && barisSubTotal.length > 0) {
+            var listH = barisSubTotal.map(function(r) { return 'H' + r; }).join('+');
+            var listI = barisSubTotal.map(function(r) { return 'I' + r; }).join('+');
+            var listJ = barisSubTotal.map(function(r) { return 'J' + r; }).join('+');
+            cells[7].setAttribute('x:fmla', '=' + listH);
+            cells[8].setAttribute('x:fmla', '=' + listI);
+            cells[9].setAttribute('x:fmla', '=' + listJ);
+          }
+          barisDetailMulai = -1;
+        } else if (isBarisSubJudul) {
+          // Tandai baris sub-kelompok (5.2.2.1, 5.2.2.2, dst.) untuk diisi =SUM(...) item di bawahnya
+          barisSubTotal.push(excelRow);
+          barisDetailMulai = excelRow + 1;
+          cells[6].setAttribute('x:fmla', '=H' + excelRow);
+        } else {
+          // Baris rincian kegiatan/item: Jumlah (H) = Tahap I (I) + Tahap II (J)
+          cells[7].setAttribute('x:fmla', '=I' + excelRow + '+J' + excelRow);
+          // Perbarui rumus =SUM(...) pada baris sub-judul di atasnya
+          if (barisDetailMulai > 0 && barisSubTotal.length > 0) {
+            var rInduk = barisSubTotal[barisSubTotal.length - 1];
+            var trInduk = trs[rInduk - startExcelRow];
+            if (trInduk && trInduk.cells.length >= 10) {
+              trInduk.cells[7].setAttribute('x:fmla', '=SUM(H' + barisDetailMulai + ':H' + excelRow + ')');
+              trInduk.cells[8].setAttribute('x:fmla', '=SUM(I' + barisDetailMulai + ':I' + excelRow + ')');
+              trInduk.cells[9].setAttribute('x:fmla', '=SUM(J' + barisDetailMulai + ':J' + excelRow + ')');
+            }
+          }
+        }
+      });
+    }
+
+    var excelHtml = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">'
+      + '<head><meta charset="utf-8"><style>table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;}th,td{border:1px solid #333;padding:5px 7px;}th{background:#dbeafe;font-weight:bold;text-align:center;}</style></head>'
+      + '<body>'
+      + '<table>'
+      + '<tr><td colspan="10" style="border:none;font-weight:bold;font-size:12pt;text-align:center;">RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ' + thpNm + ')</td></tr>'
+      + '<tr><td colspan="10" style="border:none;font-weight:bold;text-align:center;">' + nmSekolah.toUpperCase() + ' - TAHUN ANGGARAN ' + thnAng + '</td></tr>'
+      + '<tr><td colspan="10" style="border:none;"></td></tr>'
+      + '</table>'
+      + cloneTbl.outerHTML
+      + '</body></html>';
+
+    var blob = new Blob(['\ufeff', excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'RKAS_' + thpNm + '_' + nmSekolah.replace(/\s+/g, '_') + '_' + thnAng + '.xls';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    if (typeof notif === 'function') notif('File Excel (.xls) dengan rumus aktif berhasil diunduh!');
+    return;
+  }
+}
