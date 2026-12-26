@@ -3026,7 +3026,7 @@ if (typeof renderBuku === 'function') {
         + (_editIdBukuMaster ? '<button type="button" onclick="batalEditDataIsian()" class="btn btn-dark">Batal Edit</button>' : '')
         + '</div></form></div>';
 
-      var warnaRow = new Array('#f5d0fe', '#e0f2fe', '#fed7aa', '#fef08a', '#dcfce7');
+            var warnaRow = new Array('#f5d0fe', '#e0f2fe', '#fed7aa', '#fef08a', '#dcfce7');
       var tbodyMaster = '';
       var noUrut = 0;
       var totSetahun = 0;
@@ -3051,14 +3051,14 @@ if (typeof renderBuku === 'function') {
           var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : (t.tgl || '-');
           var bg = warnaRow[(noUrut - 1) % warnaRow.length];
 
-          tbodyMaster += '<tr style="background:' + bg + ';font-weight:600;">'
-            + '<td class="ctr">' + noUrut + '</td>'
+          tbodyMaster += '<tr style="background:' + bg + ';font-weight:600;color:#111827;">'
             + '<td class="ctr">' + tglIndo + '</td>'
+            + '<td class="ctr">' + noUrut + '</td>'
             + '<td class="ctr">' + (t.kodeRek || '-') + '</td>'
             + '<td class="ctr">' + (t.bukti || '-') + '</td>'
             + '<td>' + (t.kelompokBelanja || 'BELANJA BARANG DAN JASA') + '</td>'
             + '<td>' + (t.kegiatan || '-') + '</td>'
-            + '<td>' + (t.uraian || '-') + '</td>'
+            + '<td colspan="3">' + (t.uraian || '-') + '</td>'
             + '<td class="num">' + rp(nom) + '</td>'
             + '<td class="ctr">' + (t.tempat || '-') + '</td>'
             + '<td class="ctr">' + (t.tertanggal || tglIndo) + '</td>'
@@ -3073,27 +3073,28 @@ if (typeof renderBuku === 'function') {
           if (t.rincianList && t.rincianList.length > 0) {
             t.rincianList.forEach(function(sub) {
               var subTot = (Number(sub.vol) || 0) * (Number(sub.harga) || 0);
-              tbodyMaster += '<tr style="background:#ffffff;font-size:.8rem;">'
-                + '<td colspan="5"></td>'
-                + '<td class="ctr" style="font-weight:600;">' + (sub.vol || '') + ' ' + (sub.satuan || '') + '</td>'
-                + '<td style="padding-left:18px;">&#8627; ' + (sub.nama || '-') + '</td>'
-                + '<td class="num">' + (subTot ? rp(subTot) : '-') + '</td>'
+              tbodyMaster += '<tr style="background:#ffffff;font-size:.8rem;color:#1e293b;">'
+                + '<td colspan="6"></td>'
+                + '<td class="ctr" style="font-weight:600;white-space:nowrap;">' + (sub.vol || '') + ' ' + (sub.satuan || '') + '</td>'
+                + '<td>' + (sub.nama || '-') + '</td>'
+                + '<td class="num" style="color:#475569;">' + (sub.harga ? rp(sub.harga) : '-') + '</td>'
+                + '<td class="num" style="font-weight:600;">' + (subTot ? rp(subTot) : '-') + '</td>'
                 + '<td colspan="6"></td></tr>';
             });
           }
         });
 
         tbodyMaster += '<tr style="background:#4ade80;color:#052e16;font-weight:700;">'
-          + '<td colspan="7" class="ctr">JUMLAH REALISASI BULAN ' + namaBln[b] + '</td>'
+          + '<td colspan="9" class="ctr">JUMLAH REALISASI BULAN ' + namaBln[b] + '</td>'
           + '<td class="num">' + rp(totBlnIni) + '</td>'
           + '<td colspan="6"></td></tr>';
       }
 
       if (!tbodyMaster) {
-        tbodyMaster = '<tr><td colspan="14" class="ctr" style="padding:18px;color:#64748b;">Belum ada transaksi di Data Isian Pembukuan. Silakan isi form di atas untuk memulai pencatatan 1 tahun.</td></tr>';
+        tbodyMaster = '<tr><td colspan="16" class="ctr" style="padding:18px;color:#64748b;">Belum ada transaksi di Data Isian Pembukuan. Silakan isi form di atas untuk memulai pencatatan 1 tahun.</td></tr>';
       } else {
-        tbodyMaster += '<tr style="background:#1e3a8a;color:#ffffff;font-weight:700;">'
-          + '<td colspan="7" class="ctr">TOTAL REALISASI BELANJA 1 TAHUN (' + thnDef + ')</td>'
+        tbodyMaster += '<tr style="background:#fde047;color:#111827;font-weight:700;">'
+          + '<td colspan="9" class="ctr">TOTAL REALISASI BELANJA 1 TAHUN (' + thnDef + ')</td>'
           + '<td class="num">' + rp(totSetahun) + '</td>'
           + '<td colspan="6"></td></tr>';
       }
@@ -3103,7 +3104,7 @@ if (typeof renderBuku === 'function') {
         targetOut.innerHTML = formHtml
           + '<div style="text-align:center;margin:10px 0;"><h3 style="margin:0;font-size:1rem;">REGISTER DATA ISIAN INDUK PEMBUKUAN &amp; SPJ (1 TAHUN)</h3><p style="margin:2px 0 0;font-size:.82rem;font-weight:700;color:#1e40af;">TAHUN ANGGARAN ' + thnDef + '</p></div>'
           + '<div style="overflow-x:auto;"><table style="font-size:.78rem;">'
-          + '<thead><tr><th>NO</th><th>TANGGAL</th><th>KODE REK</th><th>NO. BUKTI</th><th>KELOMPOK BELANJA</th><th>UNTUK PEMBAYARAN (KEGIATAN)</th><th>URAIAN BELANJA &amp; RINCIAN</th><th>JUMLAH</th><th>TEMPAT</th><th>TERTANGGAL</th><th>YANG MENERIMA</th><th>NAMA TOKO</th><th>NO. NOTA PESANAN</th><th class="no-print">AKSI</th></tr></thead>'
+          + '<thead><tr><th>TANGGAL</th><th>NO</th><th>KODE REK</th><th>NO. BUKTI</th><th>UNTUK PEMBAYARAN</th><th>URAIAN BELANJA</th><th colspan="3">RINCIAN URAIAN (VOL / NAMA / HARGA SATUAN)</th><th>JUMLAH</th><th>TEMPAT</th><th>TERTANGGAL</th><th>YANG MENERIMA</th><th>NAMA TOKO</th><th>NO. NOTA PESANAN</th><th class="no-print">AKSI</th></tr></thead>'
           + '<tbody>' + tbodyMaster + '</tbody></table></div>';
       }
       isiDropRkasMasterIsian();
