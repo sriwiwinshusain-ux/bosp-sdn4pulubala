@@ -2564,13 +2564,19 @@ if (typeof renderIsianRkas === 'function') {
 
     p2.insertBefore(bar, p2.firstChild);
 
-    if (terkunciIni) {
+       if (terkunciIni) {
       p2.querySelectorAll('form button[type="submit"], table button').forEach(function(b) {
         if (b.id !== 'btnKunciApp') {
           b.disabled = true;
           b.style.opacity = '0.45';
           b.style.cursor = 'not-allowed';
         }
+      });
+    } else {
+      p2.querySelectorAll('form button[type="submit"], table button').forEach(function(b) {
+        b.disabled = false;
+        b.style.opacity = '1';
+        b.style.cursor = 'pointer';
       });
     }
   };
