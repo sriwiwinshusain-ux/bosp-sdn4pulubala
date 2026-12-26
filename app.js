@@ -2194,48 +2194,76 @@ function renderBuku() {
     var totRealPend = realPendLalu + realPendIni;
     var sisaPend = totRealPend - paguPendapatan;
 
-       // Susun struktur per Kelompok & Sub-Kelompok persis seperti RKAS 2 (berdasarkan x.kelompok)
+         // Susun struktur per Kelompok & Sub-Kelompok persis seperti RKAS 2 (Rekap Jenis Belanja)
     var grupMeta = {
       '5.2.1': { no: '1', kode: '5.2.1', nama: 'Belanja Pegawai', pagu: 0, lalu: 0, ini: 0, subs: {}, subOrder: new Array() },
       '5.2.2': { no: '2', kode: '5.2.2', nama: 'Belanja Barang dan Jasa', pagu: 0, lalu: 0, ini: 0, subs: {}, subOrder: new Array() },
       '5.2.3': { no: '3', kode: '5.2.3', nama: 'Belanja Modal', pagu: 0, lalu: 0, ini: 0, subs: {}, subOrder: new Array() }
     };
 
-    var mapRekToInfo = {};
-    var pastikanSubNode = function(klpStr, kdRek, nmRek) {
-      var klpClean = (klpStr || '').trim();
-      var gKey = '5.2.2';
-      if (klpClean.startsWith('5.2.1') || (kdRek || '').startsWith('5.1.01')) gKey = '5.2.1';
-      else if (klpClean.startsWith('5.2.3') || (kdRek || '').startsWith('5.2.0')) gKey = '5.2.3';
-      var g = grupMeta[gKey];
+    var semuaBarisRek = new Array();
+    var daftarGrup2 = (typeof grupList2 !== 'undefined' && Array.isArray(grupList2)) ? grupList2 : new Array(
+      { no: '1', kode: '5.2.1', judul: 'Belanja Pegawai', subKode: '5.2.1.1', subJudul: 'Belanja Pegawai Dana Bos' },
+      { no: '2', kode: '5.2.2', judul: 'Belanja Barang dan Jasa Dana Bos', subKode: '5.1.2.01', subJudul: 'Belanja Bahan Habis Pakai' },
+      { no: '3', kode: '5.2.3', judul: 'Belanja Modal', subKode: '5.2.3.01', subJudul: 'Belanja Modal Dana Bos' }
+    );
 
-      var spIdx = klpClean.indexOf(' ');
-      var subKode = spIdx > 0 ? klpClean.substring(0, spIdx).trim() : (klpClean || (gKey === '5.2.1' ? '5.2.1.1' : (gKey === '5.2.3' ? '5.2.3.01' : '5.1.2.01')));
-      var subNama = spIdx > 0 ? klpClean.substring(spIdx + 1).trim() : (gKey === '5.2.1' ? 'Belanja Pegawai Dana Bos' : (gKey === '5.2.3' ? 'Belanja Modal Dana Bos' : 'Belanja Bahan Habis Pakai'));
-
+    var tambahItemReal = function(gKey, subKode, subNama, kdRek, nmItem, paguVal) {
+      var g = grupMeta[gKey] || grupMeta['5.2.2'];
       if (!g.subs[subKode]) {
         g.subs[subKode] = { kode: subKode, nama: subNama, pagu: 0, lalu: 0, ini: 0, items: {}, itemOrder: new Array() };
         g.subOrder.push(subKode);
       }
       var sb = g.subs[subKode];
-      var kd = (kdRek || '').trim() || '5.1.02.01.01.0024';
-      if (!sb.items[kd]) {
-        sb.items[kd] = { kode: kd, nama: (nmRek || kd), pagu: 0, lalu: 0, ini: 0 };
-        sb.itemOrder.push(kd);
+      var kunciItem = kdRek + '||' + nmItem.toLowerCase();
+      if (!sb.items[kunciItem]) {
+        sb.items[kunciItem] = { kode: kdRek, nama: nmItem, pagu: 0, lalu: 0, ini: 0, g: g, sb: sb };
+        sb.itemOrder.push(kunciItem);
+        semuaBarisRek.push(sb.items[kunciItem]);
       }
-      if (!mapRekToInfo[kd]) mapRekToInfo[kd] = klpClean;
-      return { g: g, sb: sb, it: sb.items[kd] };
+      var it = sb.items[kunciItem];
+      it.pagu += paguVal;
+      g.pagu += paguVal;
+      sb.pagu += paguVal;
+      return it;
     };
 
-    srcRkasReal.forEach(function(x) {
-      var nmUtama = (x.namaRek || x.uraian || x.kegiatan || '').split(' - ')[0].trim();
-      var nd = pastikanSubNode(x.kelompok, x.kode, nmUtama);
-      var nom = Number(x.total) || 0;
-      nd.g.pagu += nom;
-      nd.sb.pagu += nom;
-      nd.it.pagu += nom;
+    daftarGrup2.forEach(function(g2) {
+      var gKey = g2.kode.startsWith('5.2.1') ? '5.2.1' : (g2.kode.startsWith('5.2.3') ? '5.2.3' : '5.2.2');
+      var items2 = srcRkasReal.filter(function(x) { return (x.kelompok || '').startsWith(g2.kode); });
+      if (items2.length === 0 && g2.subKode) {
+        if (!grupMeta[gKey].subs[g2.subKode]) {
+          grupMeta[gKey].subs[g2.subKode] = { kode: g2.subKode, nama: g2.subJudul, pagu: 0, lalu: 0, ini: 0, items: {}, itemOrder: new Array() };
+          grupMeta[gKey].subOrder.push(g2.subKode);
+        }
+        return;
+      }
+
+      if (g2.kode === '5.2.3') {
+        items2.forEach(function(x) {
+          var nm = ((x.barang || '') + ' ' + (x.uraian || '')).toLowerCase();
+          var kat = (nm.indexOf('buku') !== -1 || nm.indexOf('perpustakaan') !== -1) ? { kode: '5.2.05.01.01.0001', judul: 'Belanja Modal Aset Tetap Lainnya (Buku)' }
+            : ((nm.indexOf('lemari') !== -1 || nm.indexOf('meja') !== -1 || nm.indexOf('kursi') !== -1 || nm.indexOf('rak ') !== -1) ? { kode: '5.2.02.05.02.0001', judul: 'Belanja Modal Alat Kantor dan Rumah Tangga' }
+            : ((nm.indexOf('peta') !== -1 || nm.indexOf('globe') !== -1 || nm.indexOf('ipas') !== -1 || nm.indexOf('ipa') !== -1 || nm.indexOf('ips') !== -1) ? { kode: '5.2.02.10.01.0002', judul: 'Belanja Modal Alat Peraga Praktek Sekolah' }
+            : ((nm.indexOf('bola') !== -1 || nm.indexOf('matras') !== -1 || nm.indexOf('olahraga') !== -1 || nm.indexOf('pjok') !== -1) ? { kode: '5.2.02.08.03.0001', judul: 'Belanja Modal Peralatan Olahraga' }
+            : { kode: '5.2.02.10.01.0002', judul: 'Belanja Modal Peralatan dan Mesin' })));
+          tambahItemReal('5.2.3', g2.subKode || '5.2.3.01', g2.subJudul || 'Belanja Modal Dana Bos', kat.kode, kat.judul, Number(x.total) || 0);
+        });
+      } else {
+        items2.forEach(function(x) {
+          var kodeKey = (x.kode || '-').trim().replace(/^5\.1\.0\.2\./, '5.1.02.');
+          var namaKeg = (x.uraian || x.barang || '-').trim();
+          var nmLow = (namaKeg + ' ' + (x.barang || '')).toLowerCase();
+          var isPerjadin = (kodeKey.endsWith('.0003') || nmLow.indexOf('perjalanan dinas') !== -1 || nmLow.indexOf('transport') !== -1);
+          var namaInduk = isPerjadin ? 'Belanja Perjalanan Dinas Dalam Daerah' : namaKeg;
+          var kodeSeharusnya = (nmLow.indexOf('internet') !== -1 || nmLow.indexOf('pulsa') !== -1 || nmLow.indexOf('kuota') !== -1) ? '5.1.02.02.01.0059'
+            : ((nmLow.indexOf('cetak') !== -1 || nmLow.indexOf('penggandaan') !== -1 || nmLow.indexOf('fotokopi') !== -1 || nmLow.indexOf('spanduk') !== -1) ? '5.1.02.01.01.0026' : kodeKey);
+          tambahItemReal(gKey, g2.subKode, g2.subJudul, kodeSeharusnya || kodeKey, namaInduk, Number(x.total) || 0);
+        });
+      }
     });
 
+    // Petakan setiap transaksi keluar di Data Isian Pembukuan ke baris RKAS 2 yang paling cocok
     urut.forEach(function(t) {
       if (t.jenis !== 'keluar') return;
       var p = (t.tgl || '').split('-');
@@ -2243,14 +2271,52 @@ function renderBuku() {
       var y = p.length > 0 ? p[0] : thnReal;
       if (String(y) !== String(thnReal) || m > selBlnReal) return;
 
-      var kdClean = (t.kodeRek || '').trim();
-      var klpCocok = mapRekToInfo[kdClean] || '';
-      var nd = pastikanSubNode(klpCocok, kdClean, t.kegiatan || t.uraian);
       var nom = Number(t.nominal) || 0;
+      var teksTr = ((t.uraian || '') + ' ' + (t.kegiatan || '')).toLowerCase();
+      var kdTr = (t.kodeRek || '').trim().replace(/^5\.1\.0\.2\./, '5.1.02.');
+      var targetIt = null;
+
+      // 1. Prioritaskan kecocokan kata kunci uraian agar ATK selalu masuk ATK, Penggandaan ke Penggandaan, dst.
+      var kataKunciMap = new Array(
+        { keys: ['alat tulis', 'atk', 'kertas hvs', 'kertas f4', 'tinta'], rek: '5.1.02.01.01.0024', nama: 'alat tulis' },
+        { keys: ['kebersihan', 'sapu', 'pel ', 'sabun'], rek: '5.1.02.01.01.0030', nama: 'kebersihan' },
+        { keys: ['obat', 'uks', 'p3k'], rek: '5.1.02.01.01.0037', nama: 'obat' },
+        { keys: ['internet', 'pulsa', 'kuota', 'wifi'], rek: '5.1.02.02.01.0059', nama: 'internet' },
+        { keys: ['listrik', 'token', 'pln'], rek: '5.1.02.02.01.0061', nama: 'listrik' },
+        { keys: ['penggandaan', 'fotokopi', 'cetak', 'spanduk'], rek: '5.1.02.01.01.0026', nama: 'cetak' },
+        { keys: ['perjalanan dinas', 'kkg', 'mgmp', 'sppd'], rek: '5.1.02.04.01.0003', nama: 'perjalanan dinas' },
+        { keys: ['sewa mobilitas', 'sewa mobil', 'sewa kendaraan'], rek: '5.1.02.02.04.0123', nama: 'sewa mobilitas' },
+        { keys: ['makan', 'minum', 'konsumsi', 'snack'], rek: '5.1.02.01.01.0055', nama: 'makan' }
+      );
+
+      for (var k = 0; k < kataKunciMap.length; k++) {
+        var rule = kataKunciMap[k];
+        var cocokKata = rule.keys.some(function(w) { return teksTr.indexOf(w) !== -1; });
+        if (cocokKata) {
+          targetIt = semuaBarisRek.find(function(it) {
+            return it.kode === rule.rek || it.nama.toLowerCase().indexOf(rule.nama) !== -1;
+          });
+          if (targetIt) break;
+        }
+      }
+
+      // 2. Jika belum ketemu lewat kata kunci, cocokkan berdasarkan Kode Rekening
+      if (!targetIt && kdTr) {
+        targetIt = semuaBarisRek.find(function(it) { return it.kode === kdTr; });
+      }
+
+      // 3. Jika transaksi baru di luar RKAS Awal, buatkan barisnya di kelompok yang sesuai
+      if (!targetIt) {
+        var gFallback = kdTr.startsWith('5.1.01') || kdTr.startsWith('5.2.1') ? '5.2.1' : (kdTr.startsWith('5.2.0') || kdTr.startsWith('5.2.3') ? '5.2.3' : '5.2.2');
+        var subFallback = gFallback === '5.2.1' ? '5.2.1.1' : (gFallback === '5.2.3' ? '5.2.3.01' : '5.1.2.01');
+        var subNmFallback = gFallback === '5.2.1' ? 'Belanja Pegawai Dana Bos' : (gFallback === '5.2.3' ? 'Belanja Modal Dana Bos' : 'Belanja Bahan Habis Pakai');
+        targetIt = tambahItemReal(gFallback, subFallback, subNmFallback, kdTr || '5.1.02.01.01.0024', t.kegiatan || t.uraian || 'Belanja Lainnya', 0);
+      }
+
       if (m < selBlnReal) {
-        nd.g.lalu += nom; nd.sb.lalu += nom; nd.it.lalu += nom;
+        targetIt.lalu += nom; targetIt.sb.lalu += nom; targetIt.g.lalu += nom;
       } else if (m === selBlnReal) {
-        nd.g.ini += nom; nd.sb.ini += nom; nd.it.ini += nom;
+        targetIt.ini += nom; targetIt.sb.ini += nom; targetIt.g.ini += nom;
       }
     });
 
