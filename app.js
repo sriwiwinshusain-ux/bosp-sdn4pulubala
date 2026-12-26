@@ -2803,10 +2803,10 @@ function buatSpj(tp) {
       var judulBa = isPemeriksa ? 'BERITA ACARA PEMERIKSAAN BARANG' : 'BERITA ACARA PENERIMAAN BARANG';
       var judulLamp = isPemeriksa ? 'LAMPIRAN BERITA ACARA PEMERIKSAAN BARANG' : 'LAMPIRAN BERITA ACARA PENERIMAAN BARANG';
 
-      var rawNo = dipilih ? (dipilih.noNota || dipilih.bukti || '01') : (no || '01');
+            var rawNo = dipilih ? (dipilih.noNota || dipilih.bukti || '01') : (no || '01');
       var angkaNo = (rawNo.split('/')[0] || rawNo).trim();
-      var noBa = angkaNo + ' /' + kodeMidBa + '/SD N 4 PLB/' + thnBa;
-      var noNotaBa = dipilih ? (dipilih.noNota || (angkaNo + ' /NP/SD N 4 PLB/' + thnBa)) : (angkaNo + ' /NP/SD N 4 PLB/' + thnBa);
+      var noBa = angkaNo + '/' + kodeMidBa + '/SD N 4 PLB/' + thnBa;
+      var noNotaBa = (dipilih && dipilih.noNota && dipilih.noNota.indexOf('/') !== -1) ? dipilih.noNota.trim() : (angkaNo + '/NP/SD N 4 PLB/' + thnBa);
       var noSkBa = '421.2/SD N 4 PLB/003/I/' + thnBa;
       var tglSkBa = 'Januari ' + thnBa;
       var rekananBa = dipilih ? (dipilih.namaToko || dipilih.penerima || '....................') : (toko || '....................');
