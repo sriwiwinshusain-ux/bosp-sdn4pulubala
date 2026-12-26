@@ -2194,54 +2194,42 @@ function renderBuku() {
     var totRealPend = realPendLalu + realPendIni;
     var sisaPend = totRealPend - paguPendapatan;
 
-    // Susun struktur per Kelompok (5.2.1, 5.2.2, 5.2.3) -> Sub Kelompok -> Kode Rekening
+       // Susun struktur per Kelompok & Sub-Kelompok persis seperti RKAS 2 (berdasarkan x.kelompok)
     var grupMeta = {
-      '5.2.1': { no: '1', kode: '5.2.1', nama: 'Belanja Pegawai', pagu: 0, lalu: 0, ini: 0, subs: {} },
-      '5.2.2': { no: '2', kode: '5.2.2', nama: 'Belanja Barang dan Jasa', pagu: 0, lalu: 0, ini: 0, subs: {} },
-      '5.2.3': { no: '3', kode: '5.2.3', nama: 'Belanja Modal', pagu: 0, lalu: 0, ini: 0, subs: {} }
+      '5.2.1': { no: '1', kode: '5.2.1', nama: 'Belanja Pegawai', pagu: 0, lalu: 0, ini: 0, subs: {}, subOrder: new Array() },
+      '5.2.2': { no: '2', kode: '5.2.2', nama: 'Belanja Barang dan Jasa', pagu: 0, lalu: 0, ini: 0, subs: {}, subOrder: new Array() },
+      '5.2.3': { no: '3', kode: '5.2.3', nama: 'Belanja Modal', pagu: 0, lalu: 0, ini: 0, subs: {}, subOrder: new Array() }
     };
 
-        var deteksiSubRkas = function(kdNorm) {
-      if (kdNorm.startsWith('5.1.01') || kdNorm.startsWith('5.2.1')) {
-        return { gKey: '5.2.1', subKode: '5.2.1.1', subNama: 'Belanja Pegawai Dana Bos' };
-      }
-      if (kdNorm.startsWith('5.2.0') || kdNorm.startsWith('5.2.3')) {
-        return { gKey: '5.2.3', subKode: '5.2.3.01', subNama: 'Belanja Modal Dana Bos' };
-      }
-      if (kdNorm === '5.1.02.01.01.0026') {
-        return { gKey: '5.2.2', subKode: '5.2.2.06', subNama: 'Belanja Cetak dan Penggandaan' };
-      }
-      if (kdNorm.startsWith('5.1.02.01')) {
-        return { gKey: '5.2.2', subKode: '5.1.2.01', subNama: 'Belanja Bahan Habis Pakai' };
-      }
-      if (kdNorm.startsWith('5.1.02.02')) {
-        return { gKey: '5.2.2', subKode: '5.2.2.03', subNama: 'Belanja Jasa Kantor' };
-      }
-      if (kdNorm.startsWith('5.1.02.03')) {
-        return { gKey: '5.2.2', subKode: '5.2.2.08', subNama: 'Belanja Pemeliharaan' };
-      }
-      if (kdNorm.startsWith('5.1.02.04')) {
-        return { gKey: '5.2.2', subKode: '5.2.2.15', subNama: 'Belanja Perjalanan Dinas' };
-      }
-      return { gKey: '5.2.2', subKode: '5.2.2.99', subNama: 'Belanja Barang dan Jasa Lainnya' };
-    };
+    var mapRekToInfo = {};
+    var pastikanSubNode = function(klpStr, kdRek, nmRek) {
+      var klpClean = (klpStr || '').trim();
+      var gKey = '5.2.2';
+      if (klpClean.startsWith('5.2.1') || (kdRek || '').startsWith('5.1.01')) gKey = '5.2.1';
+      else if (klpClean.startsWith('5.2.3') || (kdRek || '').startsWith('5.2.0')) gKey = '5.2.3';
+      var g = grupMeta[gKey];
 
-    var pastikanNode = function(kdRek, nmRek) {
-      var kd = (kdRek || '').trim().replace(/^5\.1\.0\.2\./, '5.1.02.') || '5.1.02.01.01.0024';
-      var info = deteksiSubRkas(kd);
-      var g = grupMeta[info.gKey];
-      if (!g.subs[info.subKode]) {
-        g.subs[info.subKode] = { kode: info.subKode, nama: info.subNama, pagu: 0, lalu: 0, ini: 0, items: {} };
+      var spIdx = klpClean.indexOf(' ');
+      var subKode = spIdx > 0 ? klpClean.substring(0, spIdx).trim() : (klpClean || (gKey === '5.2.1' ? '5.2.1.1' : (gKey === '5.2.3' ? '5.2.3.01' : '5.1.2.01')));
+      var subNama = spIdx > 0 ? klpClean.substring(spIdx + 1).trim() : (gKey === '5.2.1' ? 'Belanja Pegawai Dana Bos' : (gKey === '5.2.3' ? 'Belanja Modal Dana Bos' : 'Belanja Bahan Habis Pakai'));
+
+      if (!g.subs[subKode]) {
+        g.subs[subKode] = { kode: subKode, nama: subNama, pagu: 0, lalu: 0, ini: 0, items: {}, itemOrder: new Array() };
+        g.subOrder.push(subKode);
       }
-      var sb = g.subs[info.subKode];
+      var sb = g.subs[subKode];
+      var kd = (kdRek || '').trim() || '5.1.02.01.01.0024';
       if (!sb.items[kd]) {
         sb.items[kd] = { kode: kd, nama: (nmRek || kd), pagu: 0, lalu: 0, ini: 0 };
+        sb.itemOrder.push(kd);
       }
+      if (!mapRekToInfo[kd]) mapRekToInfo[kd] = klpClean;
       return { g: g, sb: sb, it: sb.items[kd] };
     };
 
     srcRkasReal.forEach(function(x) {
-      var nd = pastikanNode(x.kode, x.namaRek || x.uraian || x.kegiatan);
+      var nmUtama = (x.namaRek || x.uraian || x.kegiatan || '').split(' - ')[0].trim();
+      var nd = pastikanSubNode(x.kelompok, x.kode, nmUtama);
       var nom = Number(x.total) || 0;
       nd.g.pagu += nom;
       nd.sb.pagu += nom;
@@ -2255,7 +2243,9 @@ function renderBuku() {
       var y = p.length > 0 ? p[0] : thnReal;
       if (String(y) !== String(thnReal) || m > selBlnReal) return;
 
-      var nd = pastikanNode(t.kodeRek, t.kegiatan || t.uraian);
+      var kdClean = (t.kodeRek || '').trim();
+      var klpCocok = mapRekToInfo[kdClean] || '';
+      var nd = pastikanSubNode(klpCocok, kdClean, t.kegiatan || t.uraian);
       var nom = Number(t.nominal) || 0;
       if (m < selBlnReal) {
         nd.g.lalu += nom; nd.sb.lalu += nom; nd.it.lalu += nom;
@@ -2293,12 +2283,12 @@ function renderBuku() {
       var gSisa = g.pagu - (g.lalu + g.ini);
       bodyReal += buatRowReal(g.no, g.kode, g.nama, g.pagu, g.lalu, g.ini, gSisa, 'background:#cbd5e1;', 'color:#0f172a;font-weight:700;');
 
-      Object.keys(g.subs).sort().forEach(function(sk) {
+      g.subOrder.forEach(function(sk) {
         var sb = g.subs[sk];
         var sbSisa = sb.pagu - (sb.lalu + sb.ini);
-        bodyReal += buatRowReal('', sb.kode, sb.nama, sb.pagu, sb.lalu, sb.ini, sbSisa, 'background:#f1f5f9;', 'color:#1e293b;font-weight:700;');
+        bodyReal += buatRowReal('', sb.kode, sb.nama, sb.pagu, sb.lalu, sb.ini, sbSisa, 'background:#e2e8f0;', 'color:#1e293b;font-weight:700;');
 
-        Object.keys(sb.items).sort().forEach(function(ik) {
+        sb.itemOrder.forEach(function(ik) {
           var it = sb.items[ik];
           var itSisa = it.pagu - (it.lalu + it.ini);
           bodyReal += buatRowReal('', it.kode, it.nama, it.pagu, it.lalu, it.ini, itSisa, 'background:#ffffff;', 'color:#111827;');
