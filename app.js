@@ -54,12 +54,12 @@ h += '<section id="p5" class="page"><div class="tabs no-print"><button type="but
 h += '<div id="spj1" class="box no-print"><div class="grid3" style="display:none;"><div class="fg"><label>No. Bukti</label><input type="text" id="sNo" value="BPU-01"></div><div class="fg"><label>Tanggal</label><input type="date" id="sTgl"></div><div class="fg"><label>Nama Toko</label><input type="text" id="sToko"></div><div class="fg"><label>Pemilik/Kurir</label><input type="text" id="sPemilik"></div><div class="fg"><label>Keperluan</label><input type="text" id="sPerlu"></div></div><div class="fg"><label>Foto (Maks 3)</label><input type="file" id="sFoto" accept="image/*" multiple onchange="muatFoto(event)"></div>';
 h += '<div class="fg" style="display:none;"><label>Rincian Barang (Nama | Vol | Satuan | Harga)</label><textarea id="sBarang" placeholder="Kertas HVS | 5 | Rim | 55000"></textarea></div>';
 h += '<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-blue" onclick="buatSpj(\'kwitansi\')">Kwitansi</button><button type="button" class="btn btn-teal" onclick="buatSpj(\'nota\')">Nota Pesanan</button><button type="button" class="btn btn-dark" onclick="buatSpj(\'bap\')">BA Pemeriksa</button><button type="button" class="btn btn-dark" onclick="buatSpj(\'bast\')">BA Penerima</button><button type="button" class="btn btn-amber" onclick="buatSpj(\'foto\')">Foto</button></div></div>';
-h += '<div id="spj2" class="box no-print" style="display:none;"><div class="grid3"><div class="fg"><label>Pekerjaan Pemeliharaan</label><input type="text" id="uKerja"></div><div class="fg"><label>Periode</label><input type="text" id="uPeriode"></div><div class="fg"><label>Hari Kerja</label><input type="number" id="uHari" value="6"></div></div>';
+h += '<div id="spj2" class="box no-print" style="display:none;"><div class="grid3" style="display:none;"><div class="fg"><label>Pekerjaan Pemeliharaan</label><input type="text" id="uKerja"></div><div class="fg"><label>Periode Kerja</label><input type="text" id="uPeriode"></div><div class="fg"><label>Jumlah Hari</label><input type="number" id="uHari" value="6"></div></div>';
 h += '<div class="fg" style="display:none;"><label>Daftar Pekerja (Nama | Jabatan | Upah/Hari | Hadir)</label><textarea id="uData" placeholder="Budi | Tukang | 150000 | 6"></textarea></div>';
 h += '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-blue" onclick="buatSpj(\'upah\')">Pembayaran Upah</button><button type="button" class="btn btn-teal" onclick="buatSpj(\'hadir\')">Daftar Hadir</button></div></div>';
-h += '<div id="spj3" class="box no-print" style="display:none;"><div class="grid3"><div class="fg"><label>Maksud Perjadin</label><input type="text" id="pMaksud"></div><div class="fg"><label>Tujuan</label><input type="text" id="pTujuan"></div><div class="fg"><label>Tanggal</label><input type="text" id="pTgl"></div></div>';
+h += '<div id="spj3" class="box no-print" style="display:none;"><div class="grid3" style="display:none;"><div class="fg"><label>Maksud Perjadin</label><input type="text" id="pMaksud"></div><div class="fg"><label>Tujuan</label><input type="text" id="pTujuan"></div><div class="fg"><label>Tanggal</label><input type="text" id="pTgl"></div></div>';
 h += '<div class="fg" style="display:none;"><label>Pelaksana (Nama | NIP/Jabatan | Transport | Uang Harian | Inap)</label><textarea id="pData" placeholder="Ani | Bendahara | 150000 | 200000 | 0"></textarea></div>';
-h += '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-blue" onclick="buatSpj(\'sppd\')">Rincian Perjadin</button><button type="button" class="btn btn-teal" onclick="buatSpj(\'bayar_sppd\')">Daftar Pembayaran</button></div></div>';
+h += '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-green" onclick="buatSpj(\'bayar_sppd\')">Daftar Pembayaran</button></div></div>';
 h += '<div class="box" id="cetakSpj"><p class="ctr" style="color:var(--mt);">Isi form di atas lalu klik jenis dokumen SPJ untuk dicetak.</p></div></section>';
 m.innerHTML = h;
 firebase.initializeApp({
@@ -3411,90 +3411,52 @@ function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-s
         return '<div style="display:flex;justify-content:space-between;gap:8px;"><span>Rp</span><span>' + (val > 0 ? val.toLocaleString('id-ID') : '-') + '</span></div>';
       };
 
-      if (jenisDok === 'bayar_sppd') {
-        var totJlhPd = 0, totPphPd = 0, totTerimaPd = 0;
-        var rowsBayarPd = pl.map(function(p, i) {
-          totJlhPd += p.jlh;
-          totPphPd += p.pph;
-          totTerimaPd += p.diterima;
-          var isGanjil = ((i + 1) % 2 === 1);
-          var ttdZig = isGanjil
-            ? '<div style="text-align:center;">' + (i + 1) + '</div>'
-            : '<div style="text-align:right;padding-right:10px;">' + (i + 1) + '</div>';
-          return '<tr style="height:46px;">'
-            + '<td class="ctr">' + (i + 1) + '</td>'
-            + '<td style="font-weight:600;padding-left:6px;">' + p.nm + '</td>'
-            + '<td class="ctr">' + p.lp + '</td>'
-            + '<td class="ctr">' + p.gol + '</td>'
-            + '<td class="ctr">' + p.waktu + ' Hari</td>'
-            + '<td>' + fmtRpPd(p.satuan) + '</td>'
-            + '<td>' + fmtRpPd(p.jlh) + '</td>'
-            + '<td>' + fmtRpPd(p.pph) + '</td>'
-            + '<td style="font-weight:600;">' + fmtRpPd(p.diterima) + '</td>'
-            + '<td>' + ttdZig + '</td>'
-            + '</tr>';
-        }).join('');
+            var totJlhPd = 0, totPphPd = 0, totTerimaPd = 0;
+      var rowsBayarPd = pl.map(function(p, i) {
+        totJlhPd += p.jlh;
+        totPphPd += p.pph;
+        totTerimaPd += p.diterima;
+        var isGanjil = ((i + 1) % 2 === 1);
+        var ttdZig = isGanjil
+          ? '<div style="text-align:center;">' + (i + 1) + '</div>'
+          : '<div style="text-align:right;padding-right:10px;">' + (i + 1) + '</div>';
+        return '<tr style="height:46px;">'
+          + '<td class="ctr">' + (i + 1) + '</td>'
+          + '<td style="font-weight:600;padding-left:6px;">' + p.nm + '</td>'
+          + '<td class="ctr">' + p.lp + '</td>'
+          + '<td class="ctr">' + p.gol + '</td>'
+          + '<td class="ctr">' + p.waktu + ' Hari</td>'
+          + '<td>' + fmtRpPd(p.satuan) + '</td>'
+          + '<td>' + fmtRpPd(p.jlh) + '</td>'
+          + '<td>' + fmtRpPd(p.pph) + '</td>'
+          + '<td style="font-weight:600;">' + fmtRpPd(p.diterima) + '</td>'
+          + '<td>' + ttdZig + '</td>'
+          + '</tr>';
+      }).join('');
 
-        var bayarSppdCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;padding:14px 18px;background:#ffffff;font-family:Arial,sans-serif;color:#0f172a;">'
-          + kop()
-          + '<div style="text-align:center;margin:10px 0 12px;line-height:1.38;">'
-          + '<div style="font-size:1.05rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;">DAFTAR PENERIMAAN</div>'
-          + '<div style="font-size:.98rem;font-weight:800;text-transform:uppercase;color:#0f172a;">' + mk + '</div>'
-          + (tj ? '<div style="font-size:.94rem;font-weight:800;text-transform:uppercase;color:#1e3a8a;">DI ' + tj + '</div>' : '')
-          + '</div>'
-          + '<table style="width:100%;font-size:.82rem;border-collapse:collapse;">'
-          + '<thead>'
-          + '<tr style="background:#fef3c7;color:#0f172a;">'
-          + '<th style="width:34px;">NO</th><th>Nama / Nip</th><th style="width:38px;">L/P</th><th style="width:52px;">Gol/<br>Ruang</th><th style="width:68px;">Waktu</th><th style="width:98px;">Satuan<br>( Rp )</th><th style="width:102px;">Jumlah<br>( Rp )</th><th style="width:88px;">PPH/Pasal<br>5%</th><th style="width:108px;">Jumlah<br>Diterima (Rp)</th><th style="width:125px;">Tanda Tangan</th>'
-          + '</tr>'
-          + '<tr style="background:#22d3ee;color:#0f172a;font-size:.73rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th></tr>'
-          + '</thead>'
-          + '<tbody>' + rowsBayarPd + '</tbody>'
-          + '<tfoot>'
-          + '<tr style="background:#fed7aa;font-weight:800;font-size:.85rem;height:36px;"><td colspan="6" class="ctr">JUMLAH</td><td>' + fmtRpPd(totJlhPd) + '</td><td>' + fmtRpPd(totPphPd) + '</td><td>' + fmtRpPd(totTerimaPd) + '</td><td></td></tr>'
-          + '</tfoot>'
-          + '</table>'
-          + ttdPd
-          + '</div>';
+      var bayarSppdCard = '<div style="border:2px solid #991b1b;border-radius:10px;overflow:hidden;padding:14px 18px;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);font-family:Arial,sans-serif;color:#0f172a;">'
+        + '<div>' + kop() + '</div>'
+        + '<div style="text-align:center;margin:10px 0 12px;padding:8px 12px;border-radius:6px;background:linear-gradient(90deg,#f1f5f9 0%,#fee2e2 50%,#f1f5f9 100%);border:1px solid #fecaca;line-height:1.38;">'
+        + '<div style="font-size:1.05rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#7f1d1d;">DAFTAR PENERIMAAN</div>'
+        + '<div style="font-size:.98rem;font-weight:800;text-transform:uppercase;color:#0f172a;">' + mk + '</div>'
+        + (tj ? '<div style="font-size:.94rem;font-weight:800;text-transform:uppercase;color:#7f1d1d;">DI ' + tj + '</div>' : '')
+        + '</div>'
+        + '<table style="width:100%;font-size:.82rem;border-collapse:collapse;">'
+        + '<thead>'
+        + '<tr style="background:linear-gradient(90deg,#fecaca 0%,#fee2e2 55%,#f1f5f9 100%);color:#0f172a !important;">'
+        + '<th style="width:34px;color:#0f172a !important;">NO</th><th style="color:#0f172a !important;">Nama / Nip</th><th style="width:38px;color:#0f172a !important;">L/P</th><th style="width:52px;color:#0f172a !important;">Gol/<br>Ruang</th><th style="width:68px;color:#0f172a !important;">Waktu</th><th style="width:98px;color:#0f172a !important;">Satuan<br>( Rp )</th><th style="width:102px;color:#0f172a !important;">Jumlah<br>( Rp )</th><th style="width:88px;color:#0f172a !important;">PPH/Pasal<br>5%</th><th style="width:108px;color:#0f172a !important;">Jumlah<br>Diterima (Rp)</th><th style="width:125px;color:#0f172a !important;">Tanda Tangan</th>'
+        + '</tr>'
+        + '<tr style="background:#e0f2fe;color:#0f172a !important;font-size:.76rem;font-weight:800;"><th class="ctr" style="color:#0f172a !important;">1</th><th class="ctr" style="color:#0f172a !important;">2</th><th class="ctr" style="color:#0f172a !important;">3</th><th class="ctr" style="color:#0f172a !important;">4</th><th class="ctr" style="color:#0f172a !important;">5</th><th class="ctr" style="color:#0f172a !important;">6</th><th class="ctr" style="color:#0f172a !important;">7</th><th class="ctr" style="color:#0f172a !important;">8</th><th class="ctr" style="color:#0f172a !important;">9</th><th class="ctr" style="color:#0f172a !important;">10</th></tr>'
+        + '</thead>'
+        + '<tbody>' + rowsBayarPd + '</tbody>'
+        + '<tfoot>'
+        + '<tr style="background:linear-gradient(90deg,#f1f5f9 0%,#fef3c7 60%,#fee2e2 100%);font-weight:800;font-size:.85rem;height:36px;color:#0f172a;"><td colspan="6" class="ctr">JUMLAH</td><td>' + fmtRpPd(totJlhPd) + '</td><td>' + fmtRpPd(totPphPd) + '</td><td>' + fmtRpPd(totTerimaPd) + '</td><td></td></tr>'
+        + '</tfoot>'
+        + '</table>'
+        + ttdPd
+        + '</div>';
 
-        cetakSpj.innerHTML = barPilihPd + bayarSppdCard;
-      } else {
-        var totTr = 0, totUh = 0, totPg = 0, totAll = 0;
-        var rowsRinciPd = pl.map(function(p, i) {
-          totTr += p.tr;
-          totUh += p.uh;
-          totPg += p.pg;
-          totAll += p.jlh;
-          return '<tr style="height:38px;">'
-            + '<td class="ctr">' + (i + 1) + '</td>'
-            + '<td><strong>' + p.nm + '</strong><br><small>Gol/Jabatan: ' + p.gol + '</small></td>'
-            + '<td class="ctr">' + (tj || '-') + '</td>'
-            + '<td class="ctr">' + tglPd + '</td>'
-            + '<td>' + fmtRpPd(p.tr) + '</td>'
-            + '<td>' + fmtRpPd(p.uh) + '</td>'
-            + '<td>' + fmtRpPd(p.pg) + '</td>'
-            + '<td style="font-weight:700;">' + fmtRpPd(p.jlh) + '</td>'
-            + '</tr>';
-        }).join('');
-
-        var rinciSppdCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;padding:14px 18px;background:#ffffff;font-family:Arial,sans-serif;color:#0f172a;">'          + kop()
-          + '<div style="text-align:center;margin:10px 0 12px;line-height:1.38;">'
-          + '<div style="font-size:1.05rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;">RINCIAN BIAYA PERJALANAN DINAS</div>'
-          + '<div style="font-size:.96rem;font-weight:700;color:#1e3a8a;">' + mk + '</div>'
-          + (tj ? '<div style="font-size:.86rem;color:#334155;">Tujuan: <strong>' + tj + '</strong> | Tanggal: <strong>' + tglPd + '</strong></div>' : '')
-          + '</div>'
-          + '<table style="width:100%;font-size:.82rem;border-collapse:collapse;">'
-          + '<thead><tr style="background:#fef3c7;">'
-          + '<th style="width:34px;">No</th><th>Nama / Jabatan</th><th style="width:110px;">Tujuan</th><th style="width:105px;">Tanggal</th><th style="width:95px;">Transport</th><th style="width:95px;">Uang Harian</th><th style="width:95px;">Penginapan</th><th style="width:105px;">Jumlah (Rp)</th>'
-          + '</tr></thead>'
-          + '<tbody>' + rowsRinciPd + '</tbody>'
-          + '<tfoot><tr style="background:#fed7aa;font-weight:800;"><td colspan="4" class="ctr">JUMLAH</td><td>' + fmtRpPd(totTr) + '</td><td>' + fmtRpPd(totUh) + '</td><td>' + fmtRpPd(totPg) + '</td><td>' + fmtRpPd(totAll) + '</td></tr></tfoot>'
-          + '</table>'
-          + ttdPd
-          + '</div>';
-
-        cetakSpj.innerHTML = barPilihPd + rinciSppdCard;
-      }
+      cetakSpj.innerHTML = barPilihPd + bayarSppdCard;
     };
 
     window.renderSppdSpj(tp, '');
