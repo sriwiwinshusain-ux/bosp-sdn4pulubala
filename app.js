@@ -63,7 +63,7 @@ h += '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-gr
 h += '<div class="box" id="cetakSpj"><p class="ctr" style="color:var(--mt);">Isi form di atas lalu klik jenis dokumen SPJ untuk dicetak.</p></div></section>';
 m.innerHTML = h;
 firebase.initializeApp({
-  apiKey: "AIzaSyDyL-B8p4qvyNnCO-YxHY4tmold09419IU",
+    apiKey: "AIzaSyDyL-B8p4qvyNnCO-YxHY4tmoId09419IU",
   authDomain: "bosp-sdn-4-pulubala." + "firebaseapp." + "com",
   projectId: "bosp-sdn-4-pulubala",
   storageBucket: "bosp-sdn-4-pulubala." + "firebasestorage." + "app",
