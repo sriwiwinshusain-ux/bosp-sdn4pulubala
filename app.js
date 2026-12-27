@@ -2285,25 +2285,29 @@ function renderBuku() {
 
     } else if (tabBuku === 'realisasi') {
     var namaBlnReal = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
-    var selBlnReal = (typeof bkuBulan !== 'undefined') ? Number(bkuBulan) : 0;
-    var thnReal = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
-    var srcRkasReal = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : ((typeof rkas !== 'undefined') ? rkas : new Array());
+      var selBlnReal = (typeof bkuBulan !== 'undefined') ? Number(bkuBulan) : 0;
+  var thnReal = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
+  var srcRkasReal = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : ((typeof rkas !== 'undefined') ? rkas : new Array());
 
-    var filterBarReal = '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;background:#f1f5f9;padding:8px 12px;border-radius:8px;margin-bottom:10px;border:1px solid #cbd5e1;">'
-      + '<div style="display:flex;align-items:center;gap:8px;"><label style="font-weight:700;font-size:.84rem;">Pilih Periode Bulan Realisasi:</label>'
-      + '<select onchange="bkuBulan=Number(this.value);renderBuku();" style="padding:5px 10px;border-radius:6px;border:1px solid #94a3b8;font-weight:700;">'
-      + namaBlnReal.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBlnReal ? ' selected' : '') + '>' + nm.toUpperCase() + '</option>'; }).join('')
-      + '</select></div>'
-      + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Laporan Realisasi</button></div>';
+  var filterBarReal = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#f1f5f9;padding:8px 12px;border-radius:8px;margin-bottom:12px;">'
+    + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;"><label style="font-weight:700;font-size:.84rem;">Pilih Periode Bulan Realisasi:</label>'
+    + '<select onchange="bkuBulan=Number(this.value);renderBuku();" style="padding:5px 10px;border-radius:6px;border:1px solid #94a3b8;font-weight:700;">'
+    + namaBlnReal.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBlnReal ? ' selected' : '') + '>' + nm.toUpperCase() + '</option>'; }).join('')
+    + '<option value="12"' + (selBlnReal === 12 ? ' selected' : '') + '>SEMUA BULAN (JANUARI - DESEMBER)</option>'
+    + '</select>'
+    + '<button type="button" onclick="bkuBulan=12;renderBuku();" style="padding:6px 12px;border-radius:6px;border:1.5px solid #991b1b;background:' + (selBlnReal === 12 ? '#991b1b' : '#ffffff') + ';color:' + (selBlnReal === 12 ? '#ffffff' : '#991b1b') + ';font-weight:700;font-size:.82rem;cursor:pointer;">&#128197; Semua Bulan (Jan - Des)</button>'
+    + '</div>'
+    + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Laporan Realisasi' + (selBlnReal === 12 ? ' (12 Bulan)' : '') + '</button></div>';
 
-    var fmtRpReal = function(v) {
+       var fmtRpReal = function(v) {
       var n = Number(v) || 0;
       if (n === 0) return '-';
       if (n < 0) return '(' + Math.abs(n).toLocaleString('id-ID') + ')';
       return n.toLocaleString('id-ID');
     };
 
-    // Hitung Pendapatan
+      var buatHalamanRealBln = function(blnIdx) {
+// Hitung Pendapatan
     var paguPendapatan = srcRkasReal.reduce(function(s, x) { return s + (Number(x.total) || 0); }, 0);
     var realPendLalu = 0, realPendIni = 0;
     urut.forEach(function(t) {
@@ -2515,11 +2519,22 @@ function renderBuku() {
     var nipKepR = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
     var ttdReal = '<table style="width:100%;border:none;margin-top:20px;font-size:.84rem;"><tr>'
       + '<td style="border:none;text-align:center;width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepR + '</b></u><br>NIP. ' + nipKepR + '</td>'
-      + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + namaBlnReal[selBlnReal] + ' ' + thnReal + '<br>Bendahara BOS<br><br><br><br><u><b>' + nmBendR + '</b></u><br>NIP. ' + nipBendR + '</td>'
+      + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + namaBlnReal[blnIdx] + ' ' + thnReal + '<br>Bendahara BOS<br><br><br><br><u><b>' + nmBendR + '</b></u><br>NIP. ' + nipBendR + '</td>'
       + '</tr></table>';
 
-     var cssCetakReal = '<style>@media print { @page { size: A4 portrait; margin: 6mm 7mm; } #cetakBuku { zoom: 0.87; } #cetakBuku table th, #cetakBuku table td { padding: 2.5px 4px !important; font-size: 10.5px !important; line-height: 1.2 !important; } #cetakBuku table th:nth-child(3), #cetakBuku table td:nth-child(3) { min-width: 210px !important; width: 26% !important; } #cetakBuku table thead tr:first-child th:nth-child(4), #cetakBuku table thead tr:first-child th:nth-child(6), #cetakBuku table thead tr:nth-child(2) th, #cetakBuku table thead tr:nth-child(3) th:nth-child(n+4):nth-child(-n+8), #cetakBuku table tbody td:nth-child(n+4):nth-child(-n+8) { width: 84px !important; min-width: 84px !important; white-space: nowrap !important; } #cetakBuku table thead tr:nth-child(2) th { white-space: normal !important; } #cetakBuku .kop img { width: 50px !important; height: 56px !important; } }</style>';
-cetakBuku.innerHTML = cssCetakReal + filterBarReal + kop() + kopReal + '<div style="overflow-x:auto;"><table style="font-size:.8rem;width:100%;table-layout:auto;">' + theadReal + '<tbody>' + bodyReal + '</tbody></table></div>' + ttdReal;
+         return '<div style="' + (selBlnReal === 12 ? 'margin-bottom:28px;page-break-after:always;break-after:page;' : '') + '">'
+      + kop() + kopReal
+      + '<div style="overflow-x:auto;"><table style="font-size:.8rem;width:100%;table-layout:auto;">' + theadReal + '<tbody>' + bodyReal + '</tbody></table></div>'
+      + ttdReal
+      + '</div>';
+  };
+
+  var semuaHtmlReal = (selBlnReal === 12)
+    ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function(iBln) { return buatHalamanRealBln(iBln); }).join('')
+    : buatHalamanRealBln(selBlnReal);
+
+  var cssCetakReal = '<style>@media print { @page { size: A4 portrait; margin: 6mm 7mm; } #cetakBuku { zoom: 0.87; } #cetakBuku table th, #cetakBuku table td { padding: 2.5px 4px !important; font-size: 10.5px !important; line-height: 1.2 !important; } #cetakBuku table th:nth-child(3), #cetakBuku table td:nth-child(3) { min-width: 210px !important; width: 26% !important; } #cetakBuku table thead tr:first-child th:nth-child(4), #cetakBuku table thead tr:first-child th:nth-child(6), #cetakBuku table thead tr:nth-child(2) th, #cetakBuku table thead tr:nth-child(3) th:nth-child(n+4):nth-child(-n+8), #cetakBuku table tbody td:nth-child(n+4):nth-child(-n+8) { width: 84px !important; min-width: 84px !important; white-space: nowrap !important; } #cetakBuku table thead tr:nth-child(2) th { white-space: normal !important; } #cetakBuku .kop img { width: 50px !important; height: 56px !important; } }</style>';
+  cetakBuku.innerHTML = cssCetakReal + filterBarReal + semuaHtmlReal;
   } else if (tabBuku === 'rob') {
     var g = {}; urut.filter(function(t) { return t.jenis === 'keluar'; }).forEach(function(t) { g[t.rob] = (g[t.rob] || 0) + t.nominal; });
     var r = Object.entries(g).map(function(e, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td><strong>' + e[0] + '</strong></td><td class="num"><strong>' + rp(e[1]) + '</strong></td></tr>'; }).join('');
