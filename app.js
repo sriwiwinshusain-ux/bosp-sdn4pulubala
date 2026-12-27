@@ -4350,10 +4350,19 @@ if (typeof renderBuku === 'function') {
           return m === b;
         });
         if (listBln.length === 0) continue;
-    listBln.sort(function(a, b) {
-      var ja = (a.jenis === 'masuk' || a.jenis === 'pajak_pungut' || a.jenis === 'bunga_bank') ? 0 : 1;
-      var jb = (b.jenis === 'masuk' || b.jenis === 'pajak_pungut' || b.jenis === 'bunga_bank') ? 0 : 1;
+        listBln.sort(function(a, b) {
+      var sa = /saldo\s*awal/i.test(a.uraian || '') ? 0 : 1;
+      var sb = /saldo\s*awal/i.test(b.uraian || '') ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      var isMasukA = (a.jenis === 'masuk' || a.jenis === 'pajak_pungut' || a.jenis === 'bunga_bank' || /PENERIMAAN/i.test(a.kelompokBelanja || '') || /^terima\s/i.test((a.uraian || '').trim()));
+      var isMasukB = (b.jenis === 'masuk' || b.jenis === 'pajak_pungut' || b.jenis === 'bunga_bank' || /PENERIMAAN/i.test(b.kelompokBelanja || '') || /^terima\s/i.test((b.uraian || '').trim()));
+      var ja = isMasukA ? 0 : 1;
+      var jb = isMasukB ? 0 : 1;
       if (ja !== jb) return ja - jb;
+      if (ja === 0) {
+        var cmpTgl = (a.tgl || '').localeCompare(b.tgl || '');
+        if (cmpTgl !== 0) return cmpTgl;
+      }
       var ma = String(a.bukti || '').trim().match(/^(\d+)/);
       var mb = String(b.bukti || '').trim().match(/^(\d+)/);
       var na = ma ? Number(ma[1]) : 999999;
