@@ -2285,11 +2285,25 @@ function renderBuku() {
 
     } else if (tabBuku === 'realisasi') {
     var namaBlnReal = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
-      var selBlnReal = (typeof bkuBulan !== 'undefined') ? Number(bkuBulan) : 0;
+       var selBlnReal = (typeof bkuBulan !== 'undefined') ? Number(bkuBulan) : 0;
   var thnReal = (typeof sek !== 'undefined' && sek.tahun) ? sek.tahun : '2026';
-  var srcRkasReal = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : ((typeof rkas !== 'undefined') ? rkas : new Array());
+  var getCfgBlnRkas = function() {
+    try { return JSON.parse(localStorage.getItem('bosp_real_bln_rkas_v1') || '{"g1":5,"g2":8,"pb":10}'); } catch (e) { return { g1: 5, g2: 8, pb: 10 }; }
+  };
+  window.setBlnRkasReal = function(kunci, val) {
+    var cfg = getCfgBlnRkas();
+    cfg[kunci] = Number(val);
+    localStorage.setItem('bosp_real_bln_rkas_v1', JSON.stringify(cfg));
+    renderBuku();
+  };
+  var cfgRkasBln = getCfgBlnRkas();
+  var optBlnMulai = function(valAktif) {
+    return '<option value="99"' + (valAktif === 99 ? ' selected' : '') + '>-- Belum Ada --</option>'
+      + namaBlnReal.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === valAktif ? ' selected' : '') + '>Mulai ' + nm + '</option>'; }).join('');
+  };
 
-  var filterBarReal = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#f1f5f9;padding:8px 12px;border-radius:8px;margin-bottom:12px;">'
+  var filterBarReal = '<div class="no-print" style="background:#f1f5f9;padding:8px 12px;border-radius:8px;margin-bottom:12px;">'
+    + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">'
     + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;"><label style="font-weight:700;font-size:.84rem;">Pilih Periode Bulan Realisasi:</label>'
     + '<select onchange="bkuBulan=Number(this.value);renderBuku();" style="padding:5px 10px;border-radius:6px;border:1px solid #94a3b8;font-weight:700;">'
     + namaBlnReal.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBlnReal ? ' selected' : '') + '>' + nm.toUpperCase() + '</option>'; }).join('')
@@ -2297,8 +2311,15 @@ function renderBuku() {
     + '</select>'
     + '<button type="button" onclick="bkuBulan=12;renderBuku();" style="padding:6px 12px;border-radius:6px;border:1.5px solid #991b1b;background:' + (selBlnReal === 12 ? '#991b1b' : '#ffffff') + ';color:' + (selBlnReal === 12 ? '#ffffff' : '#991b1b') + ';font-weight:700;font-size:.82rem;cursor:pointer;">&#128197; Semua Bulan (Jan - Des)</button>'
     + '</div>'
-    + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Laporan Realisasi' + (selBlnReal === 12 ? ' (12 Bulan)' : '') + '</button></div>';
-
+    + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Laporan Realisasi' + (selBlnReal === 12 ? ' (12 Bulan)' : '') + '</button>'
+    + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:.78rem;">'
+    + '<strong style="color:#7f1d1d;">&#9881; Sumber Anggaran per Bulan:</strong>'
+    + '<span>Pergeseran 1: <select onchange="window.setBlnRkasReal(\'g1\',this.value)" style="padding:3px 6px;border-radius:5px;border:1px solid #94a3b8;font-weight:600;">' + optBlnMulai(cfgRkasBln.g1) + '</select></span>'
+    + '<span>Pergeseran 2: <select onchange="window.setBlnRkasReal(\'g2\',this.value)" style="padding:3px 6px;border-radius:5px;border:1px solid #94a3b8;font-weight:600;">' + optBlnMulai(cfgRkasBln.g2) + '</select></span>'
+    + '<span>Perubahan: <select onchange="window.setBlnRkasReal(\'pb\',this.value)" style="padding:3px 6px;border-radius:5px;border:1px solid #94a3b8;font-weight:600;">' + optBlnMulai(cfgRkasBln.pb) + '</select></span>'
+    + '</div>'
+    + '</div>';
        var fmtRpReal = function(v) {
       var n = Number(v) || 0;
       if (n === 0) return '-';
@@ -2306,9 +2327,17 @@ function renderBuku() {
       return n.toLocaleString('id-ID');
     };
 
-      var buatHalamanRealBln = function(blnIdx) {
-// Hitung Pendapatan
-    var paguPendapatan = srcRkasReal.reduce(function(s, x) { return s + (Number(x.total) || 0); }, 0);
+       var buatHalamanRealBln = function(blnIdx) {
+    var fallbackRkas = (typeof getSumberRkasBuku === 'function') ? getSumberRkasBuku() : ((typeof rkas !== 'undefined') ? rkas : new Array());
+    var srcRkasBln = (typeof rkasAll !== 'undefined' && rkasAll.awal && rkasAll.awal.length) ? rkasAll.awal : fallbackRkas;
+    var judulKolAnggaran = 'Anggaran Induk';
+    if (typeof rkasAll !== 'undefined') {
+      if (blnIdx >= cfgRkasBln.pb && rkasAll.perubahan && rkasAll.perubahan.length) { srcRkasBln = rkasAll.perubahan; judulKolAnggaran = 'Anggaran Perubahan'; }
+      else if (blnIdx >= cfgRkasBln.g2 && rkasAll.geser2 && rkasAll.geser2.length) { srcRkasBln = rkasAll.geser2; judulKolAnggaran = 'Anggaran Pergeseran 2'; }
+      else if (blnIdx >= cfgRkasBln.g1 && rkasAll.geser1 && rkasAll.geser1.length) { srcRkasBln = rkasAll.geser1; judulKolAnggaran = 'Anggaran Pergeseran 1'; }
+    }
+    // Hitung Pendapatan
+    var paguPendapatan = srcRkasBln.reduce(function(s, x) { return s + (Number(x.total) || 0); }, 0);
     var realPendLalu = 0, realPendIni = 0;
     urut.forEach(function(t) {
       if (t.jenis === 'masuk') {
@@ -2374,7 +2403,7 @@ function renderBuku() {
     };
 
     ['5.2.1', '5.2.2', '5.2.3'].forEach(function(gKey) {
-      var items2 = srcRkasReal.filter(function(x) { return (x.kelompok || '').startsWith(gKey); });
+        var items2 = srcRkasBln.filter(function(x) { return (x.kelompok || '').startsWith(gKey); });
       if (items2.length === 0) {
         var defSub = getSubJenisReal(gKey, '');
         if (defSub.kode) {
@@ -2508,7 +2537,7 @@ function renderBuku() {
       + '</div>';
 
     var theadReal = '<thead>'
-          + '<tr><th rowspan="2" style="width:36px;">NO.</th><th rowspan="2" style="width:130px;">KODE REKENING</th><th rowspan="2" style="min-width:290px;width:32%;">KEGIATAN</th><th rowspan="2" style="width:98px;">Anggaran Induk</th><th colspan="3">Realisasi</th><th rowspan="2" style="width:98px;">Lebih Kurang</th><th rowspan="2" style="width:65px;">KET</th></tr>'
+             + '<tr><th rowspan="2" style="width:36px;">NO.</th><th rowspan="2" style="width:130px;">KODE REKENING</th><th rowspan="2" style="min-width:290px;width:32%;">KEGIATAN</th><th rowspan="2" style="width:98px;">' + judulKolAnggaran + '</th><th colspan="3">Realisasi</th><th rowspan="2" style="width:98px;">Lebih Kurang</th><th rowspan="2" style="width:65px;">KET</th></tr>'
             + '<tr><th style="width:98px;">Realisasi s.d bulan lalu</th><th style="width:98px;">' + namaBlnReal[blnIdx] + '</th><th style="width:98px;">Total</th></tr>'
       + '<tr><th class="ctr" style="background:#111827;color:#ffffff;">1</th><th class="ctr" style="background:#111827;color:#ffffff;">2</th><th class="ctr" style="background:#111827;color:#ffffff;">3</th><th class="ctr" style="background:#111827;color:#ffffff;">4</th><th class="ctr" style="background:#111827;color:#ffffff;">5</th><th class="ctr" style="background:#111827;color:#ffffff;">6</th><th class="ctr" style="background:#111827;color:#ffffff;">7</th><th class="ctr" style="background:#111827;color:#ffffff;">8</th><th class="ctr" style="background:#111827;color:#ffffff;">9</th></tr>'
       + '</thead>';
