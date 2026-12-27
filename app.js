@@ -980,16 +980,18 @@ function pulihkanHapusRkas() {
 
 function kop() {
   var nmSekKop = (typeof sek !== 'undefined' && sek.nama) ? sek.nama.toUpperCase() : 'SDN 4 PULUBALA';
-  var logoSrc = 'download.jpeg';
+  var logoKiri = 'download.jpeg';
+  var logoKanan = 'tut wuri.png';
   return '<div class="kop" style="font-family:Arial,sans-serif;color:#0f172a;margin-bottom:4px;">'
-    + '<div style="display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 8px;">'
-    + '<img src="' + logoSrc + '" onerror="this.style.display=\'none\'" style="width:66px;height:74px;object-fit:contain;flex-shrink:0;">'
-    + '<div style="text-align:center;line-height:1.25;">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 10px;">'
+    + '<img src="' + logoKiri + '" onerror="this.style.visibility=\'hidden\'" style="width:68px;height:76px;object-fit:contain;flex-shrink:0;">'
+    + '<div style="text-align:center;line-height:1.25;flex:1;">'
     + '<div style="font-size:1.05rem;font-weight:800;letter-spacing:.5px;color:#0f172a;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>'
     + '<div style="font-size:.98rem;font-weight:800;letter-spacing:.5px;color:#1e3a8a;">KOORDINATOR WILAYAH</div>'
     + '<div style="font-size:1.02rem;font-weight:800;letter-spacing:.5px;color:#0f172a;">KECAMATAN PULUBALA</div>'
     + '<div style="font-size:1.12rem;font-weight:900;letter-spacing:.8px;color:#dc2626;margin-top:1px;">' + nmSekKop + '</div>'
     + '</div>'
+    + '<img src="' + logoKanan + '" onerror="this.style.visibility=\'hidden\'" style="width:68px;height:76px;object-fit:contain;flex-shrink:0;">'
     + '</div>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;height:8px;border-top:2px solid #0f172a;border-bottom:2px solid #0f172a;margin-top:4px;">'
     + '<div style="background:#f9a8d4;border-right:1.5px solid #0f172a;"></div>'
