@@ -2504,8 +2504,8 @@ function renderBuku() {
       + '</div>';
 
     var theadReal = '<thead>'
-      + '<tr><th rowspan="2" style="width:36px;">NO.</th><th rowspan="2" style="width:135px;">KODE REKENING</th><th rowspan="2">KEGIATAN</th><th rowspan="2" style="width:115px;">Anggaran Induk</th><th colspan="3">Realisasi</th><th rowspan="2" style="width:115px;">Lebih Kurang</th><th rowspan="2" style="width:65px;">KET</th></tr>'
-      + '<tr><th style="width:115px;">Realisasi s.d bulan lalu</th><th style="width:115px;">' + namaBlnReal[selBlnReal] + '</th><th style="width:115px;">Total</th></tr>'
+          + '<tr><th rowspan="2" style="width:36px;">NO.</th><th rowspan="2" style="width:130px;">KODE REKENING</th><th rowspan="2" style="min-width:290px;width:32%;">KEGIATAN</th><th rowspan="2" style="width:98px;">Anggaran Induk</th><th colspan="3">Realisasi</th><th rowspan="2" style="width:98px;">Lebih Kurang</th><th rowspan="2" style="width:65px;">KET</th></tr>'
+           + '<tr><th style="width:98px;">Realisasi s.d bulan lalu</th><th style="width:98px;">' + namaBlnReal[selBlnReal] + '</th><th style="width:98px;">Total</th></tr>'
       + '<tr><th class="ctr" style="background:#111827;color:#ffffff;">1</th><th class="ctr" style="background:#111827;color:#ffffff;">2</th><th class="ctr" style="background:#111827;color:#ffffff;">3</th><th class="ctr" style="background:#111827;color:#ffffff;">4</th><th class="ctr" style="background:#111827;color:#ffffff;">5</th><th class="ctr" style="background:#111827;color:#ffffff;">6</th><th class="ctr" style="background:#111827;color:#ffffff;">7</th><th class="ctr" style="background:#111827;color:#ffffff;">8</th><th class="ctr" style="background:#111827;color:#ffffff;">9</th></tr>'
       + '</thead>';
 
@@ -2518,7 +2518,8 @@ function renderBuku() {
       + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + namaBlnReal[selBlnReal] + ' ' + thnReal + '<br>Bendahara BOS<br><br><br><br><u><b>' + nmBendR + '</b></u><br>NIP. ' + nipBendR + '</td>'
       + '</tr></table>';
 
-    cetakBuku.innerHTML = filterBarReal + kop() + kopReal + '<div style="overflow-x:auto;"><table style="font-size:.8rem;">' + theadReal + '<tbody>' + bodyReal + '</tbody></table></div>' + ttdReal;
+        var cssCetakReal = '<style>@media print { @page { size: A4 portrait; margin: 7mm 8mm; } #cetakBuku { zoom: 0.78; } #cetakBuku table th, #cetakBuku table td { padding: 2px 4px !important; font-size: 9.5px !important; line-height: 1.15 !important; } #cetakBuku .kop img { width: 46px !important; height: 52px !important; } }</style>';
+  cetakBuku.innerHTML = cssCetakReal + filterBarReal + kop() + kopReal + '<div style="overflow-x:auto;"><table style="font-size:.8rem;width:100%;table-layout:auto;">' + theadReal + '<tbody>' + bodyReal + '</tbody></table></div>' + ttdReal;
   } else if (tabBuku === 'rob') {
     var g = {}; urut.filter(function(t) { return t.jenis === 'keluar'; }).forEach(function(t) { g[t.rob] = (g[t.rob] || 0) + t.nominal; });
     var r = Object.entries(g).map(function(e, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td><strong>' + e[0] + '</strong></td><td class="num"><strong>' + rp(e[1]) + '</strong></td></tr>'; }).join('');
