@@ -978,7 +978,25 @@ function pulihkanHapusRkas() {
   });
 }
 
-function kop() { return '<div class="kop"><h3>' + (sek.nama || 'SDN 4 PULUBALA').toUpperCase() + '</h3><p style="font-size:.76rem;">NPSN: ' + (sek.npsn || '-') + ' | Alamat: ' + (sek.alamat || 'Toyidito / Pulubala') + ' | TA ' + (sek.tahun || '2027') + '</p></div>'; }
+function kop() {
+  var nmSekKop = (typeof sek !== 'undefined' && sek.nama) ? sek.nama.toUpperCase() : 'SDN 4 PULUBALA';
+  var logoSrc = (typeof sek !== 'undefined' && sek.logo) ? sek.logo : 'https://wikimedia.org';
+  return '<div class="kop" style="font-family:Arial,sans-serif;color:#0f172a;margin-bottom:4px;">'
+    + '<div style="display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 8px;">'
+    + '<img src="' + logoSrc + '" onerror="this.style.display=\'none\'" style="width:66px;height:74px;object-fit:contain;flex-shrink:0;">'
+    + '<div style="text-align:center;line-height:1.25;">'
+    + '<div style="font-size:1.05rem;font-weight:800;letter-spacing:.5px;color:#0f172a;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>'
+    + '<div style="font-size:.98rem;font-weight:800;letter-spacing:.5px;color:#1e3a8a;">KOORDINATOR WILAYAH</div>'
+    + '<div style="font-size:1.02rem;font-weight:800;letter-spacing:.5px;color:#0f172a;">KECAMATAN PULUBALA</div>'
+    + '<div style="font-size:1.12rem;font-weight:900;letter-spacing:.8px;color:#dc2626;margin-top:1px;">' + nmSekKop + '</div>'
+    + '</div>'
+    + '</div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;height:8px;border-top:2px solid #0f172a;border-bottom:2px solid #0f172a;margin-top:4px;">'
+    + '<div style="background:#f9a8d4;border-right:1.5px solid #0f172a;"></div>'
+    + '<div style="background:#99f6e4;"></div>'
+    + '</div>'
+    + '</div>';
+}
 function ttd3() { return '<div class="ttd3"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><strong>' + (sek.kepsek || '................') + '</strong><br>NIP. ' + (sek.nipKepsek || '-') + '</div><div>Menyetujui,<br>Ketua Komite<br><br><br><br><strong>' + (sek.komite || '................') + '</strong></div><div>Bendahara BOSP<br><br><br><br><br><strong>' + (sek.bendahara || '................') + '</strong><br>NIP. ' + (sek.nipBendahara || '-') + '</div></div>'; }
 
 function gantiRkas(t, b) {
@@ -3208,21 +3226,188 @@ function buatSpj(tp) {
 
     window.renderUpahHadirSpj(tp, '');
 
-  } else if (tp === 'sppd' || tp === 'bayar_sppd') {
-    var mk = pMaksud.value || 'Perjalanan Dinas', tj = pTujuan.value || '-', tg = pTgl.value || '-', pl = new Array(), tpd = 0;
-    pData.value.trim().split('\n').forEach(function(l) {
-      if (!l.trim()) return;
-      var p = l.split('|').map(function(x) { return x.trim(); });
-      var tr = Number(p.at(2)) || 0, uh = Number(p.at(3)) || 0, pg = Number(p.at(4)) || 0, s = tr + uh + pg; tpd += s;
-      pl.push({ nm: p.at(0) || '-', jb: p.at(1) || '-', tr: tr, uh: uh, pg: pg, s: s });
-    });
-    if (tp === 'sppd') {
-      var r = pl.map(function(p, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td><strong>' + p.nm + '</strong><br><small>' + p.jb + '</small></td><td>' + tj + '</td><td>' + tg + '</td><td class="num">' + rp(p.tr) + '</td><td class="num">' + rp(p.uh) + '</td><td class="num">' + rp(p.pg) + '</td><td class="num"><strong>' + rp(p.s) + '</strong></td></tr>'; }).join('') + '<tr><th colspan="7" class="num">TOTAL</th><th class="num">' + rp(tpd) + '</th></tr>';
-      cetakSpj.innerHTML = kop() + '<h4 class="ctr">RINCIAN PERJALANAN DINAS</h4><p>Maksud: ' + mk + '</p>' + buatTabel(new Array('No','Nama','Tujuan','Tgl','Transport','Uang Harian','Inap','Jumlah'), r) + ttd3();
-    } else {
-      var r = pl.map(function(p, i) { return '<tr><td class="ctr">' + (i + 1) + '</td><td>' + p.nm + '</td><td>' + p.jb + '</td><td class="num">' + rp(p.tr) + '</td><td class="num">' + rp(p.uh + p.pg) + '</td><td class="num"><strong>' + rp(p.s) + '</strong></td><td style="height:28px;">' + (i + 1) + '. ......</td></tr>'; }).join('') + '<tr><th colspan="5" class="num">TOTAL</th><th class="num">' + rp(tpd) + '</th><th></th></tr>';
-      cetakSpj.innerHTML = kop() + '<h4 class="ctr">DAFTAR PEMBAYARAN PERJALANAN DINAS</h4><p>Kegiatan: ' + mk + ' | Tujuan: ' + tj + ' (' + tg + ')</p>' + buatTabel(new Array('No','Nama','Jabatan','Transport','Harian &amp; Inap','Jumlah','TTD'), r) + ttd3();
-    }
+    } else if (tp === 'sppd' || tp === 'bayar_sppd') {
+    window.renderSppdSpj = function(jenisDok, selDocId) {
+      var listBelanjaPd = (typeof buku !== 'undefined' && Array.isArray(buku))
+        ? buku.filter(function(x) { return x.jenis === 'keluar'; }).sort(function(a, b) { return (a.tgl || '').localeCompare(b.tgl || ''); })
+        : new Array();
+
+      var dipilih = null;
+      if (selDocId && selDocId !== 'manual') {
+        dipilih = listBelanjaPd.find(function(x) { return String(x.docId || x.id) === String(selDocId); }) || null;
+      }
+
+      var namaBlnPd = new Array('Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember');
+      var fmtTglPd = function(tglStr) {
+        if (!tglStr) return '....................';
+        var p = tglStr.split('-');
+        if (p.length === 3) return Number(p[2]) + ' ' + (namaBlnPd[Number(p[1]) - 1] || p[1]) + ' ' + p[0];
+        return tglStr;
+      };
+
+      var mk = (dipilih && (dipilih.uraian || dipilih.kegiatan))
+        ? (dipilih.uraian || dipilih.kegiatan)
+        : ((typeof pMaksud !== 'undefined' && pMaksud.value) ? pMaksud.value : 'PERJALANAN DINAS KEPALA SEKOLAH DAN OPERATOR SEKOLAH');
+      var tj = (dipilih && dipilih.tempat)
+        ? dipilih.tempat
+        : ((typeof pTujuan !== 'undefined' && pTujuan.value) ? pTujuan.value : '');
+      var tglPd = dipilih
+        ? (dipilih.tertanggal || fmtTglPd(dipilih.tgl))
+        : ((typeof pTgl !== 'undefined' && pTgl.value) ? pTgl.value : fmtTglPd((typeof sTgl !== 'undefined' && sTgl.value) ? sTgl.value : ''));
+
+      var pl = new Array();
+      var rawTeksPd = (typeof pData !== 'undefined' && pData.value) ? pData.value.trim() : '';
+      if (rawTeksPd) {
+        rawTeksPd.split('\n').forEach(function(l) {
+          if (!l.trim()) return;
+          var p = l.split('|').map(function(x) { return x.trim(); });
+          var nm = p[0] || '-';
+          var kol2 = (p[1] || '').toUpperCase();
+          var lp = '-', gol = '-', waktu = 1, satuan = 0, pphVal = 0, trVal = 0, uhVal = 0, pgVal = 0;
+
+          if (kol2 === 'L' || kol2 === 'P') {
+            lp = kol2;
+            gol = p[2] || '-';
+            waktu = Number(p[3]) || 1;
+            satuan = Number(p[4]) || 0;
+            var rawPph = (p[5] || '0').replace('%', '').trim();
+            if ((p[5] || '').indexOf('%') !== -1) {
+              pphVal = Math.round((waktu * satuan) * (Number(rawPph) / 100));
+            } else {
+              pphVal = Number(rawPph) || 0;
+            }
+            trVal = satuan;
+          } else {
+            gol = p[1] || '-';
+            trVal = Number(p[2]) || 0;
+            uhVal = Number(p[3]) || 0;
+            pgVal = Number(p[4]) || 0;
+            satuan = trVal + uhVal + pgVal;
+            waktu = 1;
+            pphVal = 0;
+          }
+
+          var jlh = waktu * satuan;
+          var diterima = jlh - pphVal;
+          pl.push({ nm: nm, lp: lp, gol: gol, waktu: waktu, satuan: satuan, jlh: jlh, pph: pphVal, diterima: diterima, tr: trVal, uh: uhVal, pg: pgVal });
+        });
+      }
+
+      var optTrPd = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Gunakan Input Manual Form SPJ (C. Perjalanan Dinas) --</option>'
+        + listBelanjaPd.map(function(x, idx) {
+          var keyId = String(x.docId || x.id || idx);
+          var isSel = dipilih && String(dipilih.docId || dipilih.id) === keyId;
+          var label = (x.bukti || 'No-' + (idx + 1)) + ' | ' + (x.uraian || x.kegiatan || '-') + ' (' + fmtTglPd(x.tgl) + ')';
+          return '<option value="' + keyId + '"' + (isSel ? ' selected' : '') + '>' + label + '</option>';
+        }).join('');
+
+      var barPilihPd = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
+        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Uraian Kegiatan, Tempat &amp; Tanggal dari Data Isian Pembukuan:</label>'
+        + '<select onchange="window.renderSppdSpj(\'' + jenisDok + '\', this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrPd + '</select></div>'
+        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak ' + (jenisDok === 'sppd' ? 'Rincian Perjadin' : 'Daftar Pembayaran') + '</button>'
+        + '</div>';
+
+      var nmKepPd = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek : 'ANTON NAPU S.Pd';
+      var nipKepPd = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
+      var nmBendPd = (typeof sek !== 'undefined' && sek.bendahara) ? sek.bendahara : 'SRI WIWIN S. HUSAIN S.Pd';
+      var nipBendPd = (typeof sek !== 'undefined' && sek.nipBend) ? sek.nipBend : '19830323 202221 2 030';
+
+      var ttdPd = '<table style="width:100%;border:none;margin-top:22px;font-size:.86rem;"><tr>'
+        + '<td style="border:none;text-align:center;width:50%;">Mengetahui<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepPd + '</b></u><br><b>' + nipKepPd + '</b></td>'
+        + '<td style="border:none;text-align:center;width:50%;">Pulubala, ' + tglPd + '<br>Bendahara BOS<br><br><br><br><u><b>' + nmBendPd + '</b></u><br><b>' + nipBendPd + '</b></td>'
+        + '</tr></table>';
+
+      var fmtRpPd = function(val) {
+        return '<div style="display:flex;justify-content:space-between;gap:8px;"><span>Rp</span><span>' + (val > 0 ? val.toLocaleString('id-ID') : '-') + '</span></div>';
+      };
+
+      if (jenisDok === 'bayar_sppd') {
+        var totJlhPd = 0, totPphPd = 0, totTerimaPd = 0;
+        var rowsBayarPd = pl.map(function(p, i) {
+          totJlhPd += p.jlh;
+          totPphPd += p.pph;
+          totTerimaPd += p.diterima;
+          var isGanjil = ((i + 1) % 2 === 1);
+          var ttdZig = isGanjil
+            ? '<div style="text-align:center;">' + (i + 1) + '</div>'
+            : '<div style="text-align:right;padding-right:10px;">' + (i + 1) + '</div>';
+          return '<tr style="height:46px;">'
+            + '<td class="ctr">' + (i + 1) + '</td>'
+            + '<td style="font-weight:600;padding-left:6px;">' + p.nm + '</td>'
+            + '<td class="ctr">' + p.lp + '</td>'
+            + '<td class="ctr">' + p.gol + '</td>'
+            + '<td class="ctr">' + p.waktu + ' Hari</td>'
+            + '<td>' + fmtRpPd(p.satuan) + '</td>'
+            + '<td>' + fmtRpPd(p.jlh) + '</td>'
+            + '<td>' + fmtRpPd(p.pph) + '</td>'
+            + '<td style="font-weight:600;">' + fmtRpPd(p.diterima) + '</td>'
+            + '<td>' + ttdZig + '</td>'
+            + '</tr>';
+        }).join('');
+
+        var bayarSppdCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;padding:14px 18px;background:#ffffff;font-family:Arial,sans-serif;color:#0f172a;">'
+          + kop()
+          + '<div style="text-align:center;margin:10px 0 12px;line-height:1.38;">'
+          + '<div style="font-size:1.05rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;">DAFTAR PENERIMAAN</div>'
+          + '<div style="font-size:.98rem;font-weight:800;text-transform:uppercase;color:#0f172a;">' + mk + '</div>'
+          + (tj ? '<div style="font-size:.94rem;font-weight:800;text-transform:uppercase;color:#1e3a8a;">DI ' + tj + '</div>' : '')
+          + '</div>'
+          + '<table style="width:100%;font-size:.82rem;border-collapse:collapse;">'
+          + '<thead>'
+          + '<tr style="background:#fef3c7;color:#0f172a;">'
+          + '<th style="width:34px;">NO</th><th>Nama / Nip</th><th style="width:38px;">L/P</th><th style="width:52px;">Gol/<br>Ruang</th><th style="width:68px;">Waktu</th><th style="width:98px;">Satuan<br>( Rp )</th><th style="width:102px;">Jumlah<br>( Rp )</th><th style="width:88px;">PPH/Pasal<br>5%</th><th style="width:108px;">Jumlah<br>Diterima (Rp)</th><th style="width:125px;">Tanda Tangan</th>'
+          + '</tr>'
+          + '<tr style="background:#22d3ee;color:#0f172a;font-size:.73rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">4</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th></tr>'
+          + '</thead>'
+          + '<tbody>' + rowsBayarPd + '</tbody>'
+          + '<tfoot>'
+          + '<tr style="background:#fed7aa;font-weight:800;font-size:.85rem;height:36px;"><td colspan="6" class="ctr">JUMLAH</td><td>' + fmtRpPd(totJlhPd) + '</td><td>' + fmtRpPd(totPphPd) + '</td><td>' + fmtRpPd(totTerimaPd) + '</td><td></td></tr>'
+          + '</tfoot>'
+          + '</table>'
+          + ttdPd
+          + '</div>';
+
+        cetakSpj.innerHTML = barPilihPd + bayarSppdCard;
+      } else {
+        var totTr = 0, totUh = 0, totPg = 0, totAll = 0;
+        var rowsRinciPd = pl.map(function(p, i) {
+          totTr += p.tr;
+          totUh += p.uh;
+          totPg += p.pg;
+          totAll += p.jlh;
+          return '<tr style="height:38px;">'
+            + '<td class="ctr">' + (i + 1) + '</td>'
+            + '<td><strong>' + p.nm + '</strong><br><small>Gol/Jabatan: ' + p.gol + '</small></td>'
+            + '<td class="ctr">' + (tj || '-') + '</td>'
+            + '<td class="ctr">' + tglPd + '</td>'
+            + '<td>' + fmtRpPd(p.tr) + '</td>'
+            + '<td>' + fmtRpPd(p.uh) + '</td>'
+            + '<td>' + fmtRpPd(p.pg) + '</td>'
+            + '<td style="font-weight:700;">' + fmtRpPd(p.jlh) + '</td>'
+            + '</tr>';
+        }).join('');
+
+        var rinciSppdCard = '<div style="border:2px solid #1e3a8a;border-radius:8px;padding:14px 18px;background:#ffffff;font-family:Arial,sans-serif;color:#0f172a;">'          + kop()
+          + '<div style="text-align:center;margin:10px 0 12px;line-height:1.38;">'
+          + '<div style="font-size:1.05rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;">RINCIAN BIAYA PERJALANAN DINAS</div>'
+          + '<div style="font-size:.96rem;font-weight:700;color:#1e3a8a;">' + mk + '</div>'
+          + (tj ? '<div style="font-size:.86rem;color:#334155;">Tujuan: <strong>' + tj + '</strong> | Tanggal: <strong>' + tglPd + '</strong></div>' : '')
+          + '</div>'
+          + '<table style="width:100%;font-size:.82rem;border-collapse:collapse;">'
+          + '<thead><tr style="background:#fef3c7;">'
+          + '<th style="width:34px;">No</th><th>Nama / Jabatan</th><th style="width:110px;">Tujuan</th><th style="width:105px;">Tanggal</th><th style="width:95px;">Transport</th><th style="width:95px;">Uang Harian</th><th style="width:95px;">Penginapan</th><th style="width:105px;">Jumlah (Rp)</th>'
+          + '</tr></thead>'
+          + '<tbody>' + rowsRinciPd + '</tbody>'
+          + '<tfoot><tr style="background:#fed7aa;font-weight:800;"><td colspan="4" class="ctr">JUMLAH</td><td>' + fmtRpPd(totTr) + '</td><td>' + fmtRpPd(totUh) + '</td><td>' + fmtRpPd(totPg) + '</td><td>' + fmtRpPd(totAll) + '</td></tr></tfoot>'
+          + '</table>'
+          + ttdPd
+          + '</div>';
+
+        cetakSpj.innerHTML = barPilihPd + rinciSppdCard;
+      }
+    };
+
+    window.renderSppdSpj(tp, '');
   }
 }
 
