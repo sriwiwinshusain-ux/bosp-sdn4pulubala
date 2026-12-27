@@ -2530,7 +2530,12 @@ function renderBuku() {
         });
       });
     });
-
+           var surpPagu = paguPendapatan - totBelPagu;
+  var surpLalu = realPendLalu - totBelLalu;
+  var surpIni = realPendIni - totBelIni;
+  var surpSisa = (paguPendapatan - totRealPend) - sisaBelAll;
+  bodyReal += buatRowReal('', '', 'SURPLUS / DEFISIT', surpPagu, surpLalu, surpIni, surpSisa, 'background:#94a3b8;', 'color:#0f172a;font-weight:800;text-align:center;');
+  bodyReal += buatRowReal('', '', 'SISA LEBIH/KURANG PEMBIAYAAN TAHUN BERKENAAN', surpPagu, surpLalu, surpIni, surpSisa, 'background:#fef08a;', 'color:#0f172a;font-weight:800;text-align:center;');
     var kopReal = '<div style="text-align:center;margin-bottom:10px;">'
       + '<h3 style="margin:0;font-size:1.02rem;text-transform:uppercase;">LAPORAN REALISASI PENDAPATAN DAN BELANJA DANA BOS</h3>'
         + '<p style="margin:4px 0 0;font-size:.84rem;font-weight:600;">Bersama ini kami laporkan realisasi atas penggunaan Dana BOS untuk Bulan <b>' + namaBlnReal[blnIdx] + '</b> Tahun <b>' + thnReal + '</b> sebagai berikut :</p>'
@@ -2546,10 +2551,12 @@ function renderBuku() {
     var nipBendR = (typeof sek !== 'undefined' && sek.nipBend) ? sek.nipBend : '19830323 202221 2 030';
     var nmKepR = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek.toUpperCase() : 'ANTON NAPU S.Pd';
     var nipKepR = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
-    var ttdReal = '<table style="width:100%;border:none;margin-top:20px;font-size:.84rem;"><tr>'
-      + '<td style="border:none;text-align:center;width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><br><u><b>' + nmKepR + '</b></u><br>NIP. ' + nipKepR + '</td>'
-      + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + namaBlnReal[blnIdx] + ' ' + thnReal + '<br>Bendahara BOS<br><br><br><br><u><b>' + nmBendR + '</b></u><br>NIP. ' + nipBendR + '</td>'
-      + '</tr></table>';
+     var ttdReal = '<div style="break-inside:avoid;page-break-inside:avoid;margin-top:8px;">'
+    + '<p style="margin:0 0 6px;font-size:.78rem;line-height:1.4;color:#0f172a;">Laporan Realisasi yang disampaikan telah sesuai dengan sasaran penggunaan yang ditetapkan dengan peraturan perundang-undangan dan telah didukung oleh kelengkapan dokumen yang sah sesuai dengan ketentuan yang berlaku dan bertanggung jawab atas kebenarannya.<br>Demikian Laporan Realisasi ini dibuat untuk digunakan sebagaimana mestinya.</p>'
+    + '<table style="width:100%;border:none;margin-top:6px;font-size:.82rem;"><tr>'
+    + '<td style="border:none;text-align:center;width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><u><b>' + nmKepR + '</b></u><br>NIP. ' + nipKepR + '</td>'
+    + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ' + namaBlnReal[blnIdx] + ' ' + thnReal + '<br>Bendahara BOS<br><br><br><u><b>' + nmBendR + '</b></u><br>NIP. ' + nipBendR + '</td>'
+    + '</tr></table></div>';
 
          return '<div style="' + (selBlnReal === 12 ? 'margin-bottom:28px;page-break-after:always;break-after:page;' : '') + '">'
       + kop() + kopReal
@@ -2562,7 +2569,7 @@ function renderBuku() {
     ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function(iBln) { return buatHalamanRealBln(iBln); }).join('')
     : buatHalamanRealBln(selBlnReal);
 
-  var cssCetakReal = '<style>@media print { @page { size: A4 portrait; margin: 6mm 7mm; } #cetakBuku { zoom: 0.87; } #cetakBuku table th, #cetakBuku table td { padding: 2.5px 4px !important; font-size: 10.5px !important; line-height: 1.2 !important; } #cetakBuku table th:nth-child(3), #cetakBuku table td:nth-child(3) { min-width: 210px !important; width: 26% !important; } #cetakBuku table thead tr:first-child th:nth-child(4), #cetakBuku table thead tr:first-child th:nth-child(6), #cetakBuku table thead tr:nth-child(2) th, #cetakBuku table thead tr:nth-child(3) th:nth-child(n+4):nth-child(-n+8), #cetakBuku table tbody td:nth-child(n+4):nth-child(-n+8) { width: 84px !important; min-width: 84px !important; white-space: nowrap !important; } #cetakBuku table thead tr:nth-child(2) th { white-space: normal !important; } #cetakBuku .kop img { width: 50px !important; height: 56px !important; } }</style>';
+    var cssCetakReal = '<style>@media print { @page { size: A4 portrait; margin: 5mm 7mm; } #cetakBuku { zoom: 0.82; } #cetakBuku table th, #cetakBuku table td { padding: 2px 4px !important; font-size: 10px !important; line-height: 1.15 !important; } #cetakBuku table th:nth-child(3), #cetakBuku table td:nth-child(3) { min-width: 210px !important; width: 26% !important; } #cetakBuku table thead tr:first-child th:nth-child(4), #cetakBuku table thead tr:first-child th:nth-child(6), #cetakBuku table thead tr:nth-child(2) th, #cetakBuku table thead tr:nth-child(3) th:nth-child(n+4):nth-child(-n+8), #cetakBuku table tbody td:nth-child(n+4):nth-child(-n+8) { width: 84px !important; min-width: 84px !important; white-space: nowrap !important; } #cetakBuku table thead tr:nth-child(2) th { white-space: normal !important; } #cetakBuku .kop img { width: 46px !important; height: 52px !important; } }</style>';
   cetakBuku.innerHTML = cssCetakReal + filterBarReal + semuaHtmlReal;
   } else if (tabBuku === 'rob') {
     var g = {}; urut.filter(function(t) { return t.jenis === 'keluar'; }).forEach(function(t) { g[t.rob] = (g[t.rob] || 0) + t.nominal; });
