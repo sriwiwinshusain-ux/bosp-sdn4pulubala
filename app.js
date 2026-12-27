@@ -70,6 +70,36 @@ firebase.initializeApp({
   messagingSenderId: "741223287013",
   appId: "1:741223287013:web:39b2c761d0373a3074ec0c"
 });
+firebase.auth().onAuthStateChanged(function(user) {
+  var oldBadge = document.getElementById('fbAuthBadge');
+  if (oldBadge) oldBadge.remove();
+  var badge = document.createElement('div');
+  badge.id = 'fbAuthBadge';
+  badge.className = 'no-print';
+  badge.style.cssText = 'position:fixed;bottom:10px;right:10px;z-index:9999;background:#0f172a;color:#fff;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;gap:6px;';
+  if (user) {
+    badge.style.background = '#14532d';
+    badge.innerHTML = '&#128275; Cloud Terkunci Aman (' + user.email + ') &bull; <span style="text-decoration:underline;">Keluar</span>';
+    badge.onclick = function() {
+      if (confirm('Keluar dari kunci Cloud SDN 4 Pulubala?')) {
+        firebase.auth().signOut().then(function() { location.reload(); });
+      }
+    };
+  } else {
+    badge.style.background = '#991b1b';
+    badge.innerHTML = '&#128274; Login Kunci Cloud';
+    badge.onclick = function() {
+      var em = prompt('Masukkan Email Admin Cloud:', 'sriwiwinshusain@gmail.com');
+      if (!em) return;
+      var pw = prompt('Masukkan Password Kunci Cloud:');
+      if (!pw) return;
+      firebase.auth().signInWithEmailAndPassword(em.trim(), pw)
+        .then(function() { alert('Berhasil masuk! Sinkronisasi Cloud aktif.'); location.reload(); })
+        .catch(function(err) { alert('Gagal login: ' + err.message); });
+    };
+  }
+  document.body.appendChild(badge);
+});
 
 var db = firebase.firestore(), sek = {}, rkas = new Array(), rkasAll = { awal: new Array(), geser1: new Array(), geser2: new Array(), perubahan: new Array() }, tahapRkas = 'awal', buku = new Array(), tabBuku = 'bku', tabRkas = 'rkas1', fotos = new Array();
 document.getElementById('bTgl').valueAsDate = new Date();
