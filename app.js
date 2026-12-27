@@ -2316,8 +2316,8 @@ function renderBuku() {
         var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
         var y = p.length > 0 ? p[0] : thnReal;
         if (String(y) === String(thnReal)) {
-          if (m < selBlnReal) realPendLalu += (Number(t.nominal) || 0);
-          else if (m === selBlnReal) realPendIni += (Number(t.nominal) || 0);
+                  if (m < blnIdx) realPendLalu += (Number(t.nominal) || 0);
+                  else if (m === blnIdx) realPendIni += (Number(t.nominal) || 0);
         }
       }
     });
@@ -2413,7 +2413,7 @@ function renderBuku() {
       var p = (t.tgl || '').split('-');
       var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
       var y = p.length > 0 ? p[0] : thnReal;
-      if (String(y) !== String(thnReal) || m > selBlnReal) return;
+          if (String(y) !== String(thnReal) || m > blnIdx) return;
 
       var nom = Number(t.nominal) || 0;
       var teksTr = ((t.uraian || '') + ' ' + (t.kegiatan || '')).toLowerCase();
@@ -2452,9 +2452,9 @@ function renderBuku() {
         targetIt = tambahItemReal(gFallback, kdTr || '5.1.02.01.01.0024', t.kegiatan || t.uraian || 'Belanja Lainnya', 0);
       }
 
-      if (m < selBlnReal) {
+         if (m < blnIdx) {
         targetIt.lalu += nom; targetIt.sb.lalu += nom; targetIt.g.lalu += nom;
-      } else if (m === selBlnReal) {
+          } else if (m === blnIdx) {
         targetIt.ini += nom; targetIt.sb.ini += nom; targetIt.g.ini += nom;
       }
     });
@@ -2504,12 +2504,12 @@ function renderBuku() {
 
     var kopReal = '<div style="text-align:center;margin-bottom:10px;">'
       + '<h3 style="margin:0;font-size:1.02rem;text-transform:uppercase;">LAPORAN REALISASI PENDAPATAN DAN BELANJA DANA BOS</h3>'
-      + '<p style="margin:4px 0 0;font-size:.84rem;font-weight:600;">Bersama ini kami laporkan realisasi atas penggunaan Dana BOS untuk Bulan <b>' + namaBlnReal[selBlnReal] + '</b> Tahun <b>' + thnReal + '</b> sebagai berikut :</p>'
+        + '<p style="margin:4px 0 0;font-size:.84rem;font-weight:600;">Bersama ini kami laporkan realisasi atas penggunaan Dana BOS untuk Bulan <b>' + namaBlnReal[blnIdx] + '</b> Tahun <b>' + thnReal + '</b> sebagai berikut :</p>'
       + '</div>';
 
     var theadReal = '<thead>'
           + '<tr><th rowspan="2" style="width:36px;">NO.</th><th rowspan="2" style="width:130px;">KODE REKENING</th><th rowspan="2" style="min-width:290px;width:32%;">KEGIATAN</th><th rowspan="2" style="width:98px;">Anggaran Induk</th><th colspan="3">Realisasi</th><th rowspan="2" style="width:98px;">Lebih Kurang</th><th rowspan="2" style="width:65px;">KET</th></tr>'
-           + '<tr><th style="width:98px;">Realisasi s.d bulan lalu</th><th style="width:98px;">' + namaBlnReal[selBlnReal] + '</th><th style="width:98px;">Total</th></tr>'
+            + '<tr><th style="width:98px;">Realisasi s.d bulan lalu</th><th style="width:98px;">' + namaBlnReal[blnIdx] + '</th><th style="width:98px;">Total</th></tr>'
       + '<tr><th class="ctr" style="background:#111827;color:#ffffff;">1</th><th class="ctr" style="background:#111827;color:#ffffff;">2</th><th class="ctr" style="background:#111827;color:#ffffff;">3</th><th class="ctr" style="background:#111827;color:#ffffff;">4</th><th class="ctr" style="background:#111827;color:#ffffff;">5</th><th class="ctr" style="background:#111827;color:#ffffff;">6</th><th class="ctr" style="background:#111827;color:#ffffff;">7</th><th class="ctr" style="background:#111827;color:#ffffff;">8</th><th class="ctr" style="background:#111827;color:#ffffff;">9</th></tr>'
       + '</thead>';
 
