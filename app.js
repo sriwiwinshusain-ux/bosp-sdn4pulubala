@@ -55,10 +55,10 @@ h += '<div id="spj1" class="box no-print"><div class="grid3" style="display:none
 h += '<div class="fg" style="display:none;"><label>Rincian Barang (Nama | Vol | Satuan | Harga)</label><textarea id="sBarang" placeholder="Kertas HVS | 5 | Rim | 55000"></textarea></div>';
 h += '<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-blue" onclick="buatSpj(\'kwitansi\')">Kwitansi</button><button type="button" class="btn btn-teal" onclick="buatSpj(\'nota\')">Nota Pesanan</button><button type="button" class="btn btn-dark" onclick="buatSpj(\'bap\')">BA Pemeriksa</button><button type="button" class="btn btn-dark" onclick="buatSpj(\'bast\')">BA Penerima</button><button type="button" class="btn btn-amber" onclick="buatSpj(\'foto\')">Foto</button></div></div>';
 h += '<div id="spj2" class="box no-print" style="display:none;"><div class="grid3"><div class="fg"><label>Pekerjaan Pemeliharaan</label><input type="text" id="uKerja"></div><div class="fg"><label>Periode</label><input type="text" id="uPeriode"></div><div class="fg"><label>Hari Kerja</label><input type="number" id="uHari" value="6"></div></div>';
-h += '<div class="fg"><label>Daftar Pekerja (Nama | Jabatan | Upah/Hari | Hadir)</label><textarea id="uData" placeholder="Budi | Tukang | 150000 | 6"></textarea></div>';
+h += '<div class="fg" style="display:none;"><label>Daftar Pekerja (Nama | Jabatan | Upah/Hari | Hadir)</label><textarea id="uData" placeholder="Budi | Tukang | 150000 | 6"></textarea></div>';
 h += '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-blue" onclick="buatSpj(\'upah\')">Pembayaran Upah</button><button type="button" class="btn btn-teal" onclick="buatSpj(\'hadir\')">Daftar Hadir</button></div></div>';
 h += '<div id="spj3" class="box no-print" style="display:none;"><div class="grid3"><div class="fg"><label>Maksud Perjadin</label><input type="text" id="pMaksud"></div><div class="fg"><label>Tujuan</label><input type="text" id="pTujuan"></div><div class="fg"><label>Tanggal</label><input type="text" id="pTgl"></div></div>';
-h += '<div class="fg"><label>Pelaksana (Nama | NIP/Jabatan | Transport | Uang Harian | Inap)</label><textarea id="pData" placeholder="Ani | Bendahara | 150000 | 200000 | 0"></textarea></div>';
+h += '<div class="fg" style="display:none;"><label>Pelaksana (Nama | NIP/Jabatan | Transport | Uang Harian | Inap)</label><textarea id="pData" placeholder="Ani | Bendahara | 150000 | 200000 | 0"></textarea></div>';
 h += '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-blue" onclick="buatSpj(\'sppd\')">Rincian Perjadin</button><button type="button" class="btn btn-teal" onclick="buatSpj(\'bayar_sppd\')">Daftar Pembayaran</button></div></div>';
 h += '<div class="box" id="cetakSpj"><p class="ctr" style="color:var(--mt);">Isi form di atas lalu klik jenis dokumen SPJ untuk dicetak.</p></div></section>';
 m.innerHTML = h;
@@ -3101,39 +3101,58 @@ function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-s
       var jhDef = (typeof uHari !== 'undefined' && Number(uHari.value)) ? Number(uHari.value) : 5;
       var tglUp = dipilih ? (dipilih.tertanggal || fmtTglUp(dipilih.tgl)) : fmtTglUp((typeof sTgl !== 'undefined' && sTgl.value) ? sTgl.value : '');
 
+           var kunciUpAktif = dipilih ? String(dipilih.docId || dipilih.id) : 'manual';
+      var getMapUpSpj = function() {
+        try { return JSON.parse(localStorage.getItem('bosp_spj_upah_v1') || '{}'); } catch (e) { return {}; }
+      };
+      window.tambahPekerjaSpj = function(jenisDok) {
+        var nmEl = document.getElementById('inUpNm');
+        var lpEl = document.getElementById('inUpLp');
+        var hrEl = document.getElementById('inUpHr');
+        var stEl = document.getElementById('inUpSt');
+        var ppEl = document.getElementById('inUpPp');
+        var nmVal = nmEl ? nmEl.value.trim() : '';
+        if (!nmVal) { alert('Isi Nama / NIP pekerja terlebih dahulu!'); return; }
+        var map = getMapUpSpj();
+        if (!Array.isArray(map[kunciUpAktif])) map[kunciUpAktif] = new Array();
+        map[kunciUpAktif].push({
+          nm: nmVal,
+          lp: lpEl ? lpEl.value : 'L',
+          waktu: Number(hrEl ? hrEl.value : 1) || 1,
+          satuan: Number(stEl ? stEl.value : 0) || 0,
+          pphPersen: Number(ppEl ? ppEl.value : 0) || 0
+        });
+        localStorage.setItem('bosp_spj_upah_v1', JSON.stringify(map));
+        window.renderUpahHadirSpj(jenisDok, kunciUpAktif);
+      };
+      window.hapusPekerjaSpj = function(jenisDok, idxHps) {
+        var map = getMapUpSpj();
+        if (Array.isArray(map[kunciUpAktif])) {
+          map[kunciUpAktif].splice(idxHps, 1);
+          localStorage.setItem('bosp_spj_upah_v1', JSON.stringify(map));
+        }
+        window.renderUpahHadirSpj(jenisDok, kunciUpAktif);
+      };
+
       var pk = new Array();
-      var rawTeksUp = (typeof uData !== 'undefined' && uData.value) ? uData.value.trim() : '';
-      if (rawTeksUp) {
-        rawTeksUp.split('\n').forEach(function(l) {
-          if (!l.trim()) return;
-          var p = l.split('|').map(function(x) { return x.trim(); });
-          var nm = p[0] || '-';
-          var kol2 = (p[1] || '').toUpperCase();
-          var lp = (kol2 === 'L' || kol2 === 'P') ? kol2 : 'L';
-          var waktu = 0, satuan = 0, pphVal = 0;
-
-          if (kol2 === 'L' || kol2 === 'P') {
-            waktu = Number(p[2]) || jhDef;
-            satuan = Number(p[3]) || 0;
-            var rawPph = (p[4] || '0').replace('%', '').trim();
-            if ((p[4] || '').indexOf('%') !== -1) {
-              pphVal = Math.round((waktu * satuan) * (Number(rawPph) / 100));
-            } else {
-              pphVal = Number(rawPph) || 0;
-            }
-          } else {
-            satuan = Number(p[2]) || 0;
-            waktu = Number(p[3]) || jhDef;
-            pphVal = Number(p[4]) || 0;
-          }
-
-          var jlh = waktu * satuan;
-          var diterima = jlh - pphVal;
-          pk.push({ nm: nm, lp: lp, waktu: waktu, satuan: satuan, jlh: jlh, pph: pphVal, diterima: diterima });
+      var mapSavedUp = getMapUpSpj();
+      var daftarSavedUp = Array.isArray(mapSavedUp[kunciUpAktif]) ? mapSavedUp[kunciUpAktif] : new Array();
+      if (daftarSavedUp.length > 0) {
+        daftarSavedUp.forEach(function(item, idxItem) {
+          var jlh = (Number(item.waktu) || 1) * (Number(item.satuan) || 0);
+          var pphVal = Math.round(jlh * ((Number(item.pphPersen) || 0) / 100));
+          pk.push({ idxSaved: idxItem, nm: item.nm, lp: item.lp || 'L', waktu: Number(item.waktu) || 1, satuan: Number(item.satuan) || 0, jlh: jlh, pph: pphVal, diterima: jlh - pphVal });
+        });
+      } else if (dipilih && Array.isArray(dipilih.rincian) && dipilih.rincian.length > 0) {
+        dipilih.rincian.forEach(function(r) {
+          var wkt = Number(r.vol || r.volume) || 1;
+          var sat = Number(r.harga || r.satuan) || 0;
+          var jlh = wkt * sat;
+          pk.push({ idxSaved: -1, nm: r.nama || r.uraian || '-', lp: 'L', waktu: wkt, satuan: sat, jlh: jlh, pph: 0, diterima: jlh });
         });
       }
 
-      var optTrUp = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Gunakan Input Manual Form SPJ (B. Upah &amp; Daftar Hadir) --</option>'
+      var optTrUp = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Pilih Transaksi Upah dari Data Isian Pembukuan --</option>'
         + listBelanjaUp.map(function(x, idx) {
           var keyId = String(x.docId || x.id || idx);
           var isSel = dipilih && String(dipilih.docId || dipilih.id) === keyId;
@@ -3141,10 +3160,31 @@ function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-s
           return '<option value="' + keyId + '"' + (isSel ? ' selected' : '') + '>' + label + '</option>';
         }).join('');
 
-      var barPilihUp = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
-        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Nama Pekerjaan &amp; Tanggal dari Data Isian Pembukuan (Opsional):</label>'
-        + '<select onchange="window.renderUpahHadirSpj(\'' + jenisDok + '\', this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrUp + '</select></div>'
-        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak ' + (jenisDok === 'upah' ? 'Daftar Upah' : 'Daftar Hadir') + '</button>'
+      var listHapusUpHtml = pk.filter(function(x) { return x.idxSaved >= 0; }).map(function(x) {
+        return '<span style="display:inline-flex;align-items:center;gap:6px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 8px;font-size:.78rem;">'
+          + '<strong>' + x.nm + '</strong> (' + x.waktu + ' Hr x Rp ' + x.satuan.toLocaleString('id-ID') + ')'
+          + '<button type="button" onclick="window.hapusPekerjaSpj(\'' + jenisDok + '\',' + x.idxSaved + ')" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:4px;padding:0 5px;font-weight:800;cursor:pointer;">&times;</button>'
+          + '</span>';
+      }).join(' ');
+
+      var barPilihUp = '<div class="no-print" style="background:linear-gradient(90deg,#f8fafc,#fee2e2);padding:12px 14px;border-radius:10px;border:1.5px solid #fecaca;margin-bottom:14px;">'
+        + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">'
+        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#7f1d1d;margin-bottom:3px;">&#128279; 1. Pilih Transaksi dari Data Isian Pembukuan (1 Tahun):</label>'
+        + '<select onchange="window.renderUpahHadirSpj(\'' + jenisDok + '\', this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #dc2626;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrUp + '</select></div>'
+        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#7f1d1d;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak ' + (jenisDok === 'upah' ? 'Daftar Upah' : 'Daftar Hadir') + '</button>'
+        + '</div>'
+        + '<div style="border-top:1px dashed #fca5a5;padding-top:9px;">'
+        + '<div style="font-size:.76rem;font-weight:700;color:#0f172a;margin-bottom:6px;">&#10133; 2. Isi Daftar Pekerja (Otomatis Tersimpan per Transaksi):</div>'
+        + '<div style="display:grid;grid-template-columns:2fr 70px 80px 130px 85px auto;gap:6px;align-items:center;">'
+        + '<input type="text" id="inUpNm" placeholder="Nama / NIP Pekerja" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<select id="inUpLp" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;background:#fff;"><option value="L">L</option><option value="P">P</option></select>'
+        + '<input type="number" id="inUpHr" value="1" min="1" placeholder="Hari" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<input type="number" id="inUpSt" placeholder="Upah/Hari (Rp)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<input type="number" id="inUpPp" value="0" min="0" placeholder="PPh %" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<button type="button" onclick="window.tambahPekerjaSpj(\'' + jenisDok + '\')" style="background:#0f172a;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:700;font-size:.8rem;cursor:pointer;">+ Tambah</button>'
+        + '</div>'
+        + (listHapusUpHtml ? '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">' + listHapusUpHtml + '</div>' : '')
+        + '</div>'
         + '</div>';
 
       var nmKepUp = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek : 'ANTON NAPU S.Pd';
@@ -3197,7 +3237,7 @@ function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-s
           + '<tr style="background:#fef3c7;color:#0f172a;">'
           + '<th style="width:36px;">NO</th><th>Nama / Nip</th><th style="width:42px;">L/P</th><th style="width:76px;">Waktu</th><th style="width:105px;">Satuan<br>( Rp )</th><th style="width:110px;">Jumlah<br>( Rp )</th><th style="width:95px;">PPH/Pasal<br>5%</th><th style="width:115px;">Jumlah<br>Diterima (Rp)</th><th style="width:130px;">Tanda Tangan</th>'
           + '</tr>'
-          + '<tr style="background:#0284c7;color:#ffffff;font-size:.74rem;"><th class="ctr">1</th><th class="ctr">2</th><th class="ctr">3</th><th class="ctr">5</th><th class="ctr">6</th><th class="ctr">7</th><th class="ctr">8</th><th class="ctr">9</th><th class="ctr">10</th></tr>'
+          + '<tr style="background:#e0f2fe;color:#0f172a !important;font-size:.76rem;font-weight:800;"><th class="ctr" style="color:#0f172a !important;">1</th><th class="ctr" style="color:#0f172a !important;">2</th><th class="ctr" style="color:#0f172a !important;">3</th><th class="ctr" style="color:#0f172a !important;">5</th><th class="ctr" style="color:#0f172a !important;">6</th><th class="ctr" style="color:#0f172a !important;">7</th><th class="ctr" style="color:#0f172a !important;">8</th><th class="ctr" style="color:#0f172a !important;">9</th><th class="ctr" style="color:#0f172a !important;">10</th></tr>'
           + '</thead>'
           + '<tbody>' + rowsUp + '</tbody>'
           + '<tfoot>'
@@ -3266,45 +3306,62 @@ function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-s
         ? (dipilih.tertanggal || fmtTglPd(dipilih.tgl))
         : ((typeof pTgl !== 'undefined' && pTgl.value) ? pTgl.value : fmtTglPd((typeof sTgl !== 'undefined' && sTgl.value) ? sTgl.value : ''));
 
+           var kunciPdAktif = dipilih ? String(dipilih.docId || dipilih.id) : 'manual';
+      var getMapPdSpj = function() {
+        try { return JSON.parse(localStorage.getItem('bosp_spj_sppd_v1') || '{}'); } catch (e) { return {}; }
+      };
+      window.tambahPelaksanaSpj = function(jenisDok) {
+        var nmEl = document.getElementById('inPdNm');
+        var lpEl = document.getElementById('inPdLp');
+        var glEl = document.getElementById('inPdGl');
+        var hrEl = document.getElementById('inPdHr');
+        var stEl = document.getElementById('inPdSt');
+        var ppEl = document.getElementById('inPdPp');
+        var nmVal = nmEl ? nmEl.value.trim() : '';
+        if (!nmVal) { alert('Isi Nama / NIP pelaksana terlebih dahulu!'); return; }
+        var map = getMapPdSpj();
+        if (!Array.isArray(map[kunciPdAktif])) map[kunciPdAktif] = new Array();
+        map[kunciPdAktif].push({
+          nm: nmVal,
+          lp: lpEl ? lpEl.value : 'P',
+          gol: (glEl && glEl.value.trim()) ? glEl.value.trim() : '-',
+          waktu: Number(hrEl ? hrEl.value : 1) || 1,
+          satuan: Number(stEl ? stEl.value : 0) || 0,
+          pphPersen: Number(ppEl ? ppEl.value : 0) || 0
+        });
+        localStorage.setItem('bosp_spj_sppd_v1', JSON.stringify(map));
+        window.renderSppdSpj(jenisDok, kunciPdAktif);
+      };
+      window.hapusPelaksanaSpj = function(jenisDok, idxHps) {
+        var map = getMapPdSpj();
+        if (Array.isArray(map[kunciPdAktif])) {
+          map[kunciPdAktif].splice(idxHps, 1);
+          localStorage.setItem('bosp_spj_sppd_v1', JSON.stringify(map));
+        }
+        window.renderSppdSpj(jenisDok, kunciPdAktif);
+      };
+
       var pl = new Array();
-      var rawTeksPd = (typeof pData !== 'undefined' && pData.value) ? pData.value.trim() : '';
-      if (rawTeksPd) {
-        rawTeksPd.split('\n').forEach(function(l) {
-          if (!l.trim()) return;
-          var p = l.split('|').map(function(x) { return x.trim(); });
-          var nm = p[0] || '-';
-          var kol2 = (p[1] || '').toUpperCase();
-          var lp = '-', gol = '-', waktu = 1, satuan = 0, pphVal = 0, trVal = 0, uhVal = 0, pgVal = 0;
-
-          if (kol2 === 'L' || kol2 === 'P') {
-            lp = kol2;
-            gol = p[2] || '-';
-            waktu = Number(p[3]) || 1;
-            satuan = Number(p[4]) || 0;
-            var rawPph = (p[5] || '0').replace('%', '').trim();
-            if ((p[5] || '').indexOf('%') !== -1) {
-              pphVal = Math.round((waktu * satuan) * (Number(rawPph) / 100));
-            } else {
-              pphVal = Number(rawPph) || 0;
-            }
-            trVal = satuan;
-          } else {
-            gol = p[1] || '-';
-            trVal = Number(p[2]) || 0;
-            uhVal = Number(p[3]) || 0;
-            pgVal = Number(p[4]) || 0;
-            satuan = trVal + uhVal + pgVal;
-            waktu = 1;
-            pphVal = 0;
-          }
-
-          var jlh = waktu * satuan;
-          var diterima = jlh - pphVal;
-          pl.push({ nm: nm, lp: lp, gol: gol, waktu: waktu, satuan: satuan, jlh: jlh, pph: pphVal, diterima: diterima, tr: trVal, uh: uhVal, pg: pgVal });
+      var mapSavedPd = getMapPdSpj();
+      var daftarSavedPd = Array.isArray(mapSavedPd[kunciPdAktif]) ? mapSavedPd[kunciPdAktif] : new Array();
+      if (daftarSavedPd.length > 0) {
+        daftarSavedPd.forEach(function(item, idxItem) {
+          var wkt = Number(item.waktu) || 1;
+          var sat = Number(item.satuan) || 0;
+          var jlh = wkt * sat;
+          var pphVal = Math.round(jlh * ((Number(item.pphPersen) || 0) / 100));
+          pl.push({ idxSaved: idxItem, nm: item.nm, lp: item.lp || 'P', gol: item.gol || '-', waktu: wkt, satuan: sat, jlh: jlh, pph: pphVal, diterima: jlh - pphVal, tr: sat, uh: 0, pg: 0 });
+        });
+      } else if (dipilih && Array.isArray(dipilih.rincian) && dipilih.rincian.length > 0) {
+        dipilih.rincian.forEach(function(r) {
+          var wkt = Number(r.vol || r.volume) || 1;
+          var sat = Number(r.harga || r.satuan) || 0;
+          var jlh = wkt * sat;
+          pl.push({ idxSaved: -1, nm: r.nama || r.uraian || '-', lp: 'P', gol: '-', waktu: wkt, satuan: sat, jlh: jlh, pph: 0, diterima: jlh, tr: sat, uh: 0, pg: 0 });
         });
       }
 
-      var optTrPd = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Gunakan Input Manual Form SPJ (C. Perjalanan Dinas) --</option>'
+      var optTrPd = '<option value="manual"' + (!dipilih ? ' selected' : '') + '>-- Pilih Transaksi Perjalanan Dinas dari Data Isian Pembukuan --</option>'
         + listBelanjaPd.map(function(x, idx) {
           var keyId = String(x.docId || x.id || idx);
           var isSel = dipilih && String(dipilih.docId || dipilih.id) === keyId;
@@ -3312,10 +3369,32 @@ function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-s
           return '<option value="' + keyId + '"' + (isSel ? ' selected' : '') + '>' + label + '</option>';
         }).join('');
 
-      var barPilihPd = '<div class="no-print" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(90deg,#eff6ff,#ecfdf5);padding:10px 14px;border-radius:10px;border:1px solid #93c5fd;margin-bottom:14px;">'
-        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#1e3a8a;margin-bottom:3px;">&#128279; Ambil Uraian Kegiatan, Tempat &amp; Tanggal dari Data Isian Pembukuan:</label>'
-        + '<select onchange="window.renderSppdSpj(\'' + jenisDok + '\', this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #3b82f6;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrPd + '</select></div>'
-        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#1e3a8a;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak ' + (jenisDok === 'sppd' ? 'Rincian Perjadin' : 'Daftar Pembayaran') + '</button>'
+      var listHapusPdHtml = pl.filter(function(x) { return x.idxSaved >= 0; }).map(function(x) {
+        return '<span style="display:inline-flex;align-items:center;gap:6px;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:3px 8px;font-size:.78rem;">'
+          + '<strong>' + x.nm + '</strong> (' + x.waktu + ' Hr x Rp ' + x.satuan.toLocaleString('id-ID') + ')'
+          + '<button type="button" onclick="window.hapusPelaksanaSpj(\'' + jenisDok + '\',' + x.idxSaved + ')" style="border:none;background:#fee2e2;color:#b91c1c;border-radius:4px;padding:0 5px;font-weight:800;cursor:pointer;">&times;</button>'
+          + '</span>';
+      }).join(' ');
+
+      var barPilihPd = '<div class="no-print" style="background:linear-gradient(90deg,#f8fafc,#fee2e2);padding:12px 14px;border-radius:10px;border:1.5px solid #fecaca;margin-bottom:14px;">'
+        + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">'
+        + '<div style="flex:1;min-width:260px;"><label style="display:block;font-size:.76rem;font-weight:700;color:#7f1d1d;margin-bottom:3px;">&#128279; 1. Pilih Transaksi Perjalanan Dinas dari Data Isian Pembukuan:</label>'
+        + '<select onchange="window.renderSppdSpj(\'' + jenisDok + '\', this.value)" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid #dc2626;font-weight:600;font-size:.83rem;background:#ffffff;">' + optTrPd + '</select></div>'
+        + '<button type="button" class="btn btn-dark" onclick="window.print()" style="background:#7f1d1d;border:none;padding:8px 16px;border-radius:7px;font-weight:700;">&#128424; Cetak ' + (jenisDok === 'sppd' ? 'Rincian Perjadin' : 'Daftar Pembayaran') + '</button>'
+        + '</div>'
+        + '<div style="border-top:1px dashed #fca5a5;padding-top:9px;">'
+        + '<div style="font-size:.76rem;font-weight:700;color:#0f172a;margin-bottom:6px;">&#10133; 2. Isi Daftar Pelaksana Perjalanan Dinas (Otomatis Tersimpan per Transaksi):</div>'
+        + '<div style="display:grid;grid-template-columns:2fr 65px 85px 75px 125px 80px auto;gap:6px;align-items:center;">'
+        + '<input type="text" id="inPdNm" placeholder="Nama / NIP Pelaksana" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<select id="inPdLp" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;background:#fff;"><option value="P">P</option><option value="L">L</option></select>'
+        + '<input type="text" id="inPdGl" placeholder="Gol/Ruang" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<input type="number" id="inPdHr" value="1" min="1" placeholder="Hari" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<input type="number" id="inPdSt" placeholder="Satuan (Rp)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<input type="number" id="inPdPp" value="0" min="0" placeholder="PPh %" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:.82rem;">'
+        + '<button type="button" onclick="window.tambahPelaksanaSpj(\'' + jenisDok + '\')" style="background:#0f172a;color:#fff;border:none;padding:7px 12px;border-radius:6px;font-weight:700;font-size:.8rem;cursor:pointer;">+ Tambah</button>'
+        + '</div>'
+        + (listHapusPdHtml ? '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">' + listHapusPdHtml + '</div>' : '')
+        + '</div>'
         + '</div>';
 
       var nmKepPd = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek : 'ANTON NAPU S.Pd';
