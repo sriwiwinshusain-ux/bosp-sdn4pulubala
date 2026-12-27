@@ -2012,6 +2012,18 @@ function renderBuku() {
         trBln.push(t);
       }
     });
+  var urutBktFn = function(a, b) {
+    var ja = (a.jenis === 'masuk' || a.jenis === 'pajak_pungut' || a.jenis === 'bunga_bank') ? 0 : 1;
+    var jb = (b.jenis === 'masuk' || b.jenis === 'pajak_pungut' || b.jenis === 'bunga_bank') ? 0 : 1;
+    if (ja !== jb) return ja - jb;
+    var ma = String(a.bukti || '').trim().match(/^(\d+)/);
+    var mb = String(b.bukti || '').trim().match(/^(\d+)/);
+    var na = ma ? Number(ma[1]) : 999999;
+    var nb = mb ? Number(mb[1]) : 999999;
+    if (na !== nb) return na - nb;
+    return (a.tgl || '').localeCompare(b.tgl || '');
+  };
+  trBln.sort(urutBktFn);
 
      var sBerjalan = saldoLalu;
   var tglAwal = '01/' + String(selBln + 1).padStart(2, '0') + '/' + thnAktif;
@@ -4338,6 +4350,17 @@ if (typeof renderBuku === 'function') {
           return m === b;
         });
         if (listBln.length === 0) continue;
+    listBln.sort(function(a, b) {
+      var ja = (a.jenis === 'masuk' || a.jenis === 'pajak_pungut' || a.jenis === 'bunga_bank') ? 0 : 1;
+      var jb = (b.jenis === 'masuk' || b.jenis === 'pajak_pungut' || b.jenis === 'bunga_bank') ? 0 : 1;
+      if (ja !== jb) return ja - jb;
+      var ma = String(a.bukti || '').trim().match(/^(\d+)/);
+      var mb = String(b.bukti || '').trim().match(/^(\d+)/);
+      var na = ma ? Number(ma[1]) : 999999;
+      var nb = mb ? Number(mb[1]) : 999999;
+      if (na !== nb) return na - nb;
+      return (a.tgl || '').localeCompare(b.tgl || '');
+    });
 
         var totBlnIni = 0;
         listBln.forEach(function(t) {
