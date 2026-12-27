@@ -980,7 +980,7 @@ function pulihkanHapusRkas() {
 
 function kop() {
   var nmSekKop = (typeof sek !== 'undefined' && sek.nama) ? sek.nama.toUpperCase() : 'SDN 4 PULUBALA';
-  var logoSrc = (typeof sek !== 'undefined' && sek.logo) ? sek.logo : 'download.jpeg';
+  var logoSrc = 'download.jpeg';
   return '<div class="kop" style="font-family:Arial,sans-serif;color:#0f172a;margin-bottom:4px;">'
     + '<div style="display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 8px;">'
     + '<img src="' + logoSrc + '" onerror="this.style.display=\'none\'" style="width:66px;height:74px;object-fit:contain;flex-shrink:0;">'
