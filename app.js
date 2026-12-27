@@ -2518,7 +2518,7 @@ function renderBuku() {
       + '<td style="border:none;text-align:center;width:50%;">Pulubala, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + namaBlnReal[selBlnReal] + ' ' + thnReal + '<br>Bendahara BOS<br><br><br><br><u><b>' + nmBendR + '</b></u><br>NIP. ' + nipBendR + '</td>'
       + '</tr></table>';
 
-        var cssCetakReal = '<style>@media print { @page { size: A4 portrait; margin: 7mm 8mm; } #cetakBuku { zoom: 0.78; } #cetakBuku table th, #cetakBuku table td { padding: 2px 4px !important; font-size: 9.5px !important; line-height: 1.15 !important; } #cetakBuku .kop img { width: 46px !important; height: 52px !important; } }</style>';
+        var cssCetakReal = '<style>@media print { @page { size: A4 portrait; margin: 6mm 7mm; } #cetakBuku { zoom: 0.94; } #cetakBuku table th, #cetakBuku table td { padding: 3px 5px !important; font-size: 11.5px !important; line-height: 1.25 !important; } #cetakBuku .kop img { width: 54px !important; height: 60px !important; } }</style>';
   cetakBuku.innerHTML = cssCetakReal + filterBarReal + kop() + kopReal + '<div style="overflow-x:auto;"><table style="font-size:.8rem;width:100%;table-layout:auto;">' + theadReal + '<tbody>' + bodyReal + '</tbody></table></div>' + ttdReal;
   } else if (tabBuku === 'rob') {
     var g = {}; urut.filter(function(t) { return t.jenis === 'keluar'; }).forEach(function(t) { g[t.rob] = (g[t.rob] || 0) + t.nominal; });
