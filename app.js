@@ -2336,20 +2336,20 @@ function renderBuku() {
       else if (blnIdx >= cfgRkasBln.g2 && rkasAll.geser2 && rkasAll.geser2.length) { srcRkasBln = rkasAll.geser2; judulKolAnggaran = 'Anggaran Pergeseran 2'; }
       else if (blnIdx >= cfgRkasBln.g1 && rkasAll.geser1 && rkasAll.geser1.length) { srcRkasBln = rkasAll.geser1; judulKolAnggaran = 'Anggaran Pergeseran 1'; }
     }
-    // Hitung Pendapatan
+       // Hitung Pendapatan
     var paguPendapatan = srcRkasBln.reduce(function(s, x) { return s + (Number(x.total) || 0); }, 0);
     var realPendLalu = 0, realPendIni = 0;
-    urut.forEach(function(t) {
-      if (t.jenis === 'masuk') {
-        var p = (t.tgl || '').split('-');
-        var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
-        var y = p.length > 0 ? p[0] : thnReal;
-        if (String(y) === String(thnReal)) {
-                  if (m < blnIdx) realPendLalu += (Number(t.nominal) || 0);
-                  else if (m === blnIdx) realPendIni += (Number(t.nominal) || 0);
-        }
+    (typeof buku !== 'undefined' ? buku : new Array()).forEach(function(t) {
+      if (t.jenis !== 'masuk') return;
+      if (/saldo\s*awal/i.test(t.uraian || '')) return;
+      var p = (t.tgl || '').split('-');
+      var y = p[0], m = Number(p[1] || 1) - 1;
+      if (String(y) === String(thnReal)) {
+        if (m < blnIdx) realPendLalu += (Number(t.nominal) || 0);
+        else if (m === blnIdx) realPendIni += (Number(t.nominal) || 0);
       }
     });
+
     var totRealPend = realPendLalu + realPendIni;
     var sisaPend = totRealPend - paguPendapatan;
 
