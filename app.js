@@ -62,14 +62,18 @@ h += '<div class="fg" style="display:none;"><label>Pelaksana (Nama | NIP/Jabatan
 h += '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-green" onclick="buatSpj(\'bayar_sppd\')">Daftar Pembayaran</button></div></div>';
 h += '<div class="box" id="cetakSpj"><p class="ctr" style="color:var(--mt);">Isi form di atas lalu klik jenis dokumen SPJ untuk dicetak.</p></div></section>';
 m.innerHTML = h;
-firebase.initializeApp({
-    apiKey: "AIzaSyDyL-B8p4qvyNnCO-YxHY4tmoId09419IU",
-  authDomain: "bosp-sdn-4-pulubala." + "firebaseapp." + "com",
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyDyL-B8p4qvyNnCO-YxHY4tmoldO9419IU",
+  authDomain: "bosp-sdn-4-pulubala.firebaseapp.com",
   projectId: "bosp-sdn-4-pulubala",
-  storageBucket: "bosp-sdn-4-pulubala." + "firebasestorage." + "app",
+  storageBucket: "bosp-sdn-4-pulubala.firebasestorage.app",
   messagingSenderId: "741223287013",
-  appId: "1:741223287013:web:39b2c761d0373a3074ec0c"
-});
+  appId: "1:741223287013:web:39b2c761d0373a3074ec0c",
+  measurementId: "G-1MMM9LMDLT"
+};
+firebase.initializeApp(firebaseConfig);
+
 firebase.auth().onAuthStateChanged(function(user) {
   var oldBadge = document.getElementById('fbAuthBadge');
   if (oldBadge) oldBadge.remove();
