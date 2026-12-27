@@ -2510,7 +2510,7 @@ function renderBuku() {
 
     var bodyReal = '';
     bodyReal += buatRowReal('', '', 'Pendapatan', paguPendapatan, realPendLalu, realPendIni, sisaPend, 'background:#111827;', 'color:#ffffff;font-weight:700;');
-    bodyReal += buatRowReal('', '', 'Belanja Langsung', totBelPagu, totBelLalu, totBelIni, sisaBelAll, 'background:#38bdf8;', 'color:#0f172a;font-weight:700;');
+      bodyReal += buatRowReal('', '', 'Belanja Langsung', totBelPagu, totBelLalu, totBelIni, (totBelLalu + totBelIni) - totBelPagu, 'background:#38bdf8;', 'color:#0f172a;font-weight:700;');
 
     ['5.2.1', '5.2.2', '5.2.3'].forEach(function(gk) {
       var g = grupMeta[gk];
@@ -2533,7 +2533,7 @@ function renderBuku() {
            var surpPagu = paguPendapatan - totBelPagu;
   var surpLalu = realPendLalu - totBelLalu;
   var surpIni = realPendIni - totBelIni;
-  var surpSisa = (paguPendapatan - totRealPend) - sisaBelAll;
+    var surpSisa = (surpLalu + surpIni) - surpPagu;
   bodyReal += buatRowReal('', '', 'SURPLUS / DEFISIT', surpPagu, surpLalu, surpIni, surpSisa, 'background:#94a3b8;', 'color:#0f172a;font-weight:800;text-align:center;');
   bodyReal += buatRowReal('', '', 'SISA LEBIH/KURANG PEMBIAYAAN TAHUN BERKENAAN', surpPagu, surpLalu, surpIni, surpSisa, 'background:#fef08a;', 'color:#0f172a;font-weight:800;text-align:center;');
     var kopReal = '<div style="text-align:center;margin-bottom:10px;">'
