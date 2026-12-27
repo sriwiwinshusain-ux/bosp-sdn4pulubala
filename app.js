@@ -2696,7 +2696,7 @@ function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-s
         + '<div style="padding:16px 20px;background:linear-gradient(90deg,#f8fafc 0%,#eff6ff 100%);border-bottom:1.5px solid #0f296e;display:flex;align-items:center;gap:18px;">'
         + '<div style="font-weight:800;font-style:italic;font-size:.92rem;color:#0f296e;min-width:165px;">Terbilang Rp. &nbsp;&nbsp;&nbsp;&nbsp;:</div>'
         + '<div style="transform:skewX(-16deg);border:2.5px solid #0f296e;background:linear-gradient(90deg,#fef9c3 0%,#fde68a 100%);padding:8px 28px;min-width:220px;box-shadow:4px 4px 0 #1d4ed8;">'
-        + '<div style="transform:skewX(16deg);font-weight:900;font-size:1.08rem;color:#0f296e;display:flex;justify-content:space-between;gap:24px;"><span>Rp</span><span>' + kNominal + '</span></div>'
+            + '<div style="transform:skewX(16deg);font-weight:900;font-size:1.08rem;color:#0f296e;display:flex;justify-content:space-between;gap:24px;"><span>Rp</span><span>' + (dipilih ? (Number(dipilih.nominal) || 0).toLocaleString('id-ID') : (Number(jml) || 0).toLocaleString('id-ID')) + '</span></div>'
         + '</div>'
         + '</div>'
         + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1.5px solid #0f296e;font-size:.83rem;">'
