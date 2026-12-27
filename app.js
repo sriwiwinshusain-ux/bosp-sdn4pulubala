@@ -980,7 +980,7 @@ function pulihkanHapusRkas() {
 
 function kop() {
   var nmSekKop = (typeof sek !== 'undefined' && sek.nama) ? sek.nama.toUpperCase() : 'SDN 4 PULUBALA';
-  var logoSrc = (typeof sek !== 'undefined' && sek.logo) ? sek.logo : 'https://wikimedia.org';
+  var logoSrc = (typeof sek !== 'undefined' && sek.logo) ? sek.logo : 'logo-gorontalo.png';
   return '<div class="kop" style="font-family:Arial,sans-serif;color:#0f172a;margin-bottom:4px;">'
     + '<div style="display:flex;align-items:center;justify-content:center;gap:14px;padding:4px 8px;">'
     + '<img src="' + logoSrc + '" onerror="this.style.display=\'none\'" style="width:66px;height:74px;object-fit:contain;flex-shrink:0;">'
@@ -2589,7 +2589,14 @@ function muatFoto(e) {
   });
 }
 
-function buatSpj(tp) {
+function buatSpj(tp) {  var stSpjPrint = document.getElementById('spj-portrait-style');
+  if (!stSpjPrint) {
+    stSpjPrint = document.createElement('style');
+    stSpjPrint.id = 'spj-portrait-style';
+    document.head.appendChild(stSpjPrint);
+  }
+  stSpjPrint.textContent = '@media print { @page { size: A4 portrait !important; margin: 10mm 12mm !important; } body, #p5, #cetakSpj { width: 100% !important; max-width: 100% !important; } .no-print { display: none !important; } }';
+
   var no = sNo.value || 'BPU-01', tgl = sTgl.value, toko = sToko.value || 'Penyedia', pemilik = sPemilik.value || '................', perlu = sPerlu.value || 'Operasional Sekolah', items = [], tot = 0;
   sBarang.value.trim().split('\n').forEach(function(l) {
     if (!l.trim()) return;
