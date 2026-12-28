@@ -2276,31 +2276,64 @@ function renderBuku() {
 
    var ovBankMap = {};
 try { ovBankMap = JSON.parse(localStorage.getItem('bosp_bank_override_' + thnBank) || '{}'); } catch (e) {}
+var splitBankMap = {};
+try { splitBankMap = JSON.parse(localStorage.getItem('bosp_bank_split_' + thnBank) || '{}'); } catch (e) {}
 
-window.editBarisBukuBank = function(keyId, defTgl, defBukti, defUraian) {
+window.editBarisBukuBank = function(keyId, defTgl, defBukti, defUraian, defNom) {
   var cur = ovBankMap[keyId] || {};
   var nTgl = prompt('Tanggal sesuai Rekening Koran Bank (YYYY-MM-DD, misal 2027-01-11):', cur.tgl || defTgl);
   if (nTgl === null) return;
-  var nBkt = prompt('No. Bukti / Referensi Rekening Koran Bank:', cur.bukti !== undefined ? cur.bukti : defBukti);
+  var nBkt = prompt('No. Bukti / Nomor Arsip Rekening Koran Bank:', cur.bukti !== undefined ? cur.bukti : defBukti);
   if (nBkt === null) return;
   var nUr = prompt('Uraian Transaksi sesuai Rekening Koran Bank:', cur.uraian !== undefined ? cur.uraian : defUraian);
   if (nUr === null) return;
-  ovBankMap[keyId] = { tgl: nTgl.trim(), bukti: nBkt.trim(), uraian: nUr.trim() };
+  var dNom = cur.nominal !== undefined ? cur.nominal : (Number(defNom) || 0);
+  var nNomStr = prompt('Nominal Pengeluaran/Penerimaan sesuai Rekening Koran (angka tanpa titik):', String(dNom));
+  if (nNomStr === null) return;
+  var nNom = Number(String(nNomStr).replace(/[^\d]/g, '')) || 0;
+  ovBankMap[keyId] = { tgl: nTgl.trim(), bukti: nBkt.trim(), uraian: nUr.trim(), nominal: nNom };
   try { localStorage.setItem('bosp_bank_override_' + thnBank, JSON.stringify(ovBankMap)); } catch (e) {}
   renderBuku();
 };
 
-window.resetBarisBukuBank = function(keyId) {
-  if (!confirm('Kembalikan baris Buku Bank ini ke teks bawaan Data Isian?')) return;
+window.pecahBarisBukuBank = function(baseId, defTgl, defBukti, defUraian, totNom) {
+  var jmlStr = prompt('Ingin dipecah menjadi berapa baris mutasi Rekening Koran Bank?\n(Contoh: ketik 3 untuk Kepala Sekolah, Bendahara, dan Operator)', '3');
+  if (jmlStr === null) return;
+  var jml = parseInt(jmlStr, 10);
+  if (!jml || jml < 2 || jml > 30) { alert('Masukkan angka antara 2 sampai 30.'); return; }
+  var total = Number(totNom) || 0;
+  var dasar = Math.floor(total / jml);
+  var sisa = total - (dasar * jml);
+  var listPecah = new Array();
+  for (var i = 0; i < jml; i++) {
+    listPecah.push({
+      subId: baseId + '_p' + (i + 1),
+      tgl: defTgl,
+      bukti: defBukti,
+      uraian: defUraian + ' (Penerima ' + (i + 1) + ')',
+      nominal: dasar + (i === jml - 1 ? sisa : 0)
+    });
+  }
+  splitBankMap[baseId] = listPecah;
+  try { localStorage.setItem('bosp_bank_split_' + thnBank, JSON.stringify(splitBankMap)); } catch (e) {}
+  renderBuku();
+};
+
+window.resetBarisBukuBank = function(keyId, baseId) {
+  if (!confirm('Kembalikan baris Buku Bank ini ke tampilan awal Data Isian?')) return;
   delete ovBankMap[keyId];
-  try { localStorage.setItem('bosp_bank_override_' + thnBank, JSON.stringify(ovBankMap)); } catch (e) {}
+  if (baseId && splitBankMap[baseId]) delete splitBankMap[baseId];
+  try {
+    localStorage.setItem('bosp_bank_override_' + thnBank, JSON.stringify(ovBankMap));
+    localStorage.setItem('bosp_bank_split_' + thnBank, JSON.stringify(splitBankMap));
+  } catch (e) {}
   renderBuku();
 };
 
 var trBankGabung = new Array();
 trBankBln.forEach(function(item, idxItem) {
   var t = item.t;
-  var keyId = String(t.id || t.docId || ('idx_' + selBlnBank + '_' + idxItem));
+  var baseId = String(t.id || t.docId || ('idx_' + selBlnBank + '_' + idxItem));
   var urDefault = '';
   if (t.jenis === 'keluar') {
     var kegB = (t.kegiatan || '').trim();
@@ -2312,16 +2345,53 @@ trBankBln.forEach(function(item, idxItem) {
   } else {
     urDefault = (t.uraian || t.kegiatan || '-').trim();
   }
-  var ov = ovBankMap[keyId] || {};
-  trBankGabung.push({
-    keyId: keyId,
-    isEdited: Boolean(ovBankMap[keyId]),
-    tgl: ov.tgl || t.tgl || '',
-    bukti: ov.bukti !== undefined ? ov.bukti : (t.bukti || '-'),
-    uraian: ov.uraian !== undefined ? ov.uraian : urDefault,
-    masuk: item.masuk,
-    keluar: item.keluar
-  });
+
+  var daftarSub = (Array.isArray(splitBankMap[baseId]) && splitBankMap[baseId].length)
+    ? splitBankMap[baseId]
+    : (Array.isArray(t.rincian) && t.rincian.length > 1
+        ? t.rincian.map(function(r, ri) {
+            return {
+              subId: baseId + '_r' + ri,
+              tgl: t.tgl || '',
+              bukti: t.bukti || '-',
+              uraian: ((t.kegiatan ? t.kegiatan + ' - ' : '') + (r.uraian || r.nama || r.penerima || urDefault)).trim(),
+              nominal: Number(r.jumlah || r.nominal || r.total) || 0
+            };
+          })
+        : null);
+
+  if (daftarSub) {
+    daftarSub.forEach(function(sub) {
+      var ovS = ovBankMap[sub.subId] || {};
+      var nomS = ovS.nominal !== undefined ? ovS.nominal : sub.nominal;
+      trBankGabung.push({
+        keyId: sub.subId,
+        baseId: baseId,
+        isSplit: true,
+        isEdited: Boolean(ovBankMap[sub.subId]) || Boolean(splitBankMap[baseId]),
+        tgl: ovS.tgl || sub.tgl || t.tgl || '',
+        bukti: ovS.bukti !== undefined ? ovS.bukti : (sub.bukti || t.bukti || '-'),
+        uraian: ovS.uraian !== undefined ? ovS.uraian : sub.uraian,
+        masuk: item.masuk > 0 ? nomS : 0,
+        keluar: item.keluar > 0 ? nomS : 0
+      });
+    });
+  } else {
+    var ov = ovBankMap[baseId] || {};
+    var nomDef = item.masuk > 0 ? item.masuk : item.keluar;
+    var nomUse = ov.nominal !== undefined ? ov.nominal : nomDef;
+    trBankGabung.push({
+      keyId: baseId,
+      baseId: baseId,
+      isSplit: false,
+      isEdited: Boolean(ovBankMap[baseId]),
+      tgl: ov.tgl || t.tgl || '',
+      bukti: ov.bukti !== undefined ? ov.bukti : (t.bukti || '-'),
+      uraian: ov.uraian !== undefined ? ov.uraian : urDefault,
+      masuk: item.masuk > 0 ? nomUse : 0,
+      keluar: item.keluar > 0 ? nomUse : 0
+    });
+  }
 });
 
 trBankGabung.sort(function(a, b) {
@@ -2355,9 +2425,11 @@ rowsBank += trBankGabung.map(function(g) {
   sBankBerjalan += (g.masuk - g.keluar);
   var p = (g.tgl || '').split('-');
   var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : g.tgl;
+  var nomBaris = g.masuk > 0 ? g.masuk : g.keluar;
   var btnAksi = '<td class="ctr no-print" style="white-space:nowrap;">'
-    + '<button type="button" onclick="editBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\')" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:.74rem;cursor:pointer;font-weight:600;">Edit</button>'
-    + (g.isEdited ? ' <button type="button" onclick="resetBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\')" title="Reset ke bawaan" style="border:1px solid #cbd5e1;background:#f8fafc;color:#475569;padding:2px 5px;border-radius:4px;font-size:.72rem;cursor:pointer;">Reset</button>' : '')
+    + '<button type="button" onclick="editBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\',' + nomBaris + ')" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">Edit</button>'
+    + (g.keluar > 0 && !g.isSplit ? ' <button type="button" onclick="pecahBarisBukuBank(\'' + g.baseId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\',' + nomBaris + ')" title="Pecah menjadi beberapa baris sesuai Rekening Koran" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">+ Pecah</button>' : '')
+    + (g.isEdited ? ' <button type="button" onclick="resetBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + g.baseId.replace(/'/g, "\\'") + '\')" title="Kembalikan ke bawaan" style="border:1px solid #cbd5e1;background:#f8fafc;color:#475569;padding:2px 5px;border-radius:4px;font-size:.71rem;cursor:pointer;">Reset</button>' : '')
     + '</td>';
   return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + g.bukti + '</td><td>' + g.uraian + '</td><td class="num">' + (g.masuk ? rp(g.masuk) : '-') + '</td><td class="num">' + (g.keluar ? rp(g.keluar) : '-') + '</td><td class="num" style="font-weight:600;">' + rp(sBankBerjalan) + '</td>' + btnAksi + '</tr>';
 }).join('');
