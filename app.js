@@ -3835,11 +3835,19 @@ function renderRekapStandarBulan() {
     var ur = (x.uraian || x.barang || '-').trim();
     var kd = (x.kode || '-').trim();
     var kSub = (keg + '||' + kd + '||' + ur).toLowerCase();
-    if (!st.subMap[kSub]) {
-      st.subMap[kSub] = { kode: kd, kegiatan: keg, uraian: ur, bln: new Array(0,0,0,0,0,0,0,0,0,0,0,0), total: 0 };
+        if (!st.subMap[kSub]) {
+      st.subMap[kSub] = { kode: kd, kegiatan: keg, uraian: ur, bln: new Array(0,0,0,0,0,0,0,0,0,0,0,0), total: 0, items: new Array() };
     }
     st.subMap[kSub].total += nilaiTampil;
     for (var n = 0; n < 12; n++) st.subMap[kSub].bln[n] += itemBln[n];
+    st.subMap[kSub].items.push({
+      nama: (x.barang || x.uraian || '-').trim(),
+      vol: Number(x.vol) || 0,
+      sat: (x.sat || '').trim(),
+      harga: Number(x.harga) || 0,
+      bln: itemBln.slice(),
+      total: nilaiTampil
+    });
   });
 
   var thead = '';
@@ -3877,15 +3885,27 @@ function renderRekapStandarBulan() {
         tbody += '<tr style="font-weight:700;background:#dcfce7;color:#15803d;"><td></td><td></td><td colspan="' + colSpanKeg + '">&#128193; KEGIATAN: ' + sb.kegiatan.toUpperCase() + '</td></tr>';
       } else if (!sb.kegiatan) {
         lastKeg = '';
-      }
-      tbody += '<tr style="background:#ffffff;"><td></td><td class="ctr" style="font-size:.76rem;">' + sb.kode + '</td>';
-      tbody += '<td style="' + (sb.kegiatan ? 'padding-left:16px;' : '') + '">' + (sb.kegiatan ? '&#9656; ' : '') + sb.uraian + '</td>';
-      if (_idxBlnFilter === -1) {
-        for (var j = 0; j < 12; j++) tbody += '<td class="num" style="font-size:.76rem;">' + (sb.bln[j] ? rp(sb.bln[j]) : '-') + '</td>';
-      }
-      tbody += '<td class="num" style="font-weight:600;">' + (sb.total ? rp(sb.total) : 'Rp -') + '</td></tr>';
-    });
+        }
+    tbody += '<tr style="background:#f8fafc;font-weight:600;"><td></td><td class="ctr" style="font-size:.76rem;">' + sb.kode + '</td>';
+    tbody += '<td style="' + (sb.kegiatan ? 'padding-left:16px;' : '') + '">' + (sb.kegiatan ? '&#9656; ' : '') + sb.uraian + '</td>';
+    if (_idxBlnFilter === -1) {
+      for (var j = 0; j < 12; j++) tbody += '<td class="num" style="font-size:.76rem;">' + (sb.bln[j] ? rp(sb.bln[j]) : '-') + '</td>';
+    }
+    tbody += '<td class="num" style="font-weight:700;">' + (sb.total ? rp(sb.total) : 'Rp -') + '</td></tr>';
+
+    if (sb.items && sb.items.length) {
+      sb.items.forEach(function(it) {
+        var ketVol = (it.vol || it.harga) ? ' <span style="color:#64748b;font-size:.74rem;">(' + it.vol + (it.sat ? ' ' + it.sat : '') + (it.harga ? ' &times; ' + rp(it.harga) : '') + ')</span>' : '';
+        tbody += '<tr style="background:#ffffff;"><td></td><td></td>';
+        tbody += '<td style="padding-left:' + (sb.kegiatan ? '32px' : '18px') + ';font-size:.8rem;color:#334155;">&bull; ' + it.nama + ketVol + '</td>';
+        if (_idxBlnFilter === -1) {
+          for (var k = 0; k < 12; k++) tbody += '<td class="num" style="font-size:.74rem;color:#475569;">' + (it.bln[k] ? rp(it.bln[k]) : '-') + '</td>';
+        }
+        tbody += '<td class="num" style="font-size:.8rem;color:#334155;">' + (it.total ? rp(it.total) : '-') + '</td></tr>';
+      });
+    }
   });
+});
 
   tbody += '<tr style="font-weight:700;background:#1e3a8a;color:#fff;"><td colspan="3" class="ctr">TOTAL ANGGARAN KESELURUHAN</td>';
   if (_idxBlnFilter === -1) {
