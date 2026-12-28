@@ -2274,53 +2274,109 @@ function renderBuku() {
       }
     });
 
-    var trBankGabung = new Array();
-    var mapBankGabung = {};
-    trBankBln.forEach(function(item) {
-      var t = item.t;
-      var bktKey = (t.bukti || '').trim().toLowerCase();
-      var grpKey = (bktKey && t.jenis === 'keluar') ? ((t.tgl || '') + '||' + bktKey) : ('single_' + (t.id || Math.random()));
-      if (!mapBankGabung[grpKey]) {
-        var urB = (t.kegiatan && t.uraian && t.kegiatan !== t.uraian && t.jenis === 'keluar') ? (t.kegiatan + ' - ' + t.uraian) : (t.uraian || t.kegiatan || '-');
-        mapBankGabung[grpKey] = { tgl: t.tgl || '', bukti: t.bukti || '-', uraian: urB, masuk: 0, keluar: 0 };
-        trBankGabung.push(mapBankGabung[grpKey]);
-      }
-      mapBankGabung[grpKey].masuk += item.masuk;
-      mapBankGabung[grpKey].keluar += item.keluar;
-    });
+   var ovBankMap = {};
+try { ovBankMap = JSON.parse(localStorage.getItem('bosp_bank_override_' + thnBank) || '{}'); } catch (e) {}
 
-    var sBankBerjalan = saldoBankLalu;
-    var totMasukBank = 0, totKeluarBank = 0;
-    var tglAwalBank = '01/' + String(selBlnBank + 1).padStart(2, '0') + '/' + thnBank;
-    var rowsBank = '';
-    if (selBlnBank > 0) {
-      rowsBank += '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwalBank + '</td><td></td><td>Saldo Bulan Lalu</td><td></td><td></td><td class="num">' + rp(saldoBankLalu) + '</td></tr>';
-    }
+window.editBarisBukuBank = function(keyId, defTgl, defBukti, defUraian) {
+  var cur = ovBankMap[keyId] || {};
+  var nTgl = prompt('Tanggal sesuai Rekening Koran Bank (YYYY-MM-DD, misal 2027-01-11):', cur.tgl || defTgl);
+  if (nTgl === null) return;
+  var nBkt = prompt('No. Bukti / Referensi Rekening Koran Bank:', cur.bukti !== undefined ? cur.bukti : defBukti);
+  if (nBkt === null) return;
+  var nUr = prompt('Uraian Transaksi sesuai Rekening Koran Bank:', cur.uraian !== undefined ? cur.uraian : defUraian);
+  if (nUr === null) return;
+  ovBankMap[keyId] = { tgl: nTgl.trim(), bukti: nBkt.trim(), uraian: nUr.trim() };
+  try { localStorage.setItem('bosp_bank_override_' + thnBank, JSON.stringify(ovBankMap)); } catch (e) {}
+  renderBuku();
+};
 
-    rowsBank += trBankGabung.map(function(g) {
-      totMasukBank += g.masuk;
-      totKeluarBank += g.keluar;
-      sBankBerjalan += (g.masuk - g.keluar);
-      var p = (g.tgl || '').split('-');
-      var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : g.tgl;
-      return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + g.bukti + '</td><td>' + g.uraian + '</td><td class="num">' + (g.masuk ? rp(g.masuk) : '-') + '</td><td class="num">' + (g.keluar ? rp(g.keluar) : '-') + '</td><td class="num">' + rp(sBankBerjalan) + '</td></tr>';
-    }).join('');
+window.resetBarisBukuBank = function(keyId) {
+  if (!confirm('Kembalikan baris Buku Bank ini ke teks bawaan Data Isian?')) return;
+  delete ovBankMap[keyId];
+  try { localStorage.setItem('bosp_bank_override_' + thnBank, JSON.stringify(ovBankMap)); } catch (e) {}
+  renderBuku();
+};
 
-    if (!rowsBank) {
-      rowsBank = '<tr><td colspan="6" class="ctr" style="padding:14px;color:#64748b;">Belum ada mutasi rekening bank pada bulan ini.</td></tr>';
-    }
+var trBankGabung = new Array();
+trBankBln.forEach(function(item, idxItem) {
+  var t = item.t;
+  var keyId = String(t.id || t.docId || ('idx_' + selBlnBank + '_' + idxItem));
+  var urDefault = '';
+  if (t.jenis === 'keluar') {
+    var kegB = (t.kegiatan || '').trim();
+    var urB = (t.uraian || '').trim();
+    var penB = (t.penerima || '').trim();
+    if (kegB && penB) urDefault = kegB + ' (' + penB + ')' + (urB && urB !== kegB ? ' - ' + urB : '');
+    else if (kegB && urB && kegB !== urB) urDefault = kegB + ' - ' + urB;
+    else urDefault = urB || kegB || '-';
+  } else {
+    urDefault = (t.uraian || t.kegiatan || '-').trim();
+  }
+  var ov = ovBankMap[keyId] || {};
+  trBankGabung.push({
+    keyId: keyId,
+    isEdited: Boolean(ovBankMap[keyId]),
+    tgl: ov.tgl || t.tgl || '',
+    bukti: ov.bukti !== undefined ? ov.bukti : (t.bukti || '-'),
+    uraian: ov.uraian !== undefined ? ov.uraian : urDefault,
+    masuk: item.masuk,
+    keluar: item.keluar
+  });
+});
 
-    rowsBank += '<tr style="font-weight:700;background:#e2e8f0;"><td colspan="3" class="ctr">JUMLAH</td><td class="num">' + (totMasukBank ? rp(totMasukBank) : '-') + '</td><td class="num">' + (totKeluarBank ? rp(totKeluarBank) : '-') + '</td><td class="num">' + rp(sBankBerjalan) + '</td></tr>';
+trBankGabung.sort(function(a, b) {
+  var normT = function(s) {
+    s = String(s || '').trim();
+    var p = s.split('/');
+    return p.length === 3 ? (p[2] + '-' + p[1].padStart(2, '0') + '-' + p[0].padStart(2, '0')) : s;
+  };
+  var ta = normT(a.tgl), tb = normT(b.tgl);
+  if (ta !== tb) return ta.localeCompare(tb);
+  var sa = /saldo\s*awal/i.test(a.uraian) ? 0 : 1;
+  var sb = /saldo\s*awal/i.test(b.uraian) ? 0 : 1;
+  if (sa !== sb) return sa - sb;
+  var ja = a.masuk > 0 ? 0 : 1;
+  var jb = b.masuk > 0 ? 0 : 1;
+  if (ja !== jb) return ja - jb;
+  return String(a.bukti || '').localeCompare(String(b.bukti || ''));
+});
 
-    var blnJudBank = namaBlnBank[selBlnBank].charAt(0) + namaBlnBank[selBlnBank].slice(1).toLowerCase();
-    var kopBank = '<div style="text-align:center;margin-bottom:10px;">'
-      + '<h3 style="margin:0;font-size:1rem;">BUKU PEMBANTU BANK</h3>'
-      + '<p style="margin:2px 0 0;font-size:.82rem;font-weight:700;">PERIODE BULAN ' + namaBlnBank[selBlnBank] + ' TAHUN ANGGARAN ' + thnBank + '</p>'
-      + '</div>';
+var sBankBerjalan = saldoBankLalu;
+var totMasukBank = 0, totKeluarBank = 0;
+var tglAwalBank = '01/' + String(selBlnBank + 1).padStart(2, '0') + '/' + thnBank;
+var rowsBank = '';
+if (selBlnBank > 0) {
+  rowsBank += '<tr style="font-weight:700;color:#b91c1c;background:#fef2f2;"><td class="ctr">' + tglAwalBank + '</td><td></td><td>Saldo Bulan Lalu</td><td></td><td></td><td class="num">' + rp(saldoBankLalu) + '</td><td class="no-print"></td></tr>';
+}
 
-    var tabelBank = '<div style="overflow-x:auto;"><table><thead>'
-      + '<tr><th style="width:95px;">Tanggal</th><th style="width:130px;">No. Bukti</th><th>Uraian</th><th style="width:130px;">Penerimaan (Debit)</th><th style="width:130px;">Pengeluaran (Kredit)</th><th style="width:140px;">Saldo Bank</th></tr>'
-      + '</thead><tbody>' + rowsBank + '</tbody></table></div>';
+rowsBank += trBankGabung.map(function(g) {
+  totMasukBank += g.masuk;
+  totKeluarBank += g.keluar;
+  sBankBerjalan += (g.masuk - g.keluar);
+  var p = (g.tgl || '').split('-');
+  var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : g.tgl;
+  var btnAksi = '<td class="ctr no-print" style="white-space:nowrap;">'
+    + '<button type="button" onclick="editBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\')" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:4px;font-size:.74rem;cursor:pointer;font-weight:600;">Edit</button>'
+    + (g.isEdited ? ' <button type="button" onclick="resetBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\')" title="Reset ke bawaan" style="border:1px solid #cbd5e1;background:#f8fafc;color:#475569;padding:2px 5px;border-radius:4px;font-size:.72rem;cursor:pointer;">Reset</button>' : '')
+    + '</td>';
+  return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + g.bukti + '</td><td>' + g.uraian + '</td><td class="num">' + (g.masuk ? rp(g.masuk) : '-') + '</td><td class="num">' + (g.keluar ? rp(g.keluar) : '-') + '</td><td class="num" style="font-weight:600;">' + rp(sBankBerjalan) + '</td>' + btnAksi + '</tr>';
+}).join('');
+
+if (!rowsBank) {
+  rowsBank = '<tr><td colspan="7" class="ctr" style="padding:14px;color:#64748b;">Belum ada mutasi rekening bank pada bulan ini.</td></tr>';
+}
+
+rowsBank += '<tr style="font-weight:700;background:#e2e8f0;"><td colspan="3" class="ctr">JUMLAH</td><td class="num">' + (totMasukBank ? rp(totMasukBank) : '-') + '</td><td class="num">' + (totKeluarBank ? rp(totKeluarBank) : '-') + '</td><td class="num">' + rp(sBankBerjalan) + '</td><td class="no-print"></td></tr>';
+
+var blnJudBank = namaBlnBank[selBlnBank].charAt(0) + namaBlnBank[selBlnBank].slice(1).toLowerCase();
+var kopBank = '<div style="text-align:center;margin-bottom:10px;">'
+  + '<h3 style="margin:0;font-size:1rem;">BUKU PEMBANTU BANK</h3>'
+  + '<p style="margin:2px 0;font-size:.82rem;font-weight:700;">PERIODE BULAN ' + namaBlnBank[selBlnBank] + ' TAHUN ANGGARAN ' + thnBank + '</p>'
+  + '</div>';
+
+var tabelBank = '<div style="overflow-x:auto;"><table><thead>'
+  + '<tr><th style="width:95px;">Tanggal</th><th style="width:130px;">No. Bukti</th><th>Uraian</th><th style="width:130px;">Penerimaan (Debit)</th><th style="width:130px;">Pengeluaran (Kredit)</th><th style="width:135px;">Saldo</th><th class="no-print" style="width:90px;">Aksi</th></tr>'
+  + '</thead><tbody>' + rowsBank + '</tbody></table></div>';
 
     var nmKepB = (typeof sek !== 'undefined' && sek.kepsek) ? sek.kepsek.toUpperCase() : 'ANTON NAPU S.Pd';
     var nipKepB = (typeof sek !== 'undefined' && sek.nipKepsek) ? sek.nipKepsek : '19670628 199504 1 001';
