@@ -2051,16 +2051,28 @@ function renderBuku() {
       }
     });
   var urutBktFn = function(a, b) {
-    var ja = (a.jenis === 'masuk' || a.jenis === 'pajak_pungut' || a.jenis === 'bunga_bank') ? 0 : 1;
-    var jb = (b.jenis === 'masuk' || b.jenis === 'pajak_pungut' || b.jenis === 'bunga_bank') ? 0 : 1;
-    if (ja !== jb) return ja - jb;
-    var ma = String(a.bukti || '').trim().match(/^(\d+)/);
-    var mb = String(b.bukti || '').trim().match(/^(\d+)/);
-    var na = ma ? Number(ma[1]) : 999999;
-    var nb = mb ? Number(mb[1]) : 999999;
-    if (na !== nb) return na - nb;
-    return (a.tgl || '').localeCompare(b.tgl || '');
+  var normTgl = function(s) {
+    s = String(s || '').trim();
+    var p = s.split('/');
+    if (p.length === 3) return p[2] + '-' + p[1].padStart(2, '0') + '-' + p[0].padStart(2, '0');
+    return s;
   };
+  var ta = normTgl(a.tgl);
+  var tb = normTgl(b.tgl);
+  if (ta !== tb) return ta.localeCompare(tb);
+  var sa = /saldo\s*awal/i.test(String(a.uraian || '') + ' ' + String(a.kegiatan || '')) ? 0 : 1;
+  var sb = /saldo\s*awal/i.test(String(b.uraian || '') + ' ' + String(b.kegiatan || '')) ? 0 : 1;
+  if (sa !== sb) return sa - sb;
+  var ja = (a.jenis === 'masuk' || a.jenis === 'pajak_pungut' || a.jenis === 'bunga_bank') ? 0 : 1;
+  var jb = (b.jenis === 'masuk' || b.jenis === 'pajak_pungut' || b.jenis === 'bunga_bank') ? 0 : 1;
+  if (ja !== jb) return ja - jb;
+  var ma = String(a.bukti || '').trim().match(/^(\d+)/);
+  var mb = String(b.bukti || '').trim().match(/^(\d+)/);
+  var na = ma ? Number(ma[1]) : 999999;
+  var nb = mb ? Number(mb[1]) : 999999;
+  return na - nb;
+};
+
   trBln.sort(urutBktFn);
 
      var sBerjalan = saldoLalu;
@@ -4423,10 +4435,10 @@ if (typeof renderBuku === 'function') {
         + '<div style="display:grid;grid-template-columns:160px 210px 1fr;gap:10px;margin-bottom:10px;">'
         + '<div><label style="font-size:.78rem;font-weight:600;">Kode Rekening</label><input type="text" id="diKodeRek" placeholder="5.1.02..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Kelompok Belanja</label><select id="diKelompok" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"><option value="BELANJA BARANG DAN JASA">BELANJA BARANG DAN JASA</option><option value="BELANJA PEGAWAI">BELANJA PEGAWAI</option><option value="BELANJA MODAL">BELANJA MODAL</option><option value="PENERIMAAN / MUTASI">PENERIMAAN / MUTASI</option></select></div>'
-        + '<div><label style="font-size:.78rem;font-weight:600;">Untuk Pembayaran (Nama Kegiatan)</label><input type="text" id="diKegiatan" placeholder="Nama kegiatan RKAS..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+       + '<div><label style="font-size:.78rem;font-weight:600;">Untuk Pembayaran (Nama Kegiatan)</label><input type="text" id="diKegiatan" list="dlKegRkas" oninput="autoIsiKodeRekPembukuan()" placeholder="Nama kegiatan RKAS..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
         + '</div>'
         + '<div style="display:grid;grid-template-columns:1fr 190px;gap:10px;margin-bottom:10px;">'
-        + '<div><label style="font-size:.78rem;font-weight:600;">Uraian Belanja Utama</label><input type="text" id="diUraian" required placeholder="Contoh: Belanja bahan habis pakai (ATK) / Bayar Perjalanan Dinas..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
+        + '<div><label style="font-size:.78rem;font-weight:600;">Uraian Belanja Utama</label><input type="text" id="diUraian" list="dlUrRkas" oninput="autoIsiKodeRekPembukuan()" required placeholder="Contoh: Belanja bahan habis pakai (ATK)..." style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;"></div>'
         + '<div><label style="font-size:.78rem;font-weight:600;">Jumlah Total (Rp)</label><input type="number" id="diJumlah" required min="0" placeholder="0" style="width:100%;padding:6px;border:1px solid #94a3b8;border-radius:6px;font-weight:700;"></div>'
         + '</div>'
         + '<div style="background:#ffffff;border:1px dashed #94a3b8;border-radius:8px;padding:10px;margin-bottom:10px;">'
@@ -4447,6 +4459,57 @@ if (typeof renderBuku === 'function') {
         + '<button type="submit" class="btn btn-primary">' + (_editIdBukuMaster ? 'Simpan Perubahan' : 'Simpan ke Data Isian & Pembukuan') + '</button>'
         + (_editIdBukuMaster ? '<button type="button" onclick="batalEditDataIsian()" class="btn btn-dark">Batal Edit</button>' : '')
         + '</div></form></div>';
+var setKegRkas = {}, setUrRkas = {};
+(typeof rkas !== 'undefined' ? rkas : []).forEach(function(x) {
+  if (x.kegiatan) setKegRkas[x.kegiatan.trim()] = true;
+  if (x.uraian) setUrRkas[x.uraian.trim()] = true;
+  if (x.barang) setUrRkas[x.barang.trim()] = true;
+});
+formHtml += '<datalist id="dlKegRkas">' + Object.keys(setKegRkas).map(function(k) { return '<option value="' + k.replace(/"/g, '&quot;') + '">'; }).join('') + '</datalist>';
+formHtml += '<datalist id="dlUrRkas">' + Object.keys(setUrRkas).map(function(u) { return '<option value="' + u.replace(/"/g, '&quot;') + '">'; }).join('') + '</datalist>';
+
+window.autoIsiKodeRekPembukuan = function() {
+  var elKeg = document.getElementById('diKegiatan');
+  var elUr = document.getElementById('diUraian');
+  var elKd = document.getElementById('diKodeRek');
+  var elKel = document.getElementById('diKelompok');
+  if (!elKd || typeof rkas === 'undefined' || !rkas.length) return;
+  var kegVal = elKeg ? elKeg.value.trim().toLowerCase() : '';
+  var urVal = elUr ? elUr.value.trim().toLowerCase() : '';
+  var ketemu = null;
+  if (kegVal && urVal) {
+    ketemu = rkas.find(function(x) {
+      return (x.kegiatan || '').trim().toLowerCase() === kegVal &&
+        ((x.uraian || '').trim().toLowerCase() === urVal || (x.barang || '').trim().toLowerCase() === urVal);
+    });
+  }
+  if (!ketemu && urVal) {
+    ketemu = rkas.find(function(x) {
+      return (x.uraian || '').trim().toLowerCase() === urVal || (x.barang || '').trim().toLowerCase() === urVal;
+    });
+  }
+  if (!ketemu && kegVal) {
+    ketemu = rkas.find(function(x) {
+      return (x.kegiatan || '').trim().toLowerCase() === kegVal;
+    });
+  }
+  if (!ketemu && (kegVal.length >= 4 || urVal.length >= 4)) {
+    var kata = urVal.length >= 4 ? urVal : kegVal;
+    ketemu = rkas.find(function(x) {
+      return (x.uraian || '').toLowerCase().indexOf(kata) !== -1 ||
+        (x.barang || '').toLowerCase().indexOf(kata) !== -1 ||
+        (x.kegiatan || '').toLowerCase().indexOf(kata) !== -1;
+    });
+  }
+  if (ketemu && ketemu.kode) {
+    elKd.value = ketemu.kode;
+    if (elKel) {
+      if (ketemu.kode.indexOf('5.2') === 0) elKel.value = 'BELANJA MODAL';
+      else if (ketemu.kode.indexOf('5.1.01') === 0) elKel.value = 'BELANJA PEGAWAI';
+      else elKel.value = 'BELANJA BARANG DAN JASA';
+    }
+  }
+};
 
             var warnaRow = new Array('#f5d0fe', '#e0f2fe', '#fed7aa', '#fef08a', '#dcfce7');
       var tbodyMaster = '';
