@@ -2246,7 +2246,10 @@ function renderBuku() {
       + '<select onchange="bkuBulan=Number(this.value);renderBuku();" style="padding:5px 10px;border-radius:6px;border:1px solid #94a3b8;font-weight:700;">'
       + namaBlnBank.map(function(nm, idx) { return '<option value="' + idx + '"' + (idx === selBlnBank ? ' selected' : '') + '>' + nm + '</option>'; }).join('')
       + '</select></div>'
-      + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Buku Bank</button></div>';
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
+  + '<button type="button" class="btn btn-green" onclick="tambahMutasiBankManual()">+ Tambah Mutasi Bank</button>'
+  + '<button type="button" class="btn btn-dark" onclick="window.print()">&#128424; Cetak Buku Bank</button>'
+  + '</div></div>';
 
     var isMutasiBank = function(t) {
       if (t.jenis === 'pajak_pungut' || t.jenis === 'pajak_setor') return false;
@@ -2273,6 +2276,73 @@ function renderBuku() {
         trBankBln.push({ t: t, masuk: masukB, keluar: keluarB });
       }
     });
+var extraBankList = new Array();
+try { extraBankList = JSON.parse(localStorage.getItem('bosp_bank_extra_' + thnBank) || '[]'); } catch (e) {}
+
+window.tambahMutasiBankManual = function() {
+  var defTgl = thnBank + '-' + String(selBlnBank + 1).padStart(2, '0') + '-01';
+  var nTgl = prompt('Tanggal Mutasi Rekening Koran (YYYY-MM-DD, misal ' + defTgl + '):', defTgl);
+  if (nTgl === null) return;
+  var nBkt = prompt('No. Bukti / Nomor Arsip Rekening Koran (misal 0826 1231 89):', '-');
+  if (nBkt === null) return;
+  var nJenis = prompt('Jenis Mutasi (ketik 1 untuk Pengeluaran/Fee Transfer, atau 2 untuk Penerimaan/Jasa Giro):', '1');
+  if (nJenis === null) return;
+  var isMasuk = String(nJenis).trim() === '2';
+  var nUr = prompt('Uraian Transaksi sesuai Rekening Koran (misal 000-260826200351_Fee Transfer ATMB...):', isMasuk ? 'Jasa Giro / Bunga Bank' : 'Fee Transfer ATMB / Biaya Admin Bank');
+  if (nUr === null) return;
+  var nNomStr = prompt('Nominal (angka tanpa titik, misal 6500):', '6500');
+  if (nNomStr === null) return;
+  var nNom = Number(String(nNomStr).replace(/[^\d]/g, '')) || 0;
+  if (!nNom) { alert('Nominal harus lebih dari 0.'); return; }
+  extraBankList.push({
+    extId: 'ext_' + Date.now(),
+    tgl: nTgl.trim(),
+    bukti: nBkt.trim() || '-',
+    uraian: nUr.trim(),
+    masuk: isMasuk ? nNom : 0,
+    keluar: isMasuk ? 0 : nNom
+  });
+  try { localStorage.setItem('bosp_bank_extra_' + thnBank, JSON.stringify(extraBankList)); } catch (e) {}
+  renderBuku();
+};
+
+window.editMutasiBankManual = function(extId) {
+  var item = extraBankList.find(function(x) { return x.extId === extId; });
+  if (!item) return;
+  var nTgl = prompt('Tanggal Mutasi (YYYY-MM-DD):', item.tgl);
+  if (nTgl === null) return;
+  var nBkt = prompt('No. Bukti / Nomor Arsip Rekening Koran:', item.bukti);
+  if (nBkt === null) return;
+  var nUr = prompt('Uraian Transaksi:', item.uraian);
+  if (nUr === null) return;
+  var curNom = item.masuk > 0 ? item.masuk : item.keluar;
+  var nNomStr = prompt('Nominal (angka tanpa titik):', String(curNom));
+  if (nNomStr === null) return;
+  var nNom = Number(String(nNomStr).replace(/[^\d]/g, '')) || 0;
+  item.tgl = nTgl.trim();
+  item.bukti = nBkt.trim() || '-';
+  item.uraian = nUr.trim();
+  if (item.masuk > 0) item.masuk = nNom; else item.keluar = nNom;
+  try { localStorage.setItem('bosp_bank_extra_' + thnBank, JSON.stringify(extraBankList)); } catch (e) {}
+  renderBuku();
+};
+
+window.hapusMutasiBankManual = function(extId) {
+  if (!confirm('Hapus baris mutasi tambahan Rekening Koran ini?')) return;
+  extraBankList = extraBankList.filter(function(x) { return x.extId !== extId; });
+  try { localStorage.setItem('bosp_bank_extra_' + thnBank, JSON.stringify(extraBankList)); } catch (e) {}
+  renderBuku();
+};
+
+extraBankList.forEach(function(ex) {
+  var p = (ex.tgl || '').split('-');
+  var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
+  var y = p.length > 0 ? p[0] : thnBank;
+  if (String(y) !== String(thnBank)) return;
+  if (m < selBlnBank) {
+    saldoBankLalu += ((Number(ex.masuk) || 0) - (Number(ex.keluar) || 0));
+  }
+});
 
    var ovBankMap = {};
 try { ovBankMap = JSON.parse(localStorage.getItem('bosp_bank_override_' + thnBank) || '{}'); } catch (e) {}
@@ -2393,6 +2463,25 @@ trBankBln.forEach(function(item, idxItem) {
     });
   }
 });
+    extraBankList.forEach(function(ex) {
+    var p = (ex.tgl || '').split('-');
+    var m = p.length > 1 ? (Number(p[1]) - 1) : 0;
+    var y = p.length > 0 ? p[0] : thnBank;
+    if (String(y) === String(thnBank) && m === selBlnBank) {
+      trBankGabung.push({
+        keyId: ex.extId,
+        baseId: ex.extId,
+        isExtra: true,
+        isSplit: true,
+        isEdited: false,
+        tgl: ex.tgl,
+        bukti: ex.bukti || '-',
+        uraian: ex.uraian || '-',
+        masuk: Number(ex.masuk) || 0,
+        keluar: Number(ex.keluar) || 0
+      });
+    }
+  });
 
 trBankGabung.sort(function(a, b) {
   var normT = function(s) {
@@ -2426,11 +2515,13 @@ rowsBank += trBankGabung.map(function(g) {
   var p = (g.tgl || '').split('-');
   var tglIndo = p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : g.tgl;
   var nomBaris = g.masuk > 0 ? g.masuk : g.keluar;
-  var btnAksi = '<td class="ctr no-print" style="white-space:nowrap;">'
-    + '<button type="button" onclick="editBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\',' + nomBaris + ')" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">Edit</button>'
-    + (g.keluar > 0 && !g.isSplit ? ' <button type="button" onclick="pecahBarisBukuBank(\'' + g.baseId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\',' + nomBaris + ')" title="Pecah menjadi beberapa baris sesuai Rekening Koran" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">+ Pecah</button>' : '')
-    + (g.isEdited ? ' <button type="button" onclick="resetBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + g.baseId.replace(/'/g, "\\'") + '\')" title="Kembalikan ke bawaan" style="border:1px solid #cbd5e1;background:#f8fafc;color:#475569;padding:2px 5px;border-radius:4px;font-size:.71rem;cursor:pointer;">Reset</button>' : '')
-    + '</td>';
+    var btnAksi = g.isExtra
+    ? '<td class="ctr no-print" style="white-space:nowrap;"><button type="button" onclick="editMutasiBankManual(\'' + g.keyId + '\')" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">Edit</button> <button type="button" onclick="hapusMutasiBankManual(\'' + g.keyId + '\')" style="border:1px solid #dc2626;background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">Hapus</button></td>'
+    : '<td class="ctr no-print" style="white-space:nowrap;">'
+      + '<button type="button" onclick="editBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\',' + nomBaris + ')" style="border:1px solid #0284c7;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">Edit</button>'
+      + (g.keluar > 0 && !g.isSplit ? ' <button type="button" onclick="pecahBarisBukuBank(\'' + g.baseId.replace(/'/g, "\\'") + '\',\'' + String(g.tgl || '').replace(/'/g, "\\'") + '\',\'' + String(g.bukti || '').replace(/'/g, "\\'") + '\',\'' + String(g.uraian || '').replace(/'/g, "\\'") + '\',' + nomBaris + ')" title="Pecah menjadi beberapa baris sesuai Rekening Koran" style="border:1px solid #16a34a;background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:4px;font-size:.73rem;cursor:pointer;font-weight:600;">+ Pecah</button>' : '')
+      + (g.isEdited ? ' <button type="button" onclick="resetBarisBukuBank(\'' + g.keyId.replace(/'/g, "\\'") + '\',\'' + g.baseId.replace(/'/g, "\\'") + '\')" title="Kembalikan ke bawaan" style="border:1px solid #cbd5e1;background:#f8fafc;color:#475569;padding:2px 5px;border-radius:4px;font-size:.71rem;cursor:pointer;">Reset</button>' : '')
+      + '</td>';
   return '<tr><td class="ctr">' + tglIndo + '</td><td class="ctr">' + g.bukti + '</td><td>' + g.uraian + '</td><td class="num">' + (g.masuk ? rp(g.masuk) : '-') + '</td><td class="num">' + (g.keluar ? rp(g.keluar) : '-') + '</td><td class="num" style="font-weight:600;">' + rp(sBankBerjalan) + '</td>' + btnAksi + '</tr>';
 }).join('');
 
