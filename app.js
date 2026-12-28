@@ -941,15 +941,18 @@ function ubahKodeKeg6(encKode, encUraian) {
     notif('Kode 6 Angka RKAS 1 berhasil disimpan (' + baru + ')!');
   });
 }
-function ubahNamaKeg(encKode, encUraian) {
+function ubahNamaKeg(encKode, encUraian, strIds) {
   var kd = decodeURIComponent(encKode);
   var ur = decodeURIComponent(encUraian);
-  var daftar = rkas.filter(function(x) { return (x.kode || '') === kd && (x.uraian || '') === ur; });
+  var idSet = strIds ? strIds.split(',') : new Array();
+  var daftar = idSet.length
+    ? rkas.filter(function(x) { return idSet.indexOf(x.docId) !== -1; })
+    : rkas.filter(function(x) { return (x.kode || '') === kd && (x.uraian || '') === ur; });
   if (!daftar.length) return;
   var lama = daftar[0].kegiatan || '';
   var baru = prompt('Masukkan Nama Kegiatan ARKAS (Judul Induk di atas ' + ur + '):\nContoh: Workshop/IHT Penyusunan KOSP & Modul Ajar', lama);
   if (baru === null) return;
-  baru = baru.trim();
+  baru = baru.replace(/\s+/g, ' ').replace(/[,.;:]+$/g, '').trim();
   var batch = db.batch();
   daftar.forEach(function(item) {
     batch.update(db.collection(getKolRkas()).doc(item.docId), { kegiatan: baru });
@@ -958,6 +961,7 @@ function ubahNamaKeg(encKode, encUraian) {
     notif('Nama Kegiatan ARKAS berhasil disimpan untuk ' + daftar.length + ' item!');
   });
 }
+
 
 window._cadanganHapusRkas = window._cadanganHapusRkas || [];
 function simpanCadanganDanHapus(daftarIds, pesanKonfirmasi) {
